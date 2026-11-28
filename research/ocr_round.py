@@ -49,7 +49,7 @@ def main():
     ap.add_argument('profile')
     ap.add_argument('--conditions', default='A0,A1,A3,A4,A6,A7,B1,B2,B3,B4,B5,B6,B7')
     ap.add_argument('--jobs', type=int, default=os.cpu_count() or 2)
-    ap.add_argument('--hwd-python', default=os.path.expanduser('~/Projekte/hwd-eval/venv/bin/python'))
+    ap.add_argument('--hwd-python', default=os.path.join(H.ROOT, 'local', 'hwd-eval', 'venv', 'bin', 'python'))
     ap.add_argument('--out')
     a = ap.parse_args()
     out = a.out or os.path.join(H.ROOT, 'research', 'results', f'{a.profile}-ocr.json')

@@ -68,7 +68,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--writers', type=int, default=12)
     ap.add_argument('--jobs', type=int, default=os.cpu_count() or 2)
-    ap.add_argument('--hwd-python', default=os.path.expanduser('~/Projekte/hwd-eval/venv/bin/python'))
+    ap.add_argument('--hwd-python', default=os.path.join(H.ROOT, 'local', 'hwd-eval', 'venv', 'bin', 'python'))
     ap.add_argument('--out', default=os.path.join(H.ROOT, 'research', 'results', 'iam.json'))
     a = ap.parse_args()
     t0 = time.time()

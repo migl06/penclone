@@ -30,15 +30,16 @@ the results is [docs/paper/realism.md](../docs/paper/realism.md).
 Long runs: start them with `tools/awake COMMAND`, otherwise the power manager may suspend the machine when it is idle and
 the run freezes.
 
-The HWD reference implementation needs PyTorch, which is kept in its own environment outside the repository:
+The HWD reference implementation needs PyTorch, which is kept in its own environment in `local/hwd-eval` (git-ignored,
+never committed). Run these from the repository root:
 
 ```bash
-git clone https://github.com/aimagelab/HWD ~/Projekte/hwd-eval/HWD
-python3 -m venv ~/Projekte/hwd-eval/venv
-~/Projekte/hwd-eval/venv/bin/pip install --index-url https://download.pytorch.org/whl/cpu torch torchvision
-~/Projekte/hwd-eval/venv/bin/pip install torchmetrics scikit-learn opencv-python-headless tqdm transformers tiktoken \
+git clone https://github.com/aimagelab/HWD local/hwd-eval/HWD
+python3 -m venv local/hwd-eval/venv
+local/hwd-eval/venv/bin/pip install --index-url https://download.pytorch.org/whl/cpu torch torchvision
+local/hwd-eval/venv/bin/pip install torchmetrics scikit-learn opencv-python-headless tqdm transformers tiktoken \
     protobuf msgpack editdistance scipy pillow six matplotlib
-~/Projekte/hwd-eval/venv/bin/pip install --no-deps -e ~/Projekte/hwd-eval/HWD
+local/hwd-eval/venv/bin/pip install --no-deps -e local/hwd-eval/HWD
 
 python3 research/run_experiments.py PROFILE            # about 20 minutes on 6 CPU cores
 python3 research/report.py research/results/PROFILE.json
