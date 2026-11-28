@@ -3,7 +3,7 @@
 Every text line of a writer becomes one "page" in the format of a written sample sheet (strokes in pt, y down, a manifest
 line with its baseline), so the same pipeline and the same measurements apply. Lines are straightened (slope from the
 bottoms of the ink) and scaled so that the writer's x-height is about that of the sample sheets. The data stays where it
-is (~/Daten/IAM-OnDB); nothing of it is copied into the repository and only numbers per writer are reported, under IAM's
+is (~/data/IAM-OnDB); nothing of it is copied into the repository and only numbers per writer are reported, under IAM's
 numeric writer id. Obtain the database yourself (registration, non-commercial research use) and cite the paper.
 
 IAM writers have no alphabet sheet: the alignment templates and the fallback glyphs come from the letters of the writer's
@@ -24,7 +24,7 @@ from build_glyphs_v2 import build, normalise  # noqa: E402
 from measure_layout import measure  # noqa: E402
 from segment_v2 import segment  # noqa: E402
 
-IAM = os.environ.get('IAM_ONDB', os.path.expanduser('~/Daten/IAM-OnDB'))
+IAM = os.environ.get('IAM_ONDB', os.path.expanduser('~/data/IAM-OnDB'))
 XH_PT = 6.6            # target x-height in pt (the sample sheets' writer: 6.6)
 BASE, X0, ROW = 200.0, 56.69, 34.0
 

@@ -1,7 +1,7 @@
 """Compute anonymous writer statistics from the IAM On-Line Handwriting Database (P5, stage 1).
 
 Usage:
-    python3 tools/iam_validate.py ~/Daten/IAM-OnDB -o iam_stats.json [--limit-writers N]
+    python3 tools/iam_validate.py ~/data/IAM-OnDB -o iam_stats.json [--limit-writers N]
 
 Expects the extracted archives lineStrokes-all/ and original-xml-all/ inside the given folder (obtained by you from
 https://fki.tic.heia-fr.ch/databases/iam-on-line-handwriting-database after registration; non-commercial research only,
