@@ -1,6 +1,6 @@
 """Run the realism ablation: every condition x 2 folds x N seeds, then HWD and the summary table.
 
-    python3 research/run_experiments.py PROFILE [--seeds 5] [--jobs 6] [--hwd-python ~/Projekte/hwd-eval/venv/bin/python]
+    python3 research/run_experiments.py PROFILE [--seeds 5] [--jobs 6] [--hwd-python local/hwd-eval/venv/bin/python]
                                         [--out research/results/PROFILE.json]
 
 Writes numbers only (no strokes, no images) to the output JSON; word images stay in the cache folder.
@@ -178,7 +178,7 @@ def main():
     ap.add_argument('--seeds', type=int, default=5)
     ap.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 0))
     ap.add_argument('--conditions', default=','.join(CONDITIONS))
-    ap.add_argument('--hwd-python', default=os.path.expanduser('~/Projekte/hwd-eval/venv/bin/python'))
+    ap.add_argument('--hwd-python', default=os.path.join(H.ROOT, 'local', 'hwd-eval', 'venv', 'bin', 'python'))
     ap.add_argument('--out')
     a = ap.parse_args()
     out = a.out or os.path.join(H.ROOT, 'research', 'results', f'{a.profile}.json')
