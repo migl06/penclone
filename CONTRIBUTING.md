@@ -56,7 +56,14 @@ pull request that the German part still needs updating.
 
 Merging or pushing to `main` runs CI but does not publish a package. To publish the current version, `migl06` must manually run
 the `checks` workflow from the Actions tab on `main` and set its `publish` input to `true`. The workflow runs checks first
-and publishes only if npm does not already have that version.
+and publishes only if npm does not already have that version. Publishing uses npm provenance from GitHub Actions.
+
+For the first publication only, npm cannot use trusted publishing until the package exists and its trusted publisher is
+configured. Create a short-lived granular npm token with publish permission and 2FA bypass, add it as the repository Actions
+secret `NPM_TOKEN`, then run the checks workflow as above. Because the package does not exist yet, npm may require access to
+all packages when creating this token; revoke it and delete the secret immediately after the first publish. Then configure
+Trusted Publishing on the npm package for GitHub user `migl06`, repository `penclone`, workflow file `ci.yml`, with direct
+publishing allowed. Future workflow runs use OIDC and no npm token. Never paste the token into an issue, pull request, or chat.
 
 ## Code of conduct
 
