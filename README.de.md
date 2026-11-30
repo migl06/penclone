@@ -60,14 +60,21 @@ Vollständige Liste mit Links und wie tief jede Quelle gelesen wurde: [docs/de/r
 
 ## Installieren
 
-Braucht Node.js ≥ 20, Python 3 mit `numpy scipy pillow` (`pip install -r pipeline/requirements.txt`) und poppler
-(`pdftocairo`, `pdftoppm`; z. B. `apt install poppler-utils`, `brew install poppler`).
+Bis das npm-Beta-Paket veröffentlicht ist, installierst du die aktuelle GitHub-Version. Sie braucht Node.js ab Version 20,
+Python 3 mit `numpy scipy pillow` und poppler (`pdftocairo`, `pdftoppm`). Scan- und Arbeitsblatt-Werkzeuge brauchen poppler;
+zum Anlegen, Importieren und Bauen eines Handschrift-Profils brauchst du die Python-Pakete. Das Rendern eines vorhandenen
+Profils läuft selbst in Node.js.
 
 ```bash
-npm install -g penclone@beta                # sobald das Beta-Paket veröffentlicht ist
-npm install -g github:migl06/penclone       # derzeit über GitHub verfügbar
-penclone status                             # was da ist und was als Nächstes zu tun ist
+npm install -g github:migl06/penclone
+python3 -m pip install numpy scipy pillow
+sudo apt install poppler-utils              # macOS: brew install poppler
+penclone status                             # erster Schritt nach der Installation
 ```
+
+Für `penclone report` installiere zusätzlich `matplotlib` mit `python3 -m pip install matplotlib`. Die GitHub-Installation
+verwendet den aktuellen Standard-Branch des Repositorys und ist keine auf eine Version festgelegte Veröffentlichung. Windows
+gehört derzeit nicht zum dokumentierten Installations- und Prüfpfad.
 
 ## Drei Zugänge
 

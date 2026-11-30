@@ -4,19 +4,22 @@ So kommst du von null zu Text in deiner eigenen Handschrift. English: [../guide.
 
 ## 1. Installieren
 
-Du brauchst:
+Bis das npm-Beta-Paket veröffentlicht ist, installierst du die aktuelle GitHub-Version. Du brauchst:
 
 - **Node.js** ab Version 20
 - **Python 3** mit `numpy`, `scipy` und `pillow`
 - **poppler** (`pdftocairo`, `pdftoppm`)
 
 ```bash
-pip install numpy scipy pillow                  # oder: pip install -r pipeline/requirements.txt
+npm install -g github:migl06/penclone
+python3 -m pip install numpy scipy pillow
 sudo apt install poppler-utils                  # macOS: brew install poppler
-npm install -g penclone@beta                # sobald das Beta-Paket veröffentlicht ist
-npm install -g github:migl06/penclone       # derzeit über GitHub verfügbar
 penclone status
 ```
+
+Die GitHub-Installation verwendet den aktuellen Standard-Branch des Repositorys und ist keine auf eine Version festgelegte
+Veröffentlichung. `penclone report` braucht zusätzlich `matplotlib` (`python3 -m pip install matplotlib`). Windows gehört
+derzeit nicht zum dokumentierten Installations- und Prüfpfad.
 
 `penclone status` sagt dir immer, was als Nächstes zu tun ist.
 

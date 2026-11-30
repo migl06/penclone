@@ -4,15 +4,19 @@ From zero to text in your own handwriting. Deutsch: [de/anleitung.md](de/anleitu
 
 ## 1. Install
 
-Needs Node.js ≥ 20, Python 3 with `numpy scipy pillow`, and poppler (`pdftocairo`, `pdftoppm`).
+Until the npm beta is published, install the current GitHub version. It needs Node.js ≥ 20, Python 3 with `numpy scipy pillow`,
+and poppler (`pdftocairo`, `pdftoppm`). Poppler is used for scans and worksheets.
 
 ```bash
-pip install numpy scipy pillow                  # or: pip install -r pipeline/requirements.txt
+npm install -g github:migl06/penclone
+python3 -m pip install numpy scipy pillow
 sudo apt install poppler-utils                  # macOS: brew install poppler
-npm install -g penclone@beta                # once the beta package is published
-npm install -g github:migl06/penclone       # available now from GitHub
 penclone status
 ```
+
+The GitHub install follows the repository's default branch; it is not a version-pinned release. `penclone report` also needs
+`matplotlib` (`python3 -m pip install matplotlib`). Windows is not currently covered by the documented install and validation
+path.
 
 `penclone status` always tells you the next step.
 
