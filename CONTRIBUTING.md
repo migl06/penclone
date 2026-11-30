@@ -14,6 +14,8 @@ Thanks for helping! Bug reports, ideas and code are all welcome. *Deutsch ist f√
 penclone uses the usual GitHub flow. Nobody pushes to `main` directly; every change goes through a pull request that the
 maintainer reviews and merges.
 
+AI-assisted contributions must also follow the repository-wide issue and history workflow in [AGENTS.md](AGENTS.md).
+
 1. **Fork** the repository and create a branch: `git switch -c fix-colon-spacing`.
 2. Make your change. Keep pull requests small and about one thing.
 3. Run the checks locally (the same ones CI runs):
@@ -26,8 +28,9 @@ maintainer reviews and merges.
    describe what changed with fixes on.
 4. Write **commit messages in English**, imperative mood, short subject line: `Fix colon spacing in bold text`.
 5. Open a **pull request** against `main` and fill in the template.
-6. CI must pass and the maintainer must approve before the change is merged. First-time contributors' CI runs start after the
-   maintainer approves them (GitHub's default protection for public repositories).
+6. CI must pass before the change is merged. Branch protection requires a pull request and passing checks, but no review
+   approval, so maintainers can merge their own PRs. GitHub does not allow PR authors to formally approve their own PRs.
+   First-time contributors' CI runs may still need maintainer approval (GitHub's default protection for public repositories).
 
 ## Evidence policy
 
@@ -43,6 +46,12 @@ Put personal scripts, notes and anything tied to your own documents into `local/
 
 English docs live in `docs/`, German ones in `docs/de/`. If you change a topic that exists in both, update both or say in the
 pull request that the German part still needs updating.
+
+## Publishing to npm
+
+Merging or pushing to `main` runs CI but does not publish a package. To publish the current version, `migl06` must manually run
+the `checks` workflow from the Actions tab on `main` and set its `publish` input to `true`. The workflow runs checks first
+and publishes only if npm does not already have that version.
 
 ## Code of conduct
 

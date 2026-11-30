@@ -6,8 +6,9 @@ Explain this before the user starts:
   the Apple Pencil and taps “Fertig”; the strokes are imported automatically (no manifest needed).
 - Or **open the PDF in a notes app on the iPad** (GoodNotes, Notability, …), write with the Apple Pencil and export the pages
   as PDF. The export keeps the strokes as vectors.
-- **Not supported yet:** writing on paper and scanning it. penclone needs the pen strokes as vectors; a scan is only an image.
-  Tell the user this before they start.
+- **Experimental: paper scan:** The filled-in penclone sheet can be imported from a clean image or raster PDF with its manifest.
+  It estimates centre lines from the image, so it has no timing, pressure or tilt and is less reliable than tablet vectors.
+  It supports print handwriting, not cursive. Use a multi-page PDF for a multi-page sheet; one image can contain only one page.
 - Write every sentence **on the ruled line below it**, normally and at normal speed - not extra neat. Unfamiliar, slow or
   careful writing changes the handwriting.
 - One sentence per line; smaller is fine. Do not write over the grey text. If you slip, cross out and rewrite the whole
@@ -18,6 +19,8 @@ Then import it with the manifest that was written next to the sheet:
 
 ```bash
 penclone import NAME written.pdf --manifest sheet.json
+# Or, for a one-page scan:
+penclone import NAME written.png --manifest sheet.json
 ```
 
 ## Character sheet (missing characters)

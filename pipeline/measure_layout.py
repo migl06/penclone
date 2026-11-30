@@ -89,6 +89,63 @@ def gap_types(typed, word_gaps):
     return out
 
 
+def capture_motion(data, xh_pt):
+    """Summarise time, pressure and tilt from a local penclone capture.
+
+    Speeds are in writer x-heights per second. These descriptors are stored for later
+    validation; they are not yet used to alter rendered strokes.
+    """
+    if data.get('format') != 'penclone-capture' or not isinstance(data.get('pages'), dict):
+        raise ValueError('not a penclone capture file')
+    if not math.isfinite(xh_pt) or xh_pt <= 0:
+        raise ValueError('x-height must be a positive finite number')
+    pressures, tilt_x, tilt_y, speeds = [], [], [], []
+    valid_points = ignored_points = valid_segments = 0
+    for strokes in data['pages'].values():
+        if not isinstance(strokes, list):
+            continue
+        for stroke in strokes:
+            if not isinstance(stroke, list):
+                continue
+            points = []
+            for point in stroke:
+                try:
+                    q = [float(point[i]) for i in range(6)]
+                except (TypeError, ValueError, IndexError):
+                    ignored_points += 1
+                    points.append(None)
+                    continue
+                x, y, t, pressure, tx, ty = q
+                if not all(map(math.isfinite, q)) or not 0 <= pressure <= 1:
+                    ignored_points += 1
+                    points.append(None)
+                    continue
+                points.append((x, y, t))
+                pressures.append(pressure)
+                tilt_x.append(tx)
+                tilt_y.append(ty)
+                valid_points += 1
+            for a, b in zip(points, points[1:]):
+                if a is None or b is None:
+                    continue
+                dt = (b[2] - a[2]) / 1000
+                distance = math.hypot(b[0] - a[0], b[1] - a[1])
+                if dt > 0 and distance > 0:
+                    speeds.append(distance / xh_pt / dt)
+                    valid_segments += 1
+    return {
+        'format': 1,
+        'source': 'penclone-capture',
+        'valid_points': valid_points,
+        'ignored_points': ignored_points,
+        'valid_segments': valid_segments,
+        'speed_xheights_per_second': summary(speeds),
+        'pressure': summary(pressures),
+        'tilt_x_deg': summary(tilt_x),
+        'tilt_y_deg': summary(tilt_y),
+    }
+
+
 def measure(pages_strokes, manifest, xh_pt):
     row_h = manifest['row_height_pt']
     by_page = {}
@@ -164,7 +221,7 @@ def measure(pages_strokes, manifest, xh_pt):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument('--pdf', required=True, help='written sample sheet v2: PDF export with pen strokes, or a capture file (.json)')
+    ap.add_argument('--pdf', required=True, help='sample sheet: vector PDF, scanned PDF/image, or penclone capture JSON')
     ap.add_argument('--manifest', required=True, help='sheet.json written by make_sheet.py')
     ap.add_argument('--xheight-pt', type=float, help='x-height in pt (default: measured like build_glyphs_v2.py)')
     ap.add_argument('--out', help='write the result as JSON (default: print)')
@@ -172,12 +229,14 @@ def main():
     from build_glyphs_v2 import pages_from_pdf, normalise
     from segment_v2 import segment
     man = json.load(open(a.manifest, encoding='utf-8'))
-    pages = pages_from_pdf(a.pdf, max(l['page'] for l in man['lines']))
+    pages = pages_from_pdf(a.pdf, max(l['page'] for l in man['lines']), man)
     xh = a.xheight_pt
     if xh is None:
         occ, _ = segment(pages, man)
         xh = normalise(occ)[2]
     res = measure(pages, man, xh)
+    if a.pdf.lower().endswith('.json'):
+        res['capture_motion'] = capture_motion(json.load(open(a.pdf, encoding='utf-8')), xh)
     txt = json.dumps(res, indent=1)
     if a.out:
         open(a.out, 'w', encoding='utf-8').write(txt + '\n')

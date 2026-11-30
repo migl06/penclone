@@ -14,6 +14,7 @@ from make_sheet import build as sheet_build, pdf_bytes, char_lines
 from sentences_de import select
 from segment_v2 import segment
 from build_glyphs_v2 import build as build_glyphs
+from measure_layout import capture_motion
 
 XH = 9.0            # pt, x-height of the synthetic writer
 ASC, CAP, DESC = 1.7 * XH, 1.55 * XH, 0.6 * XH
@@ -90,5 +91,26 @@ def chars_round_trip():
     print('character sheet: 3 variants each for § @ ∧ at the right size - OK')
 
 
+def capture_motion_round_trip():
+    """Capture metadata is measured in writer-relative units and malformed points are ignored."""
+    data = {
+        'format': 'penclone-capture',
+        'pages': {'1': [[
+            [0, 0, 0, 0.2, 1, -1],
+            [0.84, 0, 100, 0.4, 3, -3],
+            ['bad'],
+            [2.52, 0, 300, 0.8, 5, -5],
+        ]]},
+    }
+    stats = capture_motion(data, xh_pt=0.84)
+    assert stats['format'] == 1
+    assert stats['valid_points'] == 3 and stats['ignored_points'] == 1
+    assert stats['valid_segments'] == 1
+    assert stats['speed_xheights_per_second']['median'] == 10
+    assert stats['pressure']['median'] == 0.4
+    assert stats['tilt_x_deg']['median'] == 3
+
+
 if __name__ == '__main__':
     main()
+    capture_motion_round_trip()

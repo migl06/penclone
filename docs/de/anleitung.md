@@ -13,7 +13,8 @@ Du brauchst:
 ```bash
 pip install numpy scipy pillow                  # oder: pip install -r pipeline/requirements.txt
 sudo apt install poppler-utils                  # macOS: brew install poppler
-npm install -g github:migl06/penclone
+npm install -g penclone@beta                # sobald das Beta-Paket veröffentlicht ist
+npm install -g github:migl06/penclone       # derzeit über GitHub verfügbar
 penclone status
 ```
 
@@ -36,8 +37,11 @@ penclone nicht gedacht.
 - **Direkt im Browser des Tablets:** `penclone capture ich` zeigt einen Link. Öffne ihn im Browser auf dem Tablet (gleiches
   WLAN) und schreib die Sätze mit dem Stift. Mit dem Finger scrollst du, am Ende tippst du „Fertig“. penclone liest alles
   sofort ein und speichert auch Zeit und Druck.
-- **Noch nicht möglich:** auf Papier schreiben und einscannen. penclone braucht die Striche als Vektoren, ein Scan ist nur ein
-  Bild. (Eingescanntes *leeres* Papier als Vorlage geht dagegen, siehe 5.)
+- **Experimentell: auf Papier schreiben und scannen:** Fülle das penclone-Probeblatt aus und importiere den Scan oder ein
+  Raster-PDF mit dem Manifest `sheet.json`: `penclone import ich written.png --manifest sheet.json`. Daraus werden ungefähre
+  Mittellinien rekonstruiert; Zeit-, Druck- und Neigungsdaten fehlen. Gedacht für Druckschrift, nicht Schreibschrift; am
+  besten funktionieren saubere, gleichmäßig beleuchtete Scans. Für ein mehrseitiges Probeblatt brauchst du ein mehrseitiges
+  PDF; ein einzelnes Bild enthält nur eine Seite. Ein Scan von *leerem* Papier als Vorlage geht ebenfalls, siehe 5.
 
 So schreibst du: jeden Satz auf die Linie darunter, normal und in normalem Tempo, nicht extra schön. Vertippt? Den ganzen Satz
 durchstreichen und neu schreiben.

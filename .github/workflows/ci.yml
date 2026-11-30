@@ -4,6 +4,13 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the current package version to npm
+        type: boolean
+        required: true
+        default: false
 
 permissions:
   contents: read
@@ -14,12 +21,44 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - uses: actions/setup-node@v7
         with:
           node-version: "22"
+      - name: Reject AI-attributed commits
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ]; then
+            BASE_SHA=$(git rev-list --max-parents=0 "$HEAD_SHA")
+          fi
+          matches="$(git log --format='%an <%ae>%n%cn <%ce>%n%b%x00' "$BASE_SHA..$HEAD_SHA" |
+            python3 -c '
+          import re
+          import sys
+
+          for commit in sys.stdin.read().split("\0"):
+              lines = [line.strip() for line in commit.splitlines() if line.strip()]
+              if len(lines) < 2:
+                  continue
+              identities = lines[:2] + [
+                  line for line in lines[2:]
+                  if line.lower().startswith("co-authored-by:")
+              ]
+              for identity in identities:
+                  if re.search(r"\b(?:claude|copilot)\b", identity, re.IGNORECASE):
+                      print(identity)
+          ')"
+          if [ -n "$matches" ]; then
+            echo "Commit authors, committers, and co-authors must not attribute commits to Claude or GitHub Copilot:"
+            echo "$matches"
+            exit 1
+          fi
       - name: Install Python dependencies and poppler
         run: |
           pip install -r pipeline/requirements.txt
@@ -42,6 +81,8 @@ jobs:
           python pipeline/validate_profile.py --help
       - name: Sample sheet v2 round trip (synthetic handwriting)
         run: python tests/test_sheet_v2.py
+      - name: Scanned handwriting round trip (synthetic scans)
+        run: python tests/test_scan_strokes.py
       - name: Profile round trip (no samples needed)
         run: |
           export PENCLONE_HOME="$RUNNER_TEMP/penclone"
@@ -65,7 +106,7 @@ jobs:
   publish:
     name: publish to npm
     needs: checks
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'migl06' && inputs.publish
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -83,5 +124,11 @@ jobs:
           if npm view "$name@$version" version >/dev/null 2>&1; then
             echo "$name@$version is already on npm, nothing to publish"
           else
-            npm publish
+            if [[ "$version" == *-* ]]; then
+              npm_tag="${version#*-}"
+              npm_tag="${npm_tag%%.*}"
+              npm publish --tag "$npm_tag"
+            else
+              npm publish
+            fi
           fi

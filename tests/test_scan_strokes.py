@@ -1,0 +1,87 @@
+import json
+import os
+import sys
+import tempfile
+import unittest
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'pipeline'))
+from build_glyphs_v2 import pages_from_pdf
+from profiles import add_sample_v2, build_v2, create, written_file
+from segment_v2 import segment
+from scan_strokes import paths, thin
+
+
+class ScanStrokesTests(unittest.TestCase):
+    def test_thinning_and_tracing_recover_centerline(self):
+        mask = np.zeros((31, 31), dtype=bool)
+        mask[14:17, 4:27] = True
+        mask[4:27, 14:17] = True
+
+        skeleton = thin(mask)
+        self.assertLessEqual(int(skeleton.sum()), 50)
+        self.assertGreaterEqual(len(paths(skeleton)), 4)
+
+    def test_scanned_sample_image_segments_using_manifest(self):
+        scale = 150 / 72
+        width_pt, height_pt = 595.28, 841.89
+        image = Image.new('L', (round(width_pt * scale), round(height_pt * scale)), 255)
+        draw = ImageDraw.Draw(image)
+        line = {'page': 1, 'text': 'nnnnnnnn', 'x0': 50, 'x1': 250, 'top': 120, 'baseline': 154}
+        for i in range(8):
+            x = 60 + i * 20
+            points = [(x, 150), (x, 135), (x + 5, 132), (x + 10, 135), (x + 10, 150)]
+            draw.line([(round(px * scale), round(py * scale)) for px, py in points], fill=20, width=3)
+        draw.line((round(60 * scale), round(112 * scale), round(180 * scale), round(112 * scale)),
+                  fill=20, width=3)
+        draw.line((round(line['x0'] * scale), round(line['baseline'] * scale),
+                   round(line['x1'] * scale), round(line['baseline'] * scale)), fill=30, width=2)
+        manifest = {'page_pt': [width_pt, height_pt], 'row_height_pt': 34, 'lines': [line]}
+        image = image.rotate(1.2, resample=Image.Resampling.BICUBIC, fillcolor=255)
+
+        with tempfile.TemporaryDirectory() as folder:
+            for suffix in ('png', 'pdf'):
+                path = os.path.join(folder, f'written.{suffix}')
+                if suffix == 'png':
+                    image.save(path, dpi=(150, 150))
+                else:
+                    image.save(path, 'PDF', resolution=150)
+                strokes = pages_from_pdf(path, 1, manifest)
+                occurrences, stats = segment(strokes, manifest)
+                self.assertEqual(stats['words_ok'], 1, (suffix, stats['skipped']))
+                self.assertEqual([item['char'] for item in occurrences], ['n'] * 8)
+                points = np.concatenate(strokes[1])
+                self.assertAlmostEqual(float(points[:, 1].min()), 132, delta=2)
+                self.assertAlmostEqual(float(points[:, 1].max()), 150, delta=2)
+
+            multipage_pdf = os.path.join(folder, 'multipage.pdf')
+            image.save(multipage_pdf, 'PDF', resolution=150, save_all=True, append_images=[image])
+            second_line = {**line, 'page': 2}
+            multipage_manifest = {**manifest, 'lines': [line, second_line]}
+            pages = pages_from_pdf(multipage_pdf, 2, multipage_manifest)
+            self.assertEqual(set(pages), {1, 2})
+            _, stats = segment(pages, multipage_manifest)
+            self.assertEqual(stats['words_ok'], 2)
+
+            manifest_path = os.path.join(folder, 'sheet.json')
+            with open(manifest_path, 'w', encoding='utf-8') as f:
+                json.dump(manifest, f)
+            home = os.environ.get('PENCLONE_HOME')
+            os.environ['PENCLONE_HOME'] = folder
+            try:
+                profile = create('scan-test')
+                profile, source_id = add_sample_v2('scan-test', os.path.join(folder, 'written.png'), manifest_path)
+                self.assertTrue(written_file(profile, source_id).endswith('written.png'))
+                self.assertEqual(build_v2(profile), 0)
+                self.assertTrue(os.path.isfile(os.path.join(profile['_dir'], 'glyphs-v2.json')))
+            finally:
+                if home is None:
+                    os.environ.pop('PENCLONE_HOME', None)
+                else:
+                    os.environ['PENCLONE_HOME'] = home
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -49,8 +49,8 @@ const GLYPH_SETS = { v1: ['glyphs.json'], v2: ['glyphs-v2.json'], v3: ['glyphs-v
 /**
  * Load a profile's glyph library and measured layout habits.
  * @param {string} name profile name or directory
- * @param {{glyphSet?: 'auto'|'v1'|'v2'|'v3'|'both'}} [o] glyph library: auto = sheet v1 (the letters written one by one), else sheet v2.
- *        v3 = letters written one by one at the proportions of the sentences (pipeline/glyph_qa.py).
+ * @param {{glyphSet?: 'auto'|'v1'|'v2'|'v3'|'both'}} [o] glyph library: auto selects v1 when glyphs.json exists, otherwise v2.
+ *        v2 uses sentence cuts; v3 curates sheet-v1 letters to sentence proportions (pipeline/glyph_qa.py) and remains experimental.
  *        Characters added with character sheets (glyphs-chars.json) are always included.
  */
 export function loadProfile(name, o = {}) {
@@ -60,8 +60,8 @@ export function loadProfile(name, o = {}) {
   const files = GLYPH_SETS[set];
   if (!files) throw new Error(`unknown glyph set ${set}; use auto, v1, v2, v3 or both`);
   const found = files.filter((f) => existsSync(join(dir, f)));
-  if (!found.length) throw new Error(`profile ${name} has no glyphs yet (run: penclone profile build ${name})`);
   if (existsSync(join(dir, 'glyphs-chars.json'))) found.push('glyphs-chars.json');
+  if (!found.length) throw new Error(`profile ${name} has no glyphs yet (run: penclone profile build ${name})`);
   const lib = loadLibrary(...found.map((f) => readJson(join(dir, f))));
   const layoutFile = join(dir, 'layout.json');
   const layoutJson = existsSync(layoutFile) ? readJson(layoutFile) : null;

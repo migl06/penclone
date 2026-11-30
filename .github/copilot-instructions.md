@@ -1,0 +1,1 @@
+Read and follow the repository-wide AI contributor instructions in `../AGENTS.md` and the contribution guidance in `../CONTRIBUTING.md`. For substantive work, use the GitHub issue workflow, preserve unrelated changes and private handwriting data, validate changes, and reference the issue in commits.

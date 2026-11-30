@@ -1,6 +1,6 @@
 {
   "name": "penclone",
-  "version": "0.1.0",
+  "version": "0.1.0-beta.1",
   "description": "Text in your own handwriting, rendered from your real pen strokes",
   "license": "MIT",
   "type": "module",

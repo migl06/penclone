@@ -74,7 +74,8 @@ def load(name_or_dir):
     fn = os.path.join(d, 'profile.json')
     if not os.path.isfile(fn):
         sys.exit(f'profile not found: {d} (create it with: profiles.py create NAME --pdf FILE)')
-    P = json.load(open(fn, encoding='utf-8'))
+    with open(fn, encoding='utf-8') as f:
+        P = json.load(f)
     P['_dir'] = d
     ov = empty_overrides()
     ov.update({k: v for k, v in P.get('overrides', {}).items() if k in OVERRIDE_KEYS})
@@ -85,7 +86,8 @@ def load(name_or_dir):
 
 def save(P):
     d = P.pop('_dir')
-    json.dump(P, open(os.path.join(d, 'profile.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
+    with open(os.path.join(d, 'profile.json'), 'w', encoding='utf-8') as f:
+        json.dump(P, f, ensure_ascii=False, indent=2)
     P['_dir'] = d
 
 
@@ -130,9 +132,10 @@ def create(name, pdf=None, sheet='alphabet-v1', langs=('de',)):
 
 
 def add_sample_v2(name, pdf, manifest):
-    """Add a written sample sheet v2 or a character sheet (PDF with pen strokes + its manifest) to an existing profile."""
+    """Add a written sample sheet v2 or character sheet from a PDF, scan, or penclone capture."""
     P = load(name)
-    man = json.load(open(manifest, encoding='utf-8'))
+    with open(manifest, encoding='utf-8') as f:
+        man = json.load(f)
     kind = man.get('sheet', V2)
     if kind == CHARS:
         n = 1 + sum(1 for s in P['sources'] if s.get('sheet') == CHARS)
@@ -147,7 +150,10 @@ def add_sample_v2(name, pdf, manifest):
         sys.exit(f'unknown sheet type {kind!r} in {manifest}')
     src = source_dir(P, sid)
     os.makedirs(src)
-    written = 'written.json' if pdf.lower().endswith('.json') else 'written.pdf'    # .json = iPad capture page
+    ext = os.path.splitext(pdf)[1].lower()
+    if ext not in {'.json', '.pdf', '.png', '.jpg', '.jpeg', '.tif', '.tiff', '.bmp'}:
+        sys.exit(f'unsupported sample format: {ext or "(no extension)"}')
+    written = f'written{ext}'   # .json = iPad capture page; raster images are scanned handwriting samples
     shutil.copy(pdf, os.path.join(src, written))
     shutil.copy(manifest, os.path.join(src, 'sheet.json'))
     pages = max(l['page'] for l in man['lines'])
@@ -223,16 +229,19 @@ def build_v2(P, limit=0.9):
         print(f'glyphs-v3.json: {sum(len(v) for v in lib.values())} variants of {len(lib)} characters '
               f'({sum(qa["morphs"].values())} of them blends of the writer\'s own letters)')
     # line-level habits (word gaps, baseline drift) for the renderer, measured at the same x-height as the glyphs
-    rep = json.load(open(os.path.join(P['_dir'], 'report-v2.json'), encoding='utf-8'))
+    with open(os.path.join(P['_dir'], 'report-v2.json'), encoding='utf-8') as f:
+        rep = json.load(f)
     lay_fn = os.path.join(P['_dir'], 'layout.json')
     cmd = [sys.executable, os.path.join(here, 'measure_layout.py'), '--pdf', written_file(P, V2),
            '--manifest', os.path.join(src, 'sheet.json'), '--xheight-pt', str(rep['xheight_pt']), '--out', lay_fn]
     rc = subprocess.run(cmd, stdout=subprocess.DEVNULL).returncode
     if rc == 0 and rep.get('letter_spacing'):
         # letter spacing comes from the aligned letters of the glyph build; the renderer reads it from layout.json
-        lay = json.load(open(lay_fn, encoding='utf-8'))
+        with open(lay_fn, encoding='utf-8') as f:
+            lay = json.load(f)
         lay['letter_spacing'] = rep['letter_spacing']
-        json.dump(lay, open(lay_fn, 'w', encoding='utf-8'), indent=1)
+        with open(lay_fn, 'w', encoding='utf-8') as f:
+            json.dump(lay, f, indent=1)
     return rc
 
 
@@ -252,7 +261,8 @@ def main():
     c = sub.add_parser('create'); c.add_argument('name'); c.add_argument('--pdf', help='alphabet sample sheet v1 (optional)')
     c.add_argument('--sheet', default='alphabet-v1'); c.add_argument('--lang', default='de')
     sv = sub.add_parser('add-sample', help='add a written sample sheet v2 or character sheet'); sv.add_argument('name')
-    sv.add_argument('--pdf', required=True); sv.add_argument('--manifest', required=True)
+    sv.add_argument('--pdf', required=True, help='vector PDF, scanned PDF/image, or penclone capture JSON')
+    sv.add_argument('--manifest', required=True)
     sub.add_parser('list')
     s = sub.add_parser('show'); s.add_argument('name')
     r = sub.add_parser('override', help='optional personal exception (normally not needed)'); r.add_argument('name')

@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { prng } from '../engine/rng.js';
+import { loadProfile } from '../engine/node.js';
 import { loadLibrary, layout, outline, writingArea, resolvePaper, toXournal, toInkML, toExcalidraw, toSVG } from '../engine/index.js';
 
 const HOME = mkdtempSync(join(tmpdir(), 'penclone-test-'));
@@ -40,6 +41,16 @@ test('status: ready, with optional steps for preferences and missing common char
   assert.equal(st.next.id, 'ready');
   assert.ok(st.missingCommonChars.includes('§'));
   assert.deepEqual(st.optional.map((x) => x.id).sort(), ['measure', 'missing-chars', 'preferences']);
+});
+
+test('auto keeps v1 as the default when experimental glyph sets are present', () => {
+  const d = join(HOME, 'profiles', 'demo');
+  for (const file of ['glyphs.json', 'glyphs-v2.json', 'glyphs-v3.json']) {
+    writeFileSync(join(d, file), JSON.stringify(glyphs()));
+  }
+  assert.equal(loadProfile('demo').glyphSet, 'v1');
+  assert.deepEqual(loadProfile('demo', { glyphSet: 'v3' }).glyphFiles, ['glyphs-v3.json']);
+  assert.deepEqual(C.listProfiles()[0].glyphs, ['glyphs.json', 'glyphs-v2.json', 'glyphs-v3.json']);
 });
 
 test('lined paper: baselines sit on the rules', () => {
@@ -172,8 +183,44 @@ test('capture page: secret link, rejects bad uploads, imports a written characte
     assert.ok((await c.done).ok);
     const chars = JSON.parse(readFileSync(join(HOME, 'profiles', 'demo', 'glyphs-chars.json'), 'utf8'));
     assert.equal(chars['§'].length, 3);
+    const rendered = await C.render({ text: '§', profile: 'demo', out: join(HOME, 'captured-char.pdf') });
+    assert.deepEqual(rendered.missing, {});
+    assert.ok(existsSync(rendered.files[0]));
   } finally {
     c.stop();
+  }
+});
+
+test('CLI core workflow: create profile, build a captured character and render it', { skip: !hasPython && 'needs Python with numpy' }, async () => {
+  const profile = 'workflow';
+  const dir = join(HOME, 'profiles', profile);
+  try {
+    C.createProfile({ name: profile });
+    const sheet = C.sampleSheet({ out: join(HOME, 'workflow-sheet.pdf'), chars: '§' });
+    const man = JSON.parse(readFileSync(sheet.manifest, 'utf8'));
+    const ln = man.lines[0], xh = 7, strokes = [];
+    let x = ln.x0 + 6, t = 0;
+    const pt = (px, py) => [px, py, (t += 8), 0.5, 0, 0];
+    const n = () => {
+      strokes.push([pt(x, ln.baseline), pt(x, ln.baseline - xh)]);
+      strokes.push([pt(x, ln.baseline - xh), pt(x + 4, ln.baseline - xh), pt(x + 4, ln.baseline)]);
+      x += 7;
+    };
+    for (let i = 0; i < 3; i++) {
+      n();
+      strokes.push([0, 1, 2, 3, 4, 5].map((j) => pt(x + (j % 2) * 4, ln.baseline - 1.5 * xh + j * 0.3 * xh)));
+      x += 7;
+      n();
+      x += 18;
+    }
+    const capture = join(HOME, 'workflow-capture.json');
+    writeFileSync(capture, JSON.stringify({ format: 'penclone-capture', version: 1, pages: { 1: strokes } }));
+    C.importSamples({ profile, pdf: capture, manifest: sheet.manifest });
+    const result = await C.render({ text: '§', profile, out: join(HOME, 'workflow.pdf') });
+    assert.deepEqual(result.missing, {});
+    assert.ok(existsSync(result.files[0]));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });
 
