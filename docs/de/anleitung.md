@@ -91,6 +91,12 @@ penclone check notizen.txt --json
 Der lokale Hinweisbericht meldet fehlende oder ersetzte Zeichen, Zeilenüberlauf und Tinte außerhalb des Seitenrands. Er
 beurteilt weder Lesbarkeit noch Natürlichkeit; sieh dir die gerenderte Seite selbst an.
 
+Enthält ein Text oder Arbeitsblatt Zeichen, die im Profil fehlen, zeigt penclone sie vor dem Speichern. Bei interaktiven
+CLI-Aufrufen bestätigst du, wenn sie weggelassen werden dürfen. Bei nicht-interaktiven Aufrufen prüfst du das JSON-Ergebnis
+und startest nur dann mit `--allow-missing` erneut. MCP meldet `confirmationRequired`; frage den Nutzer und rufe das Werkzeug
+danach nur mit `allow_missing: true` auf, wenn er die Zeichen auslassen möchte. Sonst ergänzt er sie auf einem passenden
+Probeblatt oder ändert den Text.
+
 Wenn ein Wort nicht gut aussieht, würfle es zunächst nur für diese Ausgabe neu. Dauerhaft im Profil speichern darfst du die
 Korrektur erst nach deiner ausdrücklichen Bestätigung:
 
@@ -125,8 +131,8 @@ In einer KI-App reicht: „schreib ab jetzt mit meiner Schönschrift“.
 
 ## 4. Fehlende Zeichen
 
-Hast du ein Zeichen nie geschrieben (z. B. `§`), lässt penclone es weg und sagt dir das. Eine Schriftart als Ersatz gibt es nicht.
-Nachtragen geht in zwei Minuten:
+Hast du ein Zeichen nie geschrieben (z. B. `§`), speichert penclone eine Ausgabe mit diesem fehlenden Zeichen erst nach deiner
+Bestätigung. Eine Schriftart als Ersatz gibt es nicht. Zum Ergänzen schreibst du ein gezieltes Probeblatt:
 
 ```bash
 penclone sample-sheet --chars "§@" --out fehlend.pdf

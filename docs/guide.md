@@ -79,6 +79,11 @@ penclone check notes.txt --json
 The local advisory report includes missing or substituted characters, line overflow, and ink beyond page edges. It does not
 judge legibility or naturalness; inspect the rendered page yourself.
 
+When a render or worksheet contains characters missing from the profile, penclone shows them before saving. In an interactive
+CLI run, confirm that you want them omitted. In a non-interactive run, inspect the JSON result and rerun with `--allow-missing`
+only if omission is intended. MCP returns `confirmationRequired`; ask the user, then call again with `allow_missing: true` only
+if they choose to omit the characters. Otherwise, write them on a targeted sheet or change the text.
+
 If a word looks wrong, reroll it for this render first. Save that reroll for future renders only after the user confirms:
 
 ```bash
@@ -108,8 +113,8 @@ be left otherwise. `--seed 2` gives another version of the same text.
 
 ## 4. Missing characters
 
-If you never wrote a character (e.g. `§`), penclone leaves it out and tells you – there is no font fallback. Add it in two
-minutes:
+If you never wrote a character (e.g. `§`), penclone will not save a render or worksheet that omits it until you confirm. There
+is no font fallback. To add it, write a targeted sheet:
 
 ```bash
 penclone sample-sheet --chars "§@" --out missing.pdf

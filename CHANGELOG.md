@@ -9,6 +9,7 @@ First packaged beta preview of penclone.
 - Create and manage local handwriting profiles from tablet strokes; sample-sheet scan import is experimental.
 - Use the same core workflow through the CLI, MCP server, and Agent Skill.
 - Check detectable missing glyphs, substitutions, line overflow, and page-edge clipping locally.
+- Confirm before saving renders or worksheets that omit characters missing from the profile.
 
 Known limits: generated writing can still be distinguished from the writer's own; quality evaluation across writers and raters
 is incomplete. Joined cursive is unsupported. Scan import is experimental and expects a penclone sample sheet. Installation

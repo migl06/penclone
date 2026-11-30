@@ -136,8 +136,10 @@ penclone prefs me output=paper paper=lined pen=ballpoint                   # rem
 ```
 
 Every line break in the text starts a new line. The writing sits on the lines of lined, squared and dotted paper; on squared
-paper every second line is used if the squares are smaller than your line height. Missing characters are left out and reported –
-never replaced by a font. The same `--seed` gives the same result, and changing one word leaves the other lines unchanged.
+paper every second line is used if the squares are smaller than your line height. Missing characters are never replaced by a
+font. Before saving, penclone lists missing characters and asks whether to add them, omit them, or change the text. In a
+non-interactive CLI run, inspect the JSON warning and rerun with `--allow-missing` to omit them. The same
+`--seed` gives the same result, and changing one word leaves the other lines unchanged.
 Words can be rerolled for one render; a reroll becomes a profile correction only after explicit confirmation, and can be listed
 or removed later.
 
@@ -147,6 +149,7 @@ or removed later.
 | `--output`, `--pen` | `paper`: `ballpoint`, `fineliner`, `gel`, `fountain`, `pencil` · `ipad`: `pen`, `pencil` |
 | `--color`, `--size`, `--line-spacing`, `--grid`, `--margin`, `--page` | colour; x-height, distances in mm; page `a4`/`a5`/`letter`/`WxH` |
 | `--pages N` | fit the text to N pages (writes smaller if needed) |
+| `--allow-missing` | save after explicitly confirming missing characters may be omitted |
 | output file | `.pdf`, `.svg`, `.png`, and editable ink: `.xopp` (Xournal++), `.inkml`, `.excalidraw` |
 
 **Worksheets and scanned pages:** the AI (or you) gives each answer a rough box; penclone straightens the scan, finds printed

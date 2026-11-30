@@ -134,8 +134,10 @@ penclone prefs ich output=paper paper=lined pen=ballpoint                  # gem
 
 Jeder Zeilenumbruch im Text beginnt eine neue Zeile. Die Schrift steht auf den Linien von liniertem, kariertem und punktiertem
 Papier; auf Karopapier wird jede zweite Linie benutzt, wenn die Kästchen kleiner als deine Zeilenhöhe sind. Fehlende Zeichen werden
-weggelassen und gemeldet – nie durch eine Schriftart ersetzt. Derselbe `--seed` gibt dasselbe Ergebnis, und ein geändertes Wort lässt
-die anderen Zeilen gleich.
+nie durch eine Schriftart ersetzt. Vor dem Speichern zeigt penclone fehlende Zeichen und fragt, ob du sie ergänzen, weglassen
+oder den Text ändern möchtest. Bei nicht-interaktiven CLI-Aufrufen prüfst du die JSON-Warnung und startest mit `--allow-missing`
+erneut, wenn die Zeichen fehlen dürfen. Derselbe `--seed` gibt dasselbe Ergebnis, und ein geändertes Wort lässt die anderen
+Zeilen gleich.
 
 | Option | Werte |
 |---|---|
@@ -143,6 +145,7 @@ die anderen Zeilen gleich.
 | `--output`, `--pen` | `paper`: `ballpoint` (Kuli), `fineliner`, `gel`, `fountain` (Füller), `pencil` (Bleistift) · `ipad`: `pen`, `pencil` |
 | `--color`, `--size`, `--line-spacing`, `--grid`, `--margin`, `--page` | Farbe; x-Höhe, Abstände in mm; Seite `a4`/`a5`/`letter`/`BxH` |
 | `--pages N` | Text auf N Seiten einpassen (schreibt kleiner, wenn nötig) |
+| `--allow-missing` | nach ausdrücklicher Bestätigung mit fehlenden Zeichen speichern |
 | Ausgabedatei | `.pdf`, `.svg`, `.png` und bearbeitbare Tinte: `.xopp` (Xournal++), `.inkml`, `.excalidraw` |
 
 **Arbeitsblätter und eingescannte Seiten:** Die KI (oder du) gibt jeder Antwort einen groben Kasten; penclone richtet den Scan
