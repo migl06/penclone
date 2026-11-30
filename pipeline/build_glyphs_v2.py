@@ -238,17 +238,23 @@ def letter_spacing(occ, sc, xh_em=XH_EM, samples=False):
     return (res, v) if samples else res
 
 
-def build(occ, max_variants=MAX_VARIANTS, max_cost=None, narrow=NARROW, links=False):
+def build(occ, max_variants=MAX_VARIANTS, max_cost=None, narrow=NARROW, links=False, rejected=None):
     """max_variants: variants kept per character (farthest-point choice); None keeps every occurrence that passed the
     outlier checks, so letter shapes appear as often as the writer used them.
     max_cost: occurrences whose alignment cost (align_v2) is higher are not used as variants (they still count for the
     measurements); a word is accepted up to the alignment limit, but its least certain letters may be cut wrongly.
     narrow: horizontal scale of the glyphs (0.9 was set by eye early on; 1.0 keeps the writer's proportions).
     links: give every variant an id and, where the next letter of the same source word is a variant too, its id ('nx')
-    and the clearance between the two in em ('ng'), so the renderer can continue a source word (unit selection)."""
+    and the clearance between the two in em ('ng'), so the renderer can continue a source word (unit selection).
+    rejected: keys (see occ_key) of cuts a person marked as wrong in `penclone review`; they are used neither as variants nor
+    for the proportions, but still count for the measured letter spacing (like max_cost)."""
     norm, sc, xh_pt = normalise(occ)
-    by = {}
+    rejected = rejected or set()
+    by, n_rej = {}, {}
     for o in norm:
+        if occ_key(o) in rejected:
+            n_rej[o['char']] = n_rej.get(o['char'], 0) + 1
+            continue
         by.setdefault(o['char'], []).append(o)
     report = {'scale_em_per_pt': sc, 'xheight_pt': xh_pt, 'chars': {}, 'proportions': {}}
     out, ids = {}, {}
@@ -269,6 +275,8 @@ def build(occ, max_variants=MAX_VARIANTS, max_cost=None, narrow=NARROW, links=Fa
             if links and o.get('word') is not None:
                 ids[(o['word'], o.get('ci'))] = g
         report['chars'][ch] = {'found': len(items), 'kept': len(keep), 'variants': len(chosen)}
+        if n_rej.get(ch):
+            report['chars'][ch]['rejected'] = n_rej[ch]
 
     def med_top(chars):
         v = [-np.concatenate(o['strokes'])[:, 1].min() for c in chars for o in by.get(c, [])]
@@ -289,6 +297,34 @@ def build(occ, max_variants=MAX_VARIANTS, max_cost=None, narrow=NARROW, links=Fa
                 if (w, ci) in gaps:
                     g['ng'] = round(gaps[(w, ci)] * narrow, 4)
     return out, report
+
+
+def occ_key(o):
+    """Stable name of one cut letter: line of the sample sheet, word in the line, position in the word."""
+    return f"{o['word'][0]}:{o['word'][1]}:{o['ci']}"
+
+
+def load_review(fn):
+    """Rejected cut keys and the alignment limit saved by `penclone review` (review.py); None if there is no file."""
+    if not fn or not os.path.isfile(fn):
+        return None
+    r = json.load(open(fn, encoding='utf-8'))
+    if r.get('format') != 'penclone-review':
+        raise ValueError(f'{fn} is not a penclone review file')
+    return {'rejected': set(r.get('rejected', [])), 'limit': r.get('limit'), 'lines': r.get('lines')}
+
+
+def aligned_occurrences(pages, man, templates=None, limit=0.9):
+    """All cut letters of a written sample sheet. Without templates only words whose strokes match the letter count are used;
+    with templates (sheet-v1 glyphs as a dict) joined letters are aligned too. Returns (occurrences, stats, scale em/pt)."""
+    occ, stats = segment(pages, man)
+    sc = normalise(occ)[1]                          # size from the strictly matched words
+    if templates is None:
+        return occ, stats, sc
+    from align_v2 import Templates
+    print(f'strict pass: {stats["words_ok"]}/{stats["words"]} words, scale {sc:.4f} em/pt')
+    occ, stats = segment(pages, man, Templates(templates), sc, limit)
+    return occ, stats, sc
 
 
 def pages_from_capture(fn):
@@ -319,7 +355,8 @@ def main():
     ap.add_argument('--pdf', required=True, help='written sample sheet: PDF export with pen strokes, or a capture file (.json)')
     ap.add_argument('--manifest', required=True, help='sheet.json written by make_sheet.py')
     ap.add_argument('--templates', help='glyph JSON used as templates to align joined letters (e.g. a sheet-v1 glyphs.json)')
-    ap.add_argument('--limit', type=float, default=0.9, help='largest accepted shape cost of one character with --templates (stricter = cleaner, fewer words)')
+    ap.add_argument('--limit', type=float, default=None, help='largest accepted shape cost of one character with --templates (stricter = cleaner, fewer words; default 0.9, or the limit of the review file)')
+    ap.add_argument('--review', help='review file written by `penclone review`: cuts a person marked as wrong are not used as variants')
     ap.add_argument('--out', default='glyphs.json')
     ap.add_argument('--report', help='write the coverage report as JSON')
     ap.add_argument('--max-variants', type=int, default=None,
@@ -328,16 +365,17 @@ def main():
     a = ap.parse_args()
     man = json.load(open(a.manifest, encoding='utf-8'))
     pages = pages_from_pdf(a.pdf, max(l['page'] for l in man['lines']))
-    occ, stats = segment(pages, man)
-    if a.templates:
-        from align_v2 import Templates
-        sc = normalise(occ)[1]                      # size from the strictly matched words
-        print(f'strict pass: {stats["words_ok"]}/{stats["words"]} words, scale {sc:.4f} em/pt')
-        occ, stats = segment(pages, man, Templates(json.load(open(a.templates, encoding='utf-8'))), sc, a.limit)
+    rv = load_review(a.review)
+    if rv and rv['lines'] not in (None, len(man['lines'])):
+        raise SystemExit(f'the review file was made for a sheet with {rv["lines"]} lines, this one has {len(man["lines"])}')
+    limit = a.limit if a.limit is not None else (rv['limit'] if rv and rv['limit'] else 0.9)
+    occ, stats, sc = aligned_occurrences(pages, man, json.load(open(a.templates, encoding='utf-8')) if a.templates else None, limit)
     for li, why in stats['skipped'][:10]:
         print('  skipped line', li, why)
     # every occurrence, unsqueezed, with links to the next letter of the source word (docs/paper/realism.md, I2, B2, B3)
-    glyphs, rep = build(occ, a.max_variants, narrow=a.narrow, links=True)
+    glyphs, rep = build(occ, a.max_variants, narrow=a.narrow, links=True, rejected=rv['rejected'] if rv else None)
+    if rv:
+        print(f'review: {len(rv["rejected"])} cuts marked as wrong are not used')
     rep['segmentation'] = {k: v for k, v in stats.items() if k != 'skipped'} | {'skipped': len(stats['skipped'])}
     json.dump(glyphs, open(a.out, 'w', encoding='utf-8'), separators=(',', ':'), ensure_ascii=False)
     if a.report:

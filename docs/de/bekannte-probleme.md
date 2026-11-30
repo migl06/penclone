@@ -15,6 +15,7 @@ English version: [../known-issues.md](../known-issues.md).
 | A6 | Eine Variante kann wie ein anderer Buchstabe aussehen (z. B. ein k mit Schleife wie h). | – | **behoben** – R5 (Schwellen noch Annahme) |
 | A7 | Winzige Ansetz-Striche wurden zu sichtbaren Punkten. | Punkt-Ersetzung für jeden kleinen Strich. | **behoben** – R1 |
 | A8 | Unruhige Abstände im Wort. | Abstand nach engster Tintenstelle; das Auge bewertet die weiße *Fläche* zwischen Buchstaben. | offen – flächenbasierte Abstände (HT Letterspacer) |
+| A9 | Aus den Sätzen geschnittene Buchstaben enthalten Fehler: Stummel, Stücke des nächsten Buchstabens, falsche Buchstaben. | Die Ausrichtung schneidet nach Formkosten, niemand prüft die Schnitte. | **gemildert** – `penclone review` ([Entscheidungen §15](entscheidungen.md#15-schnitte-von-hand-prüfen-mensch-im-ablauf)); Wirkung noch nicht gemessen |
 
 ## B. Natürlichkeit
 

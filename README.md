@@ -82,6 +82,7 @@ penclone sample-sheet --out sheet.pdf                  # write it in a notes app
 penclone capture me                                    # or: write it in the tablet's browser (records time and pressure)
 penclone import me written.pdf --manifest sheet.json   # strokes → glyphs, measures your word gaps and line drift
 penclone sample-sheet --chars "§@" --out missing.pdf   # later: only characters that are missing
+penclone review me                                     # check the cut letters, click the wrong ones (a few minutes)
 penclone report me --sheet glyphs.png                  # quality report
 penclone profile export me me.zip                      # backup / other computer
 ```

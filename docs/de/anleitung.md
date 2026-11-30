@@ -49,6 +49,19 @@ penclone import ich geschrieben.pdf --manifest sheet.json
 penclone ordnet die Striche den Buchstaben zu. Es baut je Zeichen mehrere Varianten und misst deine Wortabstände, wie weit deine
 Grundlinie wandert und wie schräg deine Zeilen laufen.
 
+**Schnitte prüfen (ein paar Minuten, empfohlen).** Der Rechner schneidet die Buchstaben aus deinen Sätzen und irrt sich manchmal:
+ein Stummel, ein Stück vom nächsten Buchstaben, ein falscher Buchstabe. Ein Mensch sieht das sofort, darum zeigt penclone jeden Schnitt:
+
+```bash
+penclone review ich
+```
+
+Auf deinem Rechner öffnet sich eine Seite. Jedes Kästchen zeigt einen ausgeschnittenen Buchstaben (dunkel) zwischen seinen Nachbarn
+(grau). Klicke die Kästchen an, in denen die dunklen Striche nicht genau ein sauberer Buchstabe sind; gestrichelte Kästchen waren dem
+Rechner unsicher. Jeder Klick wird sofort gespeichert. Der nächste `penclone profile build ich` lässt die markierten Schnitte weg.
+Die Überschriften zeigen, wie viele brauchbare Schnitte ein Zeichen hat; unter 8 wird markiert, weil sich sonst dieselbe Form zu oft
+wiederholt.
+
 ## 3. Schreiben lassen
 
 ```bash

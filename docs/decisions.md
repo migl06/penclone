@@ -369,6 +369,21 @@ iPad capture page (`lib/capture.js`, P1): a small web server in the local networ
 
 Not done in P3: detect-fields, highlighter, ballpoint ink model (Franke & Rose), pencil grain in PDF.
 
+## 15. Checking the cuts by eye (human in the loop)
+
+**Decision: a person checks every letter that the alignment cut out of the sample sentences (`penclone review`); wrong cuts are left out of the variants (`review.json` in the profile, read by the build).**
+
+| Part | Decision | Basis |
+|---|---|---|
+| Why | The alignment (`align_v2.py`) cuts by shape cost and is not flawless: stubs, pieces of the next letter and wrong letters passed its checks and gave the generated lines away (paper §7.4). A recogniser trained on the writer's own letters did not catch all of them either (paper §7.5). | own measurement |
+| Evidence | A glyph-based system that came close to chance in a side-by-side test (52.4 % against 74.1 % for random selection) had every cut tagged and corrected by a person in an interface, because even a perfect automatic result has to be checked. A neat-fineliner sample took 2 h 54 min in total with their automatic help (2 h 24 min of it fixing tagging errors), against an estimated 16 h 15 min fully by hand; retraining the recogniser on the author typically halves the tagging time. Their input was scanned paper; penclone's strokes come with order and the known text, so less should be needed (assumption). | Haines, Mac Aodha, Brostow, ACM TOG 2016, appendix D.1 |
+| What is asked | Only "is this exactly one clean *x*?" The label is already known from the sentence, so a check takes about a second per cut (assumption, not measured). | design |
+| Page | Local web server on 127.0.0.1 with a random secret in the link; one box per cut: the cut letter dark between its neighbours (3 on each side) grey; click = wrong; dashed = alignment cost above 0.6 (the threshold of paper I6); headings count usable cuts per character against the target of 8 (Haines: inexact substitutes only below 8 exact matches). | design |
+| Keys | `line:word:position`, stable for the same sample sheet; the file stores the number of lines and the alignment limit, and the build refuses a file made for a different sheet. | design |
+| Effect on measures | Rejected cuts are no variants and do not count for the proportions, but still count for the measured letter spacing. A character whose cuts are all rejected falls back to the sheet-v1 letters. | design |
+
+**Not yet measured:** whether the checked sentence letters beat the unchecked ones and the sheet-v1 letters, in image measures and with people. That needs the valid human test of paper §7.4.
+
 ## Target architecture
 
 ```

@@ -15,6 +15,7 @@ German version: [de/bekannte-probleme.md](de/bekannte-probleme.md).
 | A6 | A variant can look like another letter (e.g. a k with a loop reads as h). | – | **fixed** – R5 (thresholds still an assumption) |
 | A7 | Tiny pen-down strokes were turned into visible dots. | Dot replacement applied to every small stroke. | **fixed** – R1 |
 | A8 | Uneven gaps inside words. | Spacing uses the minimum ink distance; the eye judges the white *area* between letters. | open – area-based spacing (HT Letterspacer) |
+| A9 | Letters cut from the sentences contain errors: stubs, pieces of the next letter, wrong letters. | The alignment cuts by shape cost and nobody checks the cuts. | **mitigated** – `penclone review` ([decisions §15](decisions.md#15-checking-the-cuts-by-eye-human-in-the-loop)); effect not yet measured |
 
 ## B. Naturalness
 

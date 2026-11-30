@@ -197,14 +197,19 @@ def written_file(P, source_id):
     return os.path.join(source_dir(P, source_id), s.get('file', 'written.pdf'))
 
 
-def build_v2(P, limit=0.9):
+def build_v2(P, limit=None):
     """Build glyphs-v2.json from the sample-v2 source of a profile; the sheet-v1 glyphs (if built) serve as templates."""
     src = source_dir(P, V2)
     here = os.path.dirname(os.path.abspath(__file__))
     out = os.path.join(P['_dir'], 'glyphs-v2.json')
     cmd = [sys.executable, os.path.join(here, 'build_glyphs_v2.py'), '--pdf', written_file(P, V2),
            '--manifest', os.path.join(src, 'sheet.json'), '--out', out,
-           '--report', os.path.join(P['_dir'], 'report-v2.json'), '--limit', str(limit)]
+           '--report', os.path.join(P['_dir'], 'report-v2.json')]
+    if limit is not None:                     # default: 0.9, or the limit of the review file
+        cmd += ['--limit', str(limit)]
+    review = os.path.join(P['_dir'], 'review.json')
+    if os.path.isfile(review):
+        cmd += ['--review', review]           # cuts a person marked as wrong in `penclone review` are left out
     if os.path.isfile(glyphs_path(P)):
         cmd += ['--templates', glyphs_path(P)]
     else:

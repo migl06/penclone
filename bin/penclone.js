@@ -25,6 +25,7 @@ Handwriting:
   penclone sample-sheet [--chars C] --out F.pdf   sheet to write by hand (all sentences, or only some characters)
   penclone import NAME WRITTEN.pdf --manifest F.json   add a written sheet to a profile and build it
   penclone capture NAME [--chars C]         write the sample sheet in the browser of a tablet with a pen (time, pressure, tilt)
+  penclone review NAME [--limit 0.9]        check the letters cut from your sentences (click wrong cuts); the next build leaves them out
   penclone profile create|list|show|build|export|import|override|block ...   manage profiles
   penclone use [NAME]                       switch the active handwriting (stays until switched again); no NAME: show
   penclone report NAME [--sheet out.png]    quality report of the glyphs
@@ -186,6 +187,12 @@ const commands = {
     console.log('The page is reachable in your local network while this runs; the link contains a secret. Ctrl+C stops it.');
     const r = await c.done;
     console.log(r.ok ? `imported ${r.strokes} strokes\n${r.output}` : `stopped: ${r.error}`);
+  },
+  async review(argv) {
+    const { values: a, positionals } = args(argv, { limit: { type: 'string' }, port: { type: 'string' }, 'no-open': { type: 'boolean' } });
+    if (!positionals[0]) return console.log('usage: penclone review NAME [--limit 0.9] [--port N] [--no-open]');
+    C.python('pipeline/review.py', [positionals[0], ...(a.limit ? ['--limit', a.limit] : []), ...(a.port ? ['--port', a.port] : []),
+      ...(a['no-open'] ? ['--no-open'] : [])], { inherit: true });
   },
   async validate(argv) {
     const r = C.validate({ profile: argv[0] });
