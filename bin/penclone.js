@@ -27,6 +27,7 @@ Handwriting:
   penclone import NAME WRITTEN.pdf --manifest F.json   add a written sheet to a profile and build it
   penclone capture NAME [--chars C]         write the sample sheet in the browser of a tablet with a pen (time, pressure, tilt)
   penclone profile create|list|show|build|export|import|override|block ...   manage profiles
+  penclone correction list|add|remove ...  inspect, save with confirmation, or remove a correction
   penclone use [NAME]                       switch the active handwriting (stays until switched again); no NAME: show
   penclone report NAME [--sheet out.png]    quality report of the glyphs
   penclone validate NAME                    anonymous numbers to help check the general rules (nothing is sent)
@@ -215,6 +216,22 @@ const commands = {
   async report(argv) {
     const { values: a, positionals } = args(argv, { sheet: { type: 'string' } });
     console.log(C.glyphReport({ profile: positionals[0], sheet: a.sheet }));
+  },
+  async correction(argv) {
+    const [sub, ...rest] = argv;
+    if (sub === 'list' && rest[0]) return console.log(JSON.stringify(C.listCorrections({ profile: rest[0] }), null, 1));
+    if (sub === 'add') {
+      const { values: a, positionals } = args(rest, {
+        occurrence: { type: 'string' }, rerolls: { type: 'string' }, why: { type: 'string' }, confirm: { type: 'boolean' },
+      });
+      if (!positionals[0] || !positionals[1]) return console.log('usage: penclone correction add PROFILE WORD --why REASON --confirm [--occurrence N] [--rerolls N]');
+      return console.log(JSON.stringify(C.addCorrection({
+        profile: positionals[0], word: positionals[1], occurrence: a.occurrence === undefined ? undefined : Number(a.occurrence),
+        rerolls: a.rerolls === undefined ? 1 : Number(a.rerolls), why: a.why, confirmed: a.confirm,
+      }), null, 1));
+    }
+    if (sub === 'remove' && rest[0] && rest[1]) return console.log(JSON.stringify(C.removeCorrection({ profile: rest[0], id: rest[1] }), null, 1));
+    console.log('usage: penclone correction list PROFILE | add PROFILE WORD --why REASON --confirm [--occurrence N] [--rerolls N] | remove PROFILE ID');
   },
   async profile(argv) { C.python('pipeline/profiles.py', argv, { inherit: true }); },
   async use(argv) {

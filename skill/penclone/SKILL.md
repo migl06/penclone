@@ -86,6 +86,18 @@ penclone render notes.txt -o notes.pdf --reroll "Käse|Brot,#1"   # every "Käse
 Look again, at most three rounds. Naming a word twice draws it twice again (another result each time). Tell the user which
 words you changed. This only changes the randomness, never the handwriting itself.
 
+Only if the user explicitly confirms that a specific reroll should persist, save it with its reason:
+
+```bash
+penclone correction add NAME WORD --why "the capital looked too small" --confirm [--occurrence N] [--rerolls N]
+penclone correction list NAME
+penclone correction remove NAME CORRECTION_ID
+```
+
+Saved corrections affect later renders for that exact word and are reversible. Never infer confirmation from a preview,
+reroll, or silence. With MCP, use `save_correction` only after explicit confirmation; `list_corrections` and
+`remove_correction` inspect and undo saved entries.
+
 ## 4. Own paper from a scan
 
 If the user has their own paper (a notepad, a school block), ask for a scan or photo of an **empty** page:

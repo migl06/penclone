@@ -69,6 +69,18 @@ penclone check notes.txt --json
 The local advisory report includes missing or substituted characters, line overflow, and ink beyond page edges. It does not
 judge legibility or naturalness; inspect the rendered page yourself.
 
+If a word looks wrong, reroll it for this render first. Save that reroll for future renders only after the user confirms:
+
+```bash
+penclone render notes.txt -o notes.pdf --reroll "Käse"
+penclone correction add me Käse --why "the K looked too small" --confirm
+penclone correction list me
+penclone correction remove me c-...
+```
+
+The correction records the exact word and reason in the local profile; it does not learn from previews or rerolls automatically.
+In MCP, use `save_correction` only after explicit confirmation, `list_corrections` to inspect, and `remove_correction` to undo.
+
 Several handwritings (your neat and your everyday writing, or one profile for each person who uses penclone on this
 computer with their own writing): make one profile for each. One of them is
 active and is used without asking; it changes only when you say so:

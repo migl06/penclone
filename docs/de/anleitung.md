@@ -82,6 +82,20 @@ penclone check notizen.txt --json
 Der lokale Hinweisbericht meldet fehlende oder ersetzte Zeichen, Zeilenüberlauf und Tinte außerhalb des Seitenrands. Er
 beurteilt weder Lesbarkeit noch Natürlichkeit; sieh dir die gerenderte Seite selbst an.
 
+Wenn ein Wort nicht gut aussieht, würfle es zunächst nur für diese Ausgabe neu. Dauerhaft im Profil speichern darfst du die
+Korrektur erst nach deiner ausdrücklichen Bestätigung:
+
+```bash
+penclone render notizen.txt -o notizen.pdf --reroll "Käse"
+penclone correction add ich Käse --why "das K war zu klein" --confirm
+penclone correction list ich
+penclone correction remove ich c-...
+```
+
+Die Korrektur speichert das genaue Wort und den Grund lokal im Profil. Vorschauen und Neuwürfe werden nicht automatisch
+gelernt. In MCP darf `save_correction` nur nach ausdrücklicher Bestätigung verwendet werden; `list_corrections` zeigt
+gespeicherte Einträge, `remove_correction` macht einen rückgängig.
+
 Merken, was du meistens willst:
 
 ```bash
