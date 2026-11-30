@@ -22,6 +22,7 @@ import numpy as np
 from svg_strokes import load
 from segment_v2 import segment
 from shapes import raster
+from scan_strokes import pages_from_scan
 
 XH_EM = 0.42                       # x-height in em (same as sheet v1)
 XH_CHARS = 'acemnorsuvwxz'
@@ -308,22 +309,33 @@ def pages_from_capture(fn):
             for p, strokes in data['pages'].items()}
 
 
-def pages_from_pdf(pdf, n_pages):
-    """Strokes per page (1-based) from a written sample PDF via pdftocairo, or from a capture file (.json)."""
+def pages_from_pdf(pdf, n_pages, manifest=None):
+    """Strokes per page from vector PDFs, raster sample sheets, or penclone captures."""
     if pdf.lower().endswith('.json'):
         return pages_from_capture(pdf)
-    res = {}
+    if not pdf.lower().endswith('.pdf'):
+        return pages_from_scan(pdf, manifest, n_pages)
+    res, raster_pages = {}, None
     with tempfile.TemporaryDirectory() as d:
         for p in range(1, n_pages + 1):
             fn = os.path.join(d, f'pg{p}.svg')
             subprocess.run(['pdftocairo', '-svg', '-f', str(p), '-l', str(p), pdf, fn], check=True)
-            res[p] = load(fn)
+            strokes = load(fn)
+            with open(fn, encoding='utf-8') as svg_file:
+                has_image = '<image' in svg_file.read().lower()
+            vector_words = segment({p: strokes}, manifest)[1]['words_ok'] if has_image and manifest else 0
+            if manifest is not None and (not strokes or (has_image and not vector_words)):
+                if raster_pages is None:
+                    raster_pages = pages_from_scan(pdf, manifest, n_pages)
+                res[p] = raster_pages.get(p, [])
+            else:
+                res[p] = strokes
     return res
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument('--pdf', required=True, help='written sample sheet: PDF export with pen strokes, or a capture file (.json)')
+    ap.add_argument('--pdf', required=True, help='sample sheet: vector PDF, scanned PDF/image, or penclone capture JSON')
     ap.add_argument('--manifest', required=True, help='sheet.json written by make_sheet.py')
     ap.add_argument('--templates', help='glyph JSON used as templates to align joined letters (e.g. a sheet-v1 glyphs.json)')
     ap.add_argument('--limit', type=float, default=0.9, help='largest accepted shape cost of one character with --templates (stricter = cleaner, fewer words)')
@@ -334,7 +346,7 @@ def main():
     ap.add_argument('--narrow', type=float, default=1.0, help='horizontal scale of the glyphs (default 1.0: the writer\'s proportions)')
     a = ap.parse_args()
     man = json.load(open(a.manifest, encoding='utf-8'))
-    pages = pages_from_pdf(a.pdf, max(l['page'] for l in man['lines']))
+    pages = pages_from_pdf(a.pdf, max(l['page'] for l in man['lines']), man)
     occ, stats = segment(pages, man)
     if a.templates:
         from align_v2 import Templates

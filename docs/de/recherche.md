@@ -141,7 +141,7 @@ die Daten selbst herunter.
 |---|---|---|---|
 | [IAM On-Line Handwriting DB (IAM-OnDB)](https://fki.tic.heia-fr.ch/databases/iam-on-line-handwriting-database) | Englische Zeilen, Stiftbahnen, viele Schreiber | Frei für nicht-kommerzielle Forschung, Registrierung nötig ([Download](https://fki.tic.heia-fr.ch/databases/download-the-iam-on-line-handwriting-database)) | Statistiken zu Grundlinie, x-Höhe, Punkten aus echten Strichen |
 | [DeepWriting](https://www.github.com/emreaksan/deepwriting) (Aksan et al., CHI 2018) | 294 Schreiber, 85.181 Wörter, segmentiert, `.npz` | Basiert auf IAM-OnDB: IAM-Registrierung und Zitierpflicht; Lizenz der Projektseite nicht geprüft | Striche auf Wort- und Zeichenebene ohne eigene Segmentierung |
-| [CVL Database](https://cvl.tuwien.ac.at/research/cvl-databases/an-off-line-database-for-writer-retrieval-writer-identification-and-word-spotting/) | Scans (300 dpi), etwa 310 Schreiber, 1 deutscher und 6 englische Texte | Angegeben als CC BY-NC 3.0; volle Bedingungen nicht geprüft | Einzige Offline-Quelle mit deutschem Text; Bilder, Zeichen müssten ausgeschnitten werden |
+| [CVL Database](https://zenodo.org/records/1492267) | Scans (300 dpi), 310 Schreiber, 1 deutscher und 6 englische Texte; überwiegend Schreibschrift | CC BY-NC 4.0; nur nicht-kommerzielle Forschung | Für Bild-Robustheit nützlich, aber Schreibschrift validiert nicht penclones aktuelle Druckschrift-Segmentierung |
 | [IAM Handwriting DB](https://fki.tic.heia-fr.ch/databases/iam-handwriting-database) | Englische Textzeilen als Bilder | Registrierung, nicht-kommerziell | Nur Bilder, keine Striche |
 
 Grenzen:
@@ -149,6 +149,9 @@ Grenzen:
 - Die Sätze enthalten abgeschriebenen Text, keine Musterblätter. Getestet werden die **Größen- und Positionsstatistiken** der
   Regeln (R1–R4), nicht das Blattlayout. R5 (verwechselbare Varianten) braucht mehrere Varianten je Zeichen desselben
   Schreibers, die die Sätze nur für häufige Buchstaben liefern.
+- CVL ist ein verfügbarer Offline-Scan-Datensatz, aber wegen Schreibschrift und nicht-kommerzieller Lizenz kein passender
+  Qualitätsmaßstab für penclones unterstützte Druckschrift. Der erste Raster-Import-Test ist daher synthetisch und prüft
+  Geometrie, nicht die Qualität bei echten Schreibenden.
 - Die Schreiber kopieren einen vorgegebenen Text; Nutzer von penclone schreiben Sätze für das Musterblatt. Unterschiede sind zu
   erwarten.
 - Stufe 1 (öffentliche Daten) zeigt, ob die Regeln plausibel sind. Stufe 2 (Freiwillige, `penclone validate`) bleibt nötig, weil

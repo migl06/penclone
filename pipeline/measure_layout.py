@@ -164,7 +164,7 @@ def measure(pages_strokes, manifest, xh_pt):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument('--pdf', required=True, help='written sample sheet v2: PDF export with pen strokes, or a capture file (.json)')
+    ap.add_argument('--pdf', required=True, help='sample sheet: vector PDF, scanned PDF/image, or penclone capture JSON')
     ap.add_argument('--manifest', required=True, help='sheet.json written by make_sheet.py')
     ap.add_argument('--xheight-pt', type=float, help='x-height in pt (default: measured like build_glyphs_v2.py)')
     ap.add_argument('--out', help='write the result as JSON (default: print)')
@@ -172,7 +172,7 @@ def main():
     from build_glyphs_v2 import pages_from_pdf, normalise
     from segment_v2 import segment
     man = json.load(open(a.manifest, encoding='utf-8'))
-    pages = pages_from_pdf(a.pdf, max(l['page'] for l in man['lines']))
+    pages = pages_from_pdf(a.pdf, max(l['page'] for l in man['lines']), man)
     xh = a.xheight_pt
     if xh is None:
         occ, _ = segment(pages, man)

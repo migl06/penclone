@@ -10,7 +10,8 @@ import numpy as np
 
 def load(fn):
     """Return a list of strokes (np.ndarray of shape (N, 2)) from an SVG file."""
-    s = open(fn, encoding="utf-8").read()
+    with open(fn, encoding="utf-8") as f:
+        s = f.read()
     strokes = []
     for m in re.finditer(r'<path[^>]*stroke-width[^>]*>', s):
         p = m.group(0)

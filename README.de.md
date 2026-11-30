@@ -6,8 +6,8 @@ Deutsch zuerst (ä ö ü ß, „Anführungszeichen“, Silbentrennung), Englisch
 
 [English](README.md) · [Anleitung](docs/de/anleitung.md)
 
-penclone nimmt ein paar Seiten deiner Handschrift (Vektor-Striche, mit dem Stift auf einem Tablet geschrieben: iPad, Android-Tablet, Surface, …), macht aus jedem Zeichen mehrere
-Varianten und schreibt damit neuen Text. Anders als bei Handschrift-Schriftarten sieht derselbe Buchstabe nie zweimal gleich aus:
+penclone nimmt ein paar Seiten deiner Handschrift (Vektor-Striche vom Tablet oder experimentell einen Scan des Probeblatts),
+macht aus jedem Zeichen mehrere Varianten und schreibt damit neuen Text. Anders als bei Handschrift-Schriftarten sieht derselbe Buchstabe nie zweimal gleich aus:
 Varianten werden zufällig gewählt, die Grundlinie wandert wie bei dir, der Druck ändert sich, und Buchstaben werden nach ihrer
 tatsächlichen Tinte gesetzt, damit sie sich nie berühren.
 
@@ -23,6 +23,10 @@ gedacht. Solche Schrift lässt sich noch nicht zuverlässig in Buchstaben zerleg
 > Lineaturen, dein eigenes eingescanntes Papier), Stifte und iPad-Look, Arbeitsblätter, PDF / SVG / PNG und bearbeitbare Tinte
 > (Xournal++, InkML, Excalidraw), MCP-Server, Skill. Noch nicht: Lesbarkeit messen (OCR), npm-Veröffentlichung.
 > Details: [docs/de/bekannte-probleme.md](docs/de/bekannte-probleme.md), [docs/de/entscheidungen.md](docs/de/entscheidungen.md).
+
+Der Import eingescannter Handschrift ist experimentell: Er erwartet das ausgefüllte penclone-Probeblatt samt Manifest,
+unterstützt Druckschrift statt verbundener Schreibschrift und rekonstruiert nur ungefähre Mittellinien. Zeit, Druck und
+Neigung des Stifts sind in Scans nicht enthalten.
 
 ## Auf Forschung gebaut, nicht geraten
 

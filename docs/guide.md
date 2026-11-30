@@ -9,7 +9,8 @@ Needs Node.js ≥ 20, Python 3 with `numpy scipy pillow`, and poppler (`pdftocai
 ```bash
 pip install numpy scipy pillow                  # or: pip install -r pipeline/requirements.txt
 sudo apt install poppler-utils                  # macOS: brew install poppler
-npm install -g github:migl06/penclone
+npm install -g penclone@beta                # once the beta package is published
+npm install -g github:migl06/penclone       # available now from GitHub
 penclone status
 ```
 
@@ -30,8 +31,11 @@ penclone sample-sheet --out sheet.pdf
   as vector lines in the export; that gives the cleanest result.
 - **Directly in the tablet's browser:** `penclone capture me` prints a link; open it in the browser on the tablet (same Wi-Fi),
   write with the pen (the finger scrolls), tap “Fertig” – the strokes are imported at once, with time and pressure.
-- **Not possible yet:** writing on paper and scanning it – penclone needs the strokes as vectors; a scan is only an image.
-  (A scan of *empty* paper as a template works, see 5.)
+- **Experimental: on paper and scan it:** fill in the penclone sample sheet, then import the scan or a raster PDF with its
+  `sheet.json` manifest: `penclone import me written.png --manifest sheet.json`. This recovers approximate centre lines and
+  has no timing, pressure or tilt data. It is intended for print handwriting, not cursive; clean, evenly lit scans work best.
+  Use a multi-page PDF for a multi-page sample sheet; a single image contains only one page. A scan of *empty* paper as a
+  template also works, see 5.
 
 Write every sentence on the line below it, normally and at normal speed – not extra neat. If you slip, cross out the whole
 sentence and write it again.

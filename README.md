@@ -6,8 +6,8 @@ for AI apps (Claude, ChatGPT, Cursor, …) and an **Agent Skill** – each can d
 
 [Deutsch](README.de.md) · [User guide](docs/guide.md)
 
-penclone takes a few pages of your handwriting (vector strokes written with a pen on a tablet: iPad, Android tablet, Surface, …), turns every character into a set of
-glyph variants and writes new text with them. Unlike handwriting fonts, the same letter never looks exactly the same twice:
+penclone takes a few pages of your handwriting (vector strokes from a tablet, or experimentally a scan of its sample sheet),
+turns every character into a set of glyph variants and writes new text with them. Unlike handwriting fonts, the same letter never looks exactly the same twice:
 variants are picked at random, the baseline drifts like yours, pressure changes, and letters are spaced by their actual ink so
 they never touch.
 
@@ -23,6 +23,10 @@ letters reliably yet.
 > scanned paper), pens and an iPad look, worksheets, PDF / SVG / PNG and editable ink (Xournal++, InkML, Excalidraw), MCP server,
 > skill. Not yet: legibility measurement (OCR), npm release. Details: [docs/known-issues.md](docs/known-issues.md),
 > [docs/decisions.md](docs/decisions.md).
+
+Scanned handwriting import is experimental: it expects the filled-in penclone sample sheet and its manifest, supports print
+handwriting rather than joined cursive, and recovers approximate centre lines from the image. Scan imports contain no pen
+timing, pressure or tilt.
 
 ## Built on research, not guesswork
 
