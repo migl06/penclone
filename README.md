@@ -59,14 +59,27 @@ Full list with links and how deeply each source was read: [docs/research.md](doc
 
 ## Install
 
-Needs Node.js ≥ 20, Python 3 with `numpy scipy pillow` (`pip install -r pipeline/requirements.txt`) and poppler
-(`pdftocairo`, `pdftoppm`; e.g. `apt install poppler-utils`, `brew install poppler`).
+Until the npm beta is published, install the current GitHub version. It needs Node.js 22, 24, or 26; Python 3 with `numpy scipy pillow`,
+and poppler (`pdftocairo`, `pdftoppm`). The scan and worksheet tools need poppler; the core profile and rendering commands need
+the Python packages when creating, importing, or building a handwriting profile. Rendering an existing profile itself runs in
+Node.js.
 
 ```bash
-npm install -g penclone@beta                # once the beta package is published
-npm install -g github:migl06/penclone       # available now from GitHub
-penclone status                             # what is there and what to do next
+npm install -g --allow-git=all github:migl06/penclone
+python3 -m venv "$HOME/.venvs/penclone"
+"$HOME/.venvs/penclone/bin/python" -m pip install numpy scipy pillow
+export PYTHON="$HOME/.venvs/penclone/bin/python"
+sudo apt install poppler-utils              # macOS: brew install poppler
+penclone status                             # first step after installation
 ```
+
+The install command explicitly opts in to Git dependencies for this command.
+[npm 12 disables them by default](https://docs.npmjs.com/cli/using-npm/config/#allow-git).
+Keep the `PYTHON` setting in your shell startup file so penclone uses this environment in future terminals.
+
+For `penclone report`, also install `matplotlib` with
+`"$HOME/.venvs/penclone/bin/python" -m pip install matplotlib`. The GitHub install tracks the repository's default branch;
+it is not a version-pinned release. Windows is not currently covered by the documented install and validation path.
 
 ## Three ways to use it
 
@@ -123,8 +136,10 @@ penclone prefs me output=paper paper=lined pen=ballpoint                   # rem
 ```
 
 Every line break in the text starts a new line. The writing sits on the lines of lined, squared and dotted paper; on squared
-paper every second line is used if the squares are smaller than your line height. Missing characters are left out and reported –
-never replaced by a font. The same `--seed` gives the same result, and changing one word leaves the other lines unchanged.
+paper every second line is used if the squares are smaller than your line height. Missing characters are never replaced by a
+font. Before saving, penclone lists missing characters and asks whether to add them, omit them, or change the text. In a
+non-interactive CLI run, inspect the JSON warning and rerun with `--allow-missing` to omit them. The same
+`--seed` gives the same result, and changing one word leaves the other lines unchanged.
 Words can be rerolled for one render; a reroll becomes a profile correction only after explicit confirmation, and can be listed
 or removed later.
 
@@ -134,6 +149,7 @@ or removed later.
 | `--output`, `--pen` | `paper`: `ballpoint`, `fineliner`, `gel`, `fountain`, `pencil` · `ipad`: `pen`, `pencil` |
 | `--color`, `--size`, `--line-spacing`, `--grid`, `--margin`, `--page` | colour; x-height, distances in mm; page `a4`/`a5`/`letter`/`WxH` |
 | `--pages N` | fit the text to N pages (writes smaller if needed) |
+| `--allow-missing` | save after explicitly confirming missing characters may be omitted |
 | output file | `.pdf`, `.svg`, `.png`, and editable ink: `.xopp` (Xournal++), `.inkml`, `.excalidraw` |
 
 **Worksheets and scanned pages:** the AI (or you) gives each answer a rough box; penclone straightens the scan, finds printed

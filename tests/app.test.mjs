@@ -83,7 +83,13 @@ test('render with preferences, own parametric template and every format', async 
   assert.equal(r.paper, 'dotted');
   assert.equal(r.pen, 'fineliner');
   assert.deepEqual(Object.keys(r.missing), ['§', '@']);
+  assert.equal(r.confirmationRequired, true);
+  assert.deepEqual(r.files, []);
+  assert.equal(existsSync(out), false);
   assert.match(r.missingAdvice.ask_user, /Ask the user/);
+  const allowed = await C.render({ text: 'Hallo Welt § @', out, allowMissing: true });
+  assert.equal(allowed.confirmationRequired, undefined);
+  assert.ok(existsSync(out));
   assert.ok(readFileSync(out).subarray(0, 8).toString().startsWith('%PDF-1.4'));
   C.addTemplate({ profile: 'demo', name: 'mein-block', type: 'lined', lineSpacing: '7mm', margins: ['left'] });
   const r2 = await C.render({ text: 'eins zwei', out: join(HOME, 'b.svg'), paper: 'mein-block' });
@@ -206,14 +212,23 @@ p = 150 / 25.4; im = Image.new('L', (int(210 * p), int(297 * p)), 250); d = Imag
 for y in (60, 68, 76): d.line([20 * p, y * p, 190 * p, y * p], fill=120, width=2)
 im.save(${JSON.stringify(png)}, dpi=(150, 150))`;
   assert.equal(spawnSync('python3', ['-c', py]).status, 0);
+  const firstOut = join(HOME, 'filled.pdf');
   const r = await C.fill({
-    sheet: png, out: join(HOME, 'filled.pdf'),
-    fields: [{ box: [18, 52, 175, 28], text: 'eins zwei drei' }, { box: [20, 150, 20, 6], text: 'viel zu langer Text für dieses kleine Feld' }],
+    sheet: png, out: firstOut,
+    fields: [{ box: [18, 52, 175, 28], text: 'eins zwei §' }, { box: [20, 150, 20, 6], text: 'viel zu langer Text für dieses kleine Feld' }],
   });
-  assert.equal(r.fields[0].fits, true);
-  assert.equal(r.fields[0].onRuledLines, true);
-  assert.equal(r.fields[1].fits, false);
-  assert.match(r.fields[1].advice, /did not fit/);
+  assert.equal(r.confirmationRequired, true);
+  assert.deepEqual(r.files, []);
+  assert.equal(existsSync(firstOut), false);
+  const allowed = await C.fill({
+    sheet: png, out: firstOut, allowMissing: true,
+    fields: [{ box: [18, 52, 175, 28], text: 'eins zwei §' }, { box: [20, 150, 20, 6], text: 'viel zu langer Text für dieses kleine Feld' }],
+  });
+  assert.ok(existsSync(allowed.files[0]));
+  assert.equal(allowed.fields[0].fits, true);
+  assert.equal(allowed.fields[0].onRuledLines, true);
+  assert.equal(allowed.fields[1].fits, false);
+  assert.match(allowed.fields[1].advice, /did not fit/);
 });
 
 test('MCP server: handshake, tools, a call, errors', async () => {
@@ -223,7 +238,7 @@ test('MCP server: handshake, tools, a call, errors', async () => {
     { jsonrpc: '2.0', method: 'notifications/initialized' },
     { jsonrpc: '2.0', id: 2, method: 'tools/list' },
     { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'render_handwriting', arguments: { text: 'Hallo §', out: join(HOME, 'out', 'mcp-no-preview.pdf') } } },
-    { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'render_handwriting', arguments: { text: 'Hallo §', out: join(HOME, 'out', 'mcp-preview.pdf'), preview: hasPoppler } } },
+    { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'render_handwriting', arguments: { text: 'Hallo §', out: join(HOME, 'out', 'mcp-preview.pdf'), preview: hasPoppler, allow_missing: true } } },
     { jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'render_handwriting', arguments: { text: 'x', output: 'tablet' } } },
     { jsonrpc: '2.0', id: 6, method: 'unknown/method' },
     { jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'glyph_report', arguments: { profile: 'demo' } } },
@@ -237,15 +252,21 @@ test('MCP server: handshake, tools, a call, errors', async () => {
   const names = res[2].result.tools.map((t) => t.name);
   for (const n of ['get_status', 'render_handwriting', 'check_handwriting', 'fill_page', 'glyph_report', 'create_sample_sheet', 'import_samples', 'add_template', 'set_preferences']) assert.ok(names.includes(n), n);
   const c3 = res[3].result.content;
-  assert.ok(JSON.parse(c3[0].text).files[0].endsWith('.pdf'));
+  const noConsent = JSON.parse(c3[0].text);
+  assert.equal(noConsent.confirmationRequired, true);
+  assert.deepEqual(noConsent.files, []);
+  assert.equal(existsSync(join(HOME, 'out', 'mcp-no-preview.pdf')), false);
   assert.match(c3[1].text, /Ask the user/);
   assert.equal(c3.some((c) => c.type === 'image'), false);
   const c4 = res[4].result.content;
   assert.equal(c4.some((c) => c.type === 'image'), hasPoppler);
-  const { files: files3, ...data3 } = JSON.parse(c3[0].text);
+  const { files: files3, ...data3 } = noConsent;
   const { files: files4, ...data4 } = JSON.parse(c4[0].text);
+  delete data3.confirmationRequired;
   assert.deepEqual(data3, data4);
-  assert.deepEqual(readFileSync(files3[0]), readFileSync(files4[0]));
+  assert.equal(files3.length, 0);
+  assert.equal(files4.length, 1);
+  assert.ok(existsSync(files4[0]));
   assert.equal(res[5].result.isError, true);
   assert.equal(res[6].error.code, -32601);
   assert.equal(res[7].result.content.some((c) => c.type === 'image'), false);
@@ -287,25 +308,32 @@ im.save(${JSON.stringify(sheet)}, dpi=(150, 150))`;
   assert.equal(spawnSync('python3', ['-c', py]).status, 0);
   const token = 'UNPLACED-PRIVATE-TOKEN-938';
   const fields = [
-    { box: [18, 52, 175, 28], text: 'ordinary answer' },
+    { box: [18, 52, 175, 28], text: 'ordinary § answer' },
     { box: [20, 150, 20, 6], text: token },
   ];
+  const firstOut = join(HOME, 'out', 'fill-no-preview.pdf');
   const res = await serveMcp([
-    { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'fill_page', arguments: { sheet, fields, out: join(HOME, 'out', 'fill-no-preview.pdf') } } },
-    { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'fill_page', arguments: { sheet, fields, out: join(HOME, 'out', 'fill-preview.pdf'), preview: hasPoppler } } },
+    { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'fill_page', arguments: { sheet, fields, out: firstOut } } },
+    { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'fill_page', arguments: { sheet, fields, out: join(HOME, 'out', 'fill-preview.pdf'), preview: hasPoppler, allow_missing: true } } },
   ]);
   const c1 = res[1].result.content, c2 = res[2].result.content;
   assert.equal(c1.some((c) => c.type === 'image'), false);
   assert.equal(c2.some((c) => c.type === 'image'), hasPoppler);
   const json1 = JSON.parse(c1[0].text), json2 = JSON.parse(c2[0].text);
+  assert.equal(json1.confirmationRequired, true);
+  assert.deepEqual(json1.files, []);
+  assert.equal(existsSync(firstOut), false);
   assert.equal(json1.fields[1].fits, false);
   assert.ok(json1.fields[1].notWrittenCharacters > 0);
   assert.equal('notWritten' in json1.fields[1], false);
   assert.equal(JSON.stringify(c1).includes(token), false);
   const { files: files1, ...data1 } = json1;
   const { files: files2, ...data2 } = json2;
+  delete data1.confirmationRequired;
   assert.deepEqual(data1, data2);
-  assert.deepEqual(readFileSync(files1[0]), readFileSync(files2[0]));
+  assert.equal(files1.length, 0);
+  assert.equal(files2.length, 1);
+  assert.ok(existsSync(files2[0]));
 });
 
 test('MCP server: invalid JSON values return Invalid Request and do not stop later lines', () => {
@@ -333,6 +361,34 @@ test('CLI check exposes findings as JSON', () => {
   assert.equal(report.findings[0].type, 'missing-character');
   assert.equal(report.findings[0].page, 1);
   assert.equal(report.findings[0].line, 1);
+});
+
+test('CLI render refuses missing characters unless explicitly allowed', () => {
+  const cli = [process.execPath, join(import.meta.dirname, '..', 'bin', 'penclone.js'), 'render', '--text', 'Hallo §', '--profile', 'demo'];
+  const out = join(HOME, 'missing-confirmation.pdf');
+  const nonInteractive = spawnSync(cli[0], [...cli.slice(1), '--out', out], { env: process.env, encoding: 'utf8' });
+  assert.equal(nonInteractive.status, 1);
+  assert.match(nonInteractive.stdout, /No output was saved/);
+  assert.equal(existsSync(out), false);
+
+  const preview = spawnSync(cli[0], [...cli.slice(1), '--out', out, '--json'], { env: process.env, encoding: 'utf8' });
+  assert.equal(preview.status, 0, preview.stderr);
+  const pending = JSON.parse(preview.stdout);
+  assert.equal(pending.confirmationRequired, true);
+  assert.deepEqual(pending.files, []);
+  assert.equal(existsSync(out), false);
+
+  const accepted = spawnSync(cli[0], [...cli.slice(1), '--out', out, '--allow-missing'], { env: process.env, encoding: 'utf8' });
+  assert.equal(accepted.status, 0, accepted.stderr);
+  assert.ok(existsSync(out));
+});
+
+test('sample sheet instructions describe experimental scan import and its limits', { skip: !hasPython && 'needs Python' }, () => {
+  const sheet = C.sampleSheet({ out: join(HOME, 'scan-guidance.pdf') });
+  assert.match(sheet.howToWrite, /Experimental paper path/);
+  assert.match(sheet.howToWrite, /Import the scanned PDF or image with this sheet manifest/);
+  assert.match(sheet.howToWrite, /approximate centre lines only/);
+  assert.match(sheet.howToWrite, /joined cursive is unsupported/);
 });
 
 test('capture page: secret link, rejects bad uploads, imports a written character sheet', { skip: !hasPython && 'needs Python with numpy' }, async () => {

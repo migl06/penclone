@@ -24,7 +24,7 @@ penclone check FILE|- [options]            check a local render for detectable g
 
 Handwriting:
   penclone sample-sheet [--chars C] --out F.pdf   sheet to write by hand (all sentences, or only some characters)
-  penclone import NAME WRITTEN.pdf --manifest F.json   add a written sheet to a profile and build it
+  penclone import NAME WRITTEN.pdf|IMAGE --manifest F.json add a written sheet to a profile and build it
   penclone capture NAME [--chars C]         write the sample sheet in the browser of a tablet with a pen (time, pressure, tilt)
   penclone profile create|list|show|build|export|import|override|block ...   manage profiles
   penclone correction list|add|remove ...  inspect, save with confirmation, or remove a correction
@@ -59,6 +59,7 @@ Options of render and fill:
   --seed N                another seed gives another, equally valid version (default 1)
   --reroll "a|b#2"        draw only these words again (every occurrence of a, the second b; separated by |): for words that look wrong
   --glyph-set auto|v1|v2|v3|both  which glyph library of the profile
+  --allow-missing         save after confirming that unavailable characters may be left out
   --json                  print the result as JSON
 
 Lengths accept mm (default), cm, in or pt, e.g. --size 2.4mm, --line-spacing 0.3in.`;
@@ -69,10 +70,11 @@ const RENDER_OPTS = {
   pen: { type: 'string' }, color: { type: 'string' }, width: { type: 'string' }, page: { type: 'string' },
   margin: { type: 'string' }, size: { type: 'string' }, 'line-spacing': { type: 'string' }, grid: { type: 'string' },
   lang: { type: 'string' }, 'no-hyphenation': { type: 'boolean' }, seed: { type: 'string' }, reroll: { type: 'string' }, json: { type: 'boolean' },
+  'allow-missing': { type: 'boolean' },
   fields: { type: 'string' }, 'sheet-page': { type: 'string' }, format: { type: 'string' }, pages: { type: 'string' },
 };
 const CHECK_OPTS = Object.fromEntries(
-  Object.entries(RENDER_OPTS).filter(([name]) => !['out', 'fields', 'sheet-page', 'format'].includes(name)),
+  Object.entries(RENDER_OPTS).filter(([name]) => !['out', 'fields', 'sheet-page', 'format', 'allow-missing'].includes(name)),
 );
 
 const args = (argv, options, extra = {}) => parseArgs({ args: argv, allowPositionals: true, options: { ...options, help: { type: 'boolean', short: 'h' }, ...extra } });
@@ -82,11 +84,26 @@ function renderOpts(a) {
     profile: a.profile, glyphs: a.glyphs, layoutFile: a.layout, glyphSet: a['glyph-set'], out: a.out, text: a.text,
     paper: a.paper, output: a.output, pen: a.pen, color: a.color, width: a.width, page: a.page, margin: a.margin,
     size: a.size, lineSpacing: a['line-spacing'], grid: a.grid, lang: a.lang, hyphenation: !a['no-hyphenation'],
-    seed: a.seed, format: a.format, pages: a.pages, reroll: a.reroll,
+    seed: a.seed, format: a.format, pages: a.pages, reroll: a.reroll, allowMissing: a['allow-missing'] === true,
   };
 }
 
 const list = (o) => Object.entries(o).map(([c, n]) => `${JSON.stringify(c)}×${n}`).join(' ');
+
+async function confirmMissing(r) {
+  console.log(`Not in this handwriting and will be left out: ${list(r.missing)}.`);
+  console.log(`To add them first: ${r.missingAdvice.cli}`);
+  if (!process.stdin.isTTY || !process.stdout.isTTY) {
+    console.log('No output was saved. After reviewing the missing characters, rerun with --allow-missing to continue.');
+    process.exitCode = 1;
+    return false;
+  }
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    const answer = (await rl.question('Continue and leave these characters out? [y/N] ')).trim();
+    return /^(y|yes)$/i.test(answer);
+  } finally { rl.close(); }
+}
 
 function printNext(st) {
   console.log(`→ ${st.next.say}\n  ${st.next.cli}`);
@@ -97,8 +114,12 @@ const commands = {
   async render(argv) {
     const { values: a, positionals } = args(argv, RENDER_OPTS);
     if (a.help) return console.log(HELP);
-    const r = await C.render({ ...renderOpts(a), input: positionals[0] });
+    let r = await C.render({ ...renderOpts(a), input: positionals[0] });
     if (a.json) return console.log(JSON.stringify(r, null, 1));
+    if (r.confirmationRequired) {
+      if (!await confirmMissing(r)) return console.log('No file written.');
+      r = await C.render({ ...renderOpts(a), input: positionals[0], allowMissing: true });
+    }
     console.log(`${r.files.join(', ')}: ${r.pages} page(s), ${r.lines} lines, x-height ${r.xHeightMm} mm, line spacing ${r.lineSpacingMm} mm`);
     console.log(`  paper ${r.paper}, ${r.output} / ${r.pen}; glyphs ${r.glyphs.join(' + ')}; from your samples: ${r.measuredFromSamples.join(', ') || 'nothing (defaults are assumptions)'}`);
     if (r.fitted) console.log(`  fitted to ${r.fitted.pages} page(s): x-height ${r.fitted.xHeightMm} mm (natural ${r.fitted.natural} mm)`);
@@ -123,8 +144,12 @@ const commands = {
   async fill(argv) {
     const { values: a, positionals } = args(argv, RENDER_OPTS);
     if (a.help || !positionals[0]) return console.log(HELP);
-    const r = await C.fill({ ...renderOpts(a), sheet: positionals[0], fields: a.fields, page: a['sheet-page'] ? Number(a['sheet-page']) : undefined });
+    let r = await C.fill({ ...renderOpts(a), sheet: positionals[0], fields: a.fields, page: a['sheet-page'] ? Number(a['sheet-page']) : undefined });
     if (a.json) return console.log(JSON.stringify(r, null, 1));
+    if (r.confirmationRequired) {
+      if (!await confirmMissing(r)) return console.log('No file written.');
+      r = await C.fill({ ...renderOpts(a), sheet: positionals[0], fields: a.fields, page: a['sheet-page'] ? Number(a['sheet-page']) : undefined, allowMissing: true });
+    }
     console.log(`${r.files.join(', ')} (scan straightened by ${r.skewCorrectedDeg}°)`);
     for (const f of r.fields) {
       console.log(`  field ${f.field}: ${f.fits ? 'fits' : 'DOES NOT FIT'}${f.sizeMm ? `, x-height ${f.sizeMm} mm, ${f.lines} line(s)${f.onRuledLines ? ' on the printed lines' : ''}` : ''}${f.advice ? ` - ${f.advice}` : f.reason ? ` - ${f.reason}` : ''}`);
@@ -193,7 +218,7 @@ const commands = {
   },
   async import(argv) {
     const { values: a, positionals } = args(argv, { manifest: { type: 'string' }, 'no-build': { type: 'boolean' } });
-    if (positionals.length < 2 || !a.manifest) return console.log('usage: penclone import NAME WRITTEN.pdf --manifest SHEET.json');
+    if (positionals.length < 2 || !a.manifest) return console.log('usage: penclone import NAME WRITTEN.pdf|IMAGE --manifest SHEET.json');
     console.log(C.importSamples({ profile: positionals[0], pdf: positionals[1], manifest: a.manifest, build: !a['no-build'] }));
   },
   async capture(argv) {

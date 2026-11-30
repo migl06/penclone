@@ -48,12 +48,12 @@ penclone render notes.txt -o notes.pdf --json      # the active handwriting; --p
 Every line break starts a new line. Options: [references/options.md](references/options.md). Show the result (open the
 PDF or a PNG) and ask if it is fine.
 
-**Missing characters - always ask.** If the result has `missing` characters (they were left out), tell the user which
-ones and ask what to do:
+**Missing characters - always ask before saving.** If the JSON result has `confirmationRequired: true`, tell the user which
+characters are missing and ask what to do:
 
 1. write them now: `penclone sample-sheet --chars "§@" --out missing.pdf` → the user writes each character between two
    small n, three times → `penclone import NAME written.pdf --manifest missing.json` → render again;
-2. leave them out;
+2. leave them out: rerun `penclone render ... --allow-missing` only after the user agrees;
 3. replace them in the text (e.g. "§" → "Paragraph").
 
 Never replace a missing character silently and never use a font instead.

@@ -60,14 +60,27 @@ Vollständige Liste mit Links und wie tief jede Quelle gelesen wurde: [docs/de/r
 
 ## Installieren
 
-Braucht Node.js ≥ 20, Python 3 mit `numpy scipy pillow` (`pip install -r pipeline/requirements.txt`) und poppler
-(`pdftocairo`, `pdftoppm`; z. B. `apt install poppler-utils`, `brew install poppler`).
+Bis das npm-Beta-Paket veröffentlicht ist, installierst du die aktuelle GitHub-Version. Sie braucht Node.js 22, 24 oder 26,
+Python 3 mit `numpy scipy pillow` und poppler (`pdftocairo`, `pdftoppm`). Scan- und Arbeitsblatt-Werkzeuge brauchen poppler;
+zum Anlegen, Importieren und Bauen eines Handschrift-Profils brauchst du die Python-Pakete. Das Rendern eines vorhandenen
+Profils läuft selbst in Node.js.
 
 ```bash
-npm install -g penclone@beta                # sobald das Beta-Paket veröffentlicht ist
-npm install -g github:migl06/penclone       # derzeit über GitHub verfügbar
-penclone status                             # was da ist und was als Nächstes zu tun ist
+npm install -g --allow-git=all github:migl06/penclone
+python3 -m venv "$HOME/.venvs/penclone"
+"$HOME/.venvs/penclone/bin/python" -m pip install numpy scipy pillow
+export PYTHON="$HOME/.venvs/penclone/bin/python"
+sudo apt install poppler-utils              # macOS: brew install poppler
+penclone status                             # erster Schritt nach der Installation
 ```
+
+Der Installationsbefehl erlaubt Git-Abhängigkeiten ausdrücklich für diesen Aufruf.
+[npm 12 sperrt sie sonst standardmäßig](https://docs.npmjs.com/cli/using-npm/config/#allow-git).
+Damit penclone die Umgebung auch in künftigen Terminals verwendet, übernimm die Einstellung `PYTHON` in deine Shell-Startdatei.
+Für `penclone report` installiere zusätzlich `matplotlib` mit
+`"$HOME/.venvs/penclone/bin/python" -m pip install matplotlib`.
+Die GitHub-Installation verwendet den aktuellen Standard-Branch des Repositorys und ist keine auf eine Version festgelegte
+Veröffentlichung. Windows gehört derzeit nicht zum dokumentierten Installations- und Prüfpfad.
 
 ## Drei Zugänge
 
@@ -121,8 +134,10 @@ penclone prefs ich output=paper paper=lined pen=ballpoint                  # gem
 
 Jeder Zeilenumbruch im Text beginnt eine neue Zeile. Die Schrift steht auf den Linien von liniertem, kariertem und punktiertem
 Papier; auf Karopapier wird jede zweite Linie benutzt, wenn die Kästchen kleiner als deine Zeilenhöhe sind. Fehlende Zeichen werden
-weggelassen und gemeldet – nie durch eine Schriftart ersetzt. Derselbe `--seed` gibt dasselbe Ergebnis, und ein geändertes Wort lässt
-die anderen Zeilen gleich.
+nie durch eine Schriftart ersetzt. Vor dem Speichern zeigt penclone fehlende Zeichen und fragt, ob du sie ergänzen, weglassen
+oder den Text ändern möchtest. Bei nicht-interaktiven CLI-Aufrufen prüfst du die JSON-Warnung und startest mit `--allow-missing`
+erneut, wenn die Zeichen fehlen dürfen. Derselbe `--seed` gibt dasselbe Ergebnis, und ein geändertes Wort lässt die anderen
+Zeilen gleich.
 
 | Option | Werte |
 |---|---|
@@ -130,6 +145,7 @@ die anderen Zeilen gleich.
 | `--output`, `--pen` | `paper`: `ballpoint` (Kuli), `fineliner`, `gel`, `fountain` (Füller), `pencil` (Bleistift) · `ipad`: `pen`, `pencil` |
 | `--color`, `--size`, `--line-spacing`, `--grid`, `--margin`, `--page` | Farbe; x-Höhe, Abstände in mm; Seite `a4`/`a5`/`letter`/`BxH` |
 | `--pages N` | Text auf N Seiten einpassen (schreibt kleiner, wenn nötig) |
+| `--allow-missing` | nach ausdrücklicher Bestätigung mit fehlenden Zeichen speichern |
 | Ausgabedatei | `.pdf`, `.svg`, `.png` und bearbeitbare Tinte: `.xopp` (Xournal++), `.inkml`, `.excalidraw` |
 
 **Arbeitsblätter und eingescannte Seiten:** Die KI (oder du) gibt jeder Antwort einen groben Kasten; penclone richtet den Scan

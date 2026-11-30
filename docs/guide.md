@@ -4,15 +4,25 @@ From zero to text in your own handwriting. Deutsch: [de/anleitung.md](de/anleitu
 
 ## 1. Install
 
-Needs Node.js ≥ 20, Python 3 with `numpy scipy pillow`, and poppler (`pdftocairo`, `pdftoppm`).
+Until the npm beta is published, install the current GitHub version. It needs Node.js 22, 24, or 26; Python 3 with `numpy scipy pillow`,
+and poppler (`pdftocairo`, `pdftoppm`). Poppler is used for scans and worksheets.
 
 ```bash
-pip install numpy scipy pillow                  # or: pip install -r pipeline/requirements.txt
+npm install -g --allow-git=all github:migl06/penclone
+python3 -m venv "$HOME/.venvs/penclone"
+"$HOME/.venvs/penclone/bin/python" -m pip install numpy scipy pillow
+export PYTHON="$HOME/.venvs/penclone/bin/python"
 sudo apt install poppler-utils                  # macOS: brew install poppler
-npm install -g penclone@beta                # once the beta package is published
-npm install -g github:migl06/penclone       # available now from GitHub
 penclone status
 ```
+
+The install command explicitly opts in to Git dependencies for this command.
+[npm 12 disables them by default](https://docs.npmjs.com/cli/using-npm/config/#allow-git).
+Keep the `PYTHON` setting in your shell startup file so penclone uses this environment in future terminals.
+
+The GitHub install follows the repository's default branch; it is not a version-pinned release. `penclone report` also needs
+`matplotlib` (`"$HOME/.venvs/penclone/bin/python" -m pip install matplotlib`). Windows is not currently covered by the
+documented install and validation path.
 
 `penclone status` always tells you the next step.
 
@@ -69,6 +79,11 @@ penclone check notes.txt --json
 The local advisory report includes missing or substituted characters, line overflow, and ink beyond page edges. It does not
 judge legibility or naturalness; inspect the rendered page yourself.
 
+When a render or worksheet contains characters missing from the profile, penclone shows them before saving. In an interactive
+CLI run, confirm that you want them omitted. In a non-interactive run, inspect the JSON result and rerun with `--allow-missing`
+only if omission is intended. MCP returns `confirmationRequired`; ask the user, then call again with `allow_missing: true` only
+if they choose to omit the characters. Otherwise, write them on a targeted sheet or change the text.
+
 If a word looks wrong, reroll it for this render first. Save that reroll for future renders only after the user confirms:
 
 ```bash
@@ -98,8 +113,8 @@ be left otherwise. `--seed 2` gives another version of the same text.
 
 ## 4. Missing characters
 
-If you never wrote a character (e.g. `§`), penclone leaves it out and tells you – there is no font fallback. Add it in two
-minutes:
+If you never wrote a character (e.g. `§`), penclone will not save a render or worksheet that omits it until you confirm. There
+is no font fallback. To add it, write a targeted sheet:
 
 ```bash
 penclone sample-sheet --chars "§@" --out missing.pdf
