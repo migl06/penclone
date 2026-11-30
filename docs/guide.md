@@ -60,6 +60,15 @@ penclone init                                                             # asks
 penclone prefs me paper=lined pen=fineliner                               # change any time; "paper=" clears one
 ```
 
+Check for detectable glyph and page-edge issues without saving a render:
+
+```bash
+penclone check notes.txt --json
+```
+
+The local advisory report includes missing or substituted characters, line overflow, and ink beyond page edges. It does not
+judge legibility or naturalness; inspect the rendered page yourself.
+
 Several handwritings (your neat and your everyday writing, or one profile for each person who uses penclone on this
 computer with their own writing): make one profile for each. One of them is
 active and is used without asking; it changes only when you say so:

@@ -53,10 +53,12 @@ English version: [../known-issues.md](../known-issues.md).
    (é → e) werden benutzt und gemeldet; alles andere wird weggelassen und gemeldet, statt auf eine Schriftart zurückzufallen.
    Die KI fragt, ob du sie auf einem kleinen Zeichenblatt schreiben (`penclone sample-sheet --chars`), weglassen oder ersetzen
    willst (P3). Noch offen: neue Zeichen aus vorhandenen Strichen zusammensetzen.
-7. **Noch kein Qualitätscheck für Nutzer.** In der Forschung werden bereits OCR-Zeichenfehlerrate, HWD/C2ST und
-   Vergleichstests berichtet ([Forschungsnotiz](../paper/realism.md)); ein `penclone check` gibt es aber nicht. Die bisherigen
-   Blindtests hatten nur eine bewertende Person. Sichtbare Fehler müssen zusätzlich geprüft und mit mehr Schreibern und
-   Bewertenden validiert werden, bevor ein Glyphen-Set allgemein als zuverlässig gilt.
+7. **Qualitätscheck für Nutzer teilweise fertig.** `penclone check` sowie JSON-Render-/Fill-Berichte melden lokal fehlende oder
+   ersetzte Zeichen, zu lange Wörter und Tinte außerhalb des Seitenrands – mit Seite/Zeile und nächstem Schritt. Die
+   Geometrieprüfungen beurteilen weder Lesbarkeit noch alle Überlappungen oder verdächtige Satzzeichen. Forschung berichtet
+   bereits OCR-Zeichenfehlerrate, HWD/C2ST und Vergleichstests ([Forschungsnotiz](../paper/realism.md)); die bisherigen
+   Blindtests hatten aber nur eine bewertende Person. Breitere Validierung bleibt nötig, bevor ein Glyphen-Set allgemein als
+   zuverlässig gilt.
 
 ## Fahrplan
 
@@ -66,6 +68,6 @@ English version: [../known-issues.md](../known-issues.md).
 | P1 | Probeblatt v2: vorgegebene deutsche Sätze, Groß/klein gemischt, Wortpositionen; iPad-Aufnahmeseite | behebt A3, A5, A8, B1, B2 an der Wurzel. **Bisher fertig:** Blatt-Generator, Import und Glyphen-Bau (`make_sheet.py`, `segment_v2.py`, `build_glyphs_v2.py`), getestet mit synthetischer Handschrift; **an einem echten Blatt getestet:** mit einer ersten Glyphenbibliothek als Vorlage (`--templates`) 159 von 335 Wörtern zugeordnet, Kleinbuchstaben meist sauber, i/Ä/ß noch schwach, Laufzeit ca. 100 s; **Profil-Anbindung fertig** (`profiles.py add-sample`; `build` erzeugt `glyphs-v2.json` und bei vorhandenen v1-Glyphen das kuratierte `glyphs-v3.json`; `auto` wählt bei vorhandenem `glyphs.json` weiterhin v1. v2/v3 bleiben bis zu breiterer menschlicher Auswertung experimentell); **iPad-Aufnahmeseite fertig** (`penclone capture`); **offen:** Regeln R3/R5 für v2, i-Punkt, Geschwindigkeit, Zeit und Druck nutzen |
 | **P2** ✓ | Engine ohne DOM: eigenes Layout + Silbentrennung, Zeilenmodell aus der Probe gemessen, Seeds pro Stelle, ein Pfad pro Zeile; `penclone render` | C2–C5, B3 behoben, C6 teilweise |
 | **P3** ✓ | Papier (eingebaut + eigene Scans), Stifte, iPad-Ausgabe; CLI, MCP-Server und Skill; Arbeitsblätter ausfüllen; Zeichenblätter | [entscheidungen.md §14](entscheidungen.md#14-papier-stifte-arbeitsblätter-mcp-server-und-skill-p3); offen: detect-fields, Textmarker, Tintenmodell |
-| P4 | Qualitätschecks für Nutzer und breitere Validierung | sichtbare Fehler prüfen; mit mehr Schreibern und Bewertenden testen; OCR/HWD/Blindtests existieren bereits als Forschung, aber noch nicht als Produktfunktion |
+| P4 | Qualitätschecks für Nutzer und breitere Validierung | lokale Zeichen-/Überlauf-/Seitenrandwarnungen fertig; sichtbare Fehler besser erkennen und mit mehr Schreibern/Bewertenden testen; OCR/HWD/Blindtests sind keine Produktchecks |
 | P5 | **Allgemeine Regeln mit anderen Schreibern prüfen**, datensparsam: `penclone validate` berechnet nur anonyme Statistiken (keine Striche, keine Bilder), die Freiwillige in einem Issue posten | Werkzeug + Issue-Formular fertig; Antworten sammeln offen |
 | P6 | **Paket und Anleitung**: ein npm-Paket (CLI + MCP-Server; Pipeline nach TypeScript portiert oder per pipx mitgeliefert, damit niemand Python von Hand einrichten muss) + Endnutzer-Anleitung (DE/EN) | Anleitung fertig; Installation von GitHub; offen: npm-Veröffentlichung, Python ohne Handarbeit |

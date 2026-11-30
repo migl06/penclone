@@ -19,6 +19,7 @@ Getting started:
 
 Write:
   penclone render FILE|- [options]          write a text file (or - for stdin) in your handwriting
+penclone check FILE|- [options]            check a local render for detectable glyph and page-edge issues
   penclone fill SHEET --fields F.json [opt] write answers into the boxes of a scanned page or PDF, fitted to the space
 
 Handwriting:
@@ -69,6 +70,9 @@ const RENDER_OPTS = {
   lang: { type: 'string' }, 'no-hyphenation': { type: 'boolean' }, seed: { type: 'string' }, reroll: { type: 'string' }, json: { type: 'boolean' },
   fields: { type: 'string' }, 'sheet-page': { type: 'string' }, format: { type: 'string' }, pages: { type: 'string' },
 };
+const CHECK_OPTS = Object.fromEntries(
+  Object.entries(RENDER_OPTS).filter(([name]) => !['out', 'fields', 'sheet-page', 'format'].includes(name)),
+);
 
 const args = (argv, options, extra = {}) => parseArgs({ args: argv, allowPositionals: true, options: { ...options, help: { type: 'boolean', short: 'h' }, ...extra } });
 
@@ -100,6 +104,20 @@ const commands = {
     if (Object.keys(r.substituted).length) console.log(`  drawn with a look-alike: ${list(r.substituted)}`);
     if (r.overflow.length) console.log(`  too long for a line, written past the margin: ${r.overflow.join(', ')}`);
     if (r.missingAdvice) console.log(`  not in your handwriting (left out): ${list(r.missing)}\n  to add them: ${r.missingAdvice.cli}`);
+  },
+  async check(argv) {
+    const { values: a, positionals } = args(argv, CHECK_OPTS);
+    if (a.help) return console.log(HELP);
+    if (!positionals[0] && a.text == null) return console.log('usage: penclone check FILE|- [options]');
+    const r = await C.check({ ...renderOpts(a), input: positionals[0] });
+    if (a.json) return console.log(JSON.stringify(r, null, 1));
+    console.log(`Automated checks for ${r.pages} page(s). ${r.limitations}`);
+    if (!r.findings.length) console.log('No findings from the checks that are implemented.');
+    for (const f of r.findings) {
+      const location = `page ${f.page}, line ${f.line}`;
+      const detail = f.character ? ` ${JSON.stringify(f.character)}` : f.word ? ` ${JSON.stringify(f.word)}` : '';
+      console.log(`  warning (${location}):${detail} ${f.message} Next: ${f.nextAction}`);
+    }
   },
   async fill(argv) {
     const { values: a, positionals } = args(argv, RENDER_OPTS);

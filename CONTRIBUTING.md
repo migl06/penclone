@@ -26,11 +26,14 @@ AI-assisted contributions must also follow the repository-wide issue and history
    ```
    If you changed the glyph pipeline and have your own profile, show that `--no-fixes` still reproduces the previous output, and
    describe what changed with fixes on.
-4. Write **commit messages in English**, imperative mood, short subject line: `Fix colon spacing in bold text`.
+4. Write **commit messages in English**, imperative mood, short subject line: `Fix colon spacing in bold text`. Do not add
+   AI-assistant `Co-authored-by` trailers; CI rejects AI-attributed commits.
 5. Open a **pull request** against `main` and fill in the template.
-6. CI must pass before the change is merged. Branch protection requires a pull request and passing checks, but no review
-   approval, so maintainers can merge their own PRs. GitHub does not allow PR authors to formally approve their own PRs.
-   First-time contributors' CI runs may still need maintainer approval (GitHub's default protection for public repositories).
+6. CI must pass before merge, and a code owner must approve contributor pull requests. The current code owner is `@migl06`.
+   GitHub does not allow PR authors to approve their own PRs. Repository administrators may use the configured
+   pull-request-only bypass to merge maintainer-authored PRs after CI passes; external contributions still need a code-owner
+   approval. First-time contributors' CI runs may separately need maintainer approval (GitHub's default protection for
+   public repositories).
 
 ## Evidence policy
 

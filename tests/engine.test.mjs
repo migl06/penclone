@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  loadLibrary, hyphenator, render, toSVG, toPDF, measured, shapeWord, wordBreaks, resolve, LAYOUT,
+  inspectDocument, loadLibrary, hyphenator, render, toSVG, toPDF, measured, shapeWord, wordBreaks, resolve, LAYOUT,
 } from '../engine/index.js';
 import { inkGap } from '../engine/shape.js';
 import { simplify } from '../engine/layout.js';
@@ -90,6 +90,24 @@ test('long compounds are hyphenated at the end of a line', () => {
 test('a word longer than a line without break points is reported, not lost', () => {
   const doc = render(lib, 'kurz xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', opts({ page: [60, 100], margin: [10, 10, 10, 10] }));
   assert.deepEqual(doc.overflow, ['xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx']);
+  const finding = inspectDocument(doc).find((f) => f.type === 'line-overflow');
+  assert.deepEqual([finding.page, finding.line], [1, 2]);
+  assert.match(finding.nextAction, /Shorten the word/);
+});
+
+test('quality check reports missing glyphs, clipping and overflow without judging clean output', () => {
+  const doc = {
+    pages: [{ width: 10, height: 10, lines: [{
+      strokes: [{ pts: [[-1, 5], [2, 5]], w: 1, filled: false }], rule: 5, text: '§’', overflow: ['long'],
+    }] }],
+    missing: { '§': 1 }, substituted: { '’': 1 },
+  };
+  const findings = inspectDocument(doc);
+  assert.deepEqual(findings.map((f) => f.type), ['missing-character', 'substituted-character', 'line-overflow', 'clipped-ink']);
+  assert.ok(findings.every((f) => f.page === 1 && f.line === 1 && f.nextAction));
+  assert.deepEqual(inspectDocument({
+    pages: [{ width: 10, height: 10, lines: [] }], missing: {}, substituted: {},
+  }), []);
 });
 
 test('missing characters are reported, look-alikes are used and reported', () => {

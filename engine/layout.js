@@ -115,7 +115,7 @@ export function simplify(pts, eps) {
 
 /**
  * @typedef {{pts: number[][], w: number, filled: boolean}} Stroke
- * @typedef {{strokes: Stroke[], rule: number, text: string}} Line
+ * @typedef {{strokes: Stroke[], rule: number, text: string, overflow?: string[]}} Line
  * @typedef {{width: number, height: number, lines: Line[], paper?: import('./paper.js').Paper, top?: number}} Page
  * @typedef {{pages: Page[], missing: Record<string, number>, substituted: Record<string, number>, overflow: string[],
  *   xHeight: number, lineSpacing: number, unplaced: string[]}} Document
@@ -180,10 +180,10 @@ export function layout(lib, text, options = {}) {
   const gapOf = (word, prev) => { const f = typeFactor(prev, word); return Math.max(lognormal(stream(seed, 'gap', ...word.key), o.wordGap) * xh * f, gapFloor * f) - penBox; };
 
   // 1. break into lines: [{words: [{word, x}], empty}] with x in mm from the line start
-  /** @type {{words: {word: any, x: number}[]}[]} */
+  /** @type {{words: {word: any, x: number}[], overflow: string[]}[]} */
   const lines = [];
   for (const src of text.replace(/\r\n?/g, '\n').split('\n')) {
-    let cur = { words: [] }, x = 0;
+    let cur = { words: [], overflow: [] }, x = 0;
     lines.push(cur);
     const queue = src.split(/[ \t ]+/).filter(Boolean).map(shape);
     while (queue.length) {
@@ -206,15 +206,16 @@ export function layout(lib, text, options = {}) {
             break;
           }
         }
-        if (done) { cur = { words: [] }; x = 0; lines.push(cur); continue; }
+        if (done) { cur = { words: [], overflow: [] }; x = 0; lines.push(cur); continue; }
       }
       if (lineEmpty) {             // longer than a line and no break point: write it anyway, report it
         overflow.push(w.text);
+        cur.overflow.push(w.text);
         cur.words.push({ word: w, x: 0 });
-        cur = { words: [] }; x = 0; lines.push(cur);
+        cur = { words: [], overflow: [] }; x = 0; lines.push(cur);
         continue;
       }
-      cur = { words: [] }; x = 0; lines.push(cur);
+      cur = { words: [], overflow: [] }; x = 0; lines.push(cur);
       queue.unshift(w);
     }
   }
@@ -257,7 +258,7 @@ export function layout(lib, text, options = {}) {
       }
     }
     const strokes = raw.map((s) => (s.filled ? s : { ...s, pts: simplify(s.pts, o.simplify) }));
-    pages[pi].lines.push({ strokes, rule, text: ln.words.map((w) => w.word.text).join(' ') });
+    pages[pi].lines.push({ strokes, rule, text: ln.words.map((w) => w.word.text).join(' '), overflow: ln.overflow });
   });
   if (!pages.length) pages.push({ width: pw, height: ph, lines: [], paper, top: mt });
   while (unplaced.length && !unplaced[unplaced.length - 1]) unplaced.pop();

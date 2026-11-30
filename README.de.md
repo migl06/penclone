@@ -21,7 +21,8 @@ gedacht. Solche Schrift lässt sich noch nicht zuverlässig in Buchstaben zerleg
 > nur fehlende Zeichen), Layout mit
 > deutscher Silbentrennung und einem aus deinen Proben gemessenen Zeilenmodell, Papier (liniert, kariert, punktiert, deutsche
 > Lineaturen, dein eigenes eingescanntes Papier), Stifte und iPad-Look, Arbeitsblätter, PDF / SVG / PNG und bearbeitbare Tinte
-> (Xournal++, InkML, Excalidraw), MCP-Server, Skill. Noch nicht: ein nutzerseitiger Lesbarkeits-/Qualitätscheck und die
+> (Xournal++, InkML, Excalidraw), MCP-Server, Skill. `penclone check` meldet lokal fehlende oder ersetzte Zeichen, Zeilenüberlauf
+> und Tinte außerhalb der Seite. Es beurteilt weder Lesbarkeit noch Natürlichkeit. Noch nicht: breitere Validierung und
 > npm-Veröffentlichung. OCR-, Stil- und Blindtests gibt es bereits als Forschungsauswertung, aber mit begrenzter Aussagekraft;
 > siehe [docs/paper/realism.md](docs/paper/realism.md). Details:
 > [docs/de/bekannte-probleme.md](docs/de/bekannte-probleme.md), [docs/de/entscheidungen.md](docs/de/entscheidungen.md).
@@ -112,6 +113,7 @@ penclone render notizen.txt -o notizen.pdf                                 # dei
 penclone render notizen.txt --paper lin27 --pen fineliner -o notizen.pdf   # Lineatur 27, schwarzer Fineliner
 penclone render notizen.txt --output ipad --paper dotted -o notizen.pdf    # digitale Tinte wie in einer Notiz-App
 penclone render notizen.txt -o notizen.xopp                                # bearbeitbare Striche in Xournal++
+penclone check notizen.txt --json                                          # lokale Geometrie-/Zeichenwarnungen, kein Lesbarkeitsurteil
 penclone template add block --profile ich --from leere_seite.jpg           # eigenes Papier, aus einem Scan vermessen
 penclone fill arbeitsblatt.pdf --fields felder.json -o ausgefuellt.pdf     # Antworten in Kästen eingepasst, Bericht pro Feld
 penclone prefs ich output=paper paper=lined pen=ballpoint                  # gemerkte Standardwerte

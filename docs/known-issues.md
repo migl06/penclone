@@ -49,10 +49,11 @@ German version: [de/bekannte-probleme.md](de/bekannte-probleme.md).
    (é → e) are used and reported; anything else is left out and reported instead of falling back to a font. The AI asks the user
    whether to write them on a small character sheet (`penclone sample-sheet --chars`), leave them out or replace them (P3). Still
    open: compose new characters from existing strokes.
-7. **No user-facing quality check yet.** Research runs already report OCR character error rate, HWD/C2ST and forced-choice
-   comparisons ([realism note](paper/realism.md)); these are not a `penclone check` command, and the human comparisons so far
-   use one rater. Add visible-defect checks and validate with more writers and raters before treating a glyph set as generally
-   reliable.
+7. **Partial user-facing quality check.** `penclone check` and JSON render/fill results locally flag missing or substituted
+   characters, words wider than their line, and ink extending past a page edge, with page/line and a next action. These
+   geometric checks neither judge legibility nor detect all overlaps or suspicious punctuation. Research runs report OCR
+   character error rate, HWD/C2ST and forced-choice comparisons ([realism note](paper/realism.md)), but human comparisons so
+   far use one rater. Broader validation is still needed before treating a glyph set as generally reliable.
 
 ## Roadmap
 
@@ -62,6 +63,6 @@ German version: [de/bekannte-probleme.md](de/bekannte-probleme.md).
 | P1 | Sample sheet v2: given German sentences, mixed case, word positions; iPad capture page | fixes A3, A5, A8, B1, B2 at the root. **Done so far:** sheet generator, import and glyph build (`make_sheet.py`, `segment_v2.py`, `build_glyphs_v2.py`), tested with synthetic handwriting; **tested on one real sheet:** with a first glyph library as templates (`--templates`) 159 of 335 words aligned, lower-case letters mostly clean, i/Ä/ß still weak and the run takes ~100 s; **profile integration done** (`profiles.py add-sample`; `build` writes `glyphs-v2.json` and, when v1 glyphs exist, curated `glyphs-v3.json`; `auto` still selects v1 when `glyphs.json` exists. Keep v2/v3 experimental pending broader human evaluation); **iPad capture page done** (`penclone capture`); **open:** rules R3/R5 for v2, dot of the i, speed, using time and pressure |
 | **P2** ✓ | DOM-free engine: own layout + hyphenation, line model measured from the sample, per-position seeds, one path per line; `penclone render` | C2–C5, B3 fixed, C6 partly |
 | **P3** ✓ | Paper (built-in + own scans), pens, iPad output; CLI, MCP server and skill; worksheet filling; character sheets | [decisions.md §14](decisions.md#14-paper-pens-worksheets-mcp-server-and-skill-p3); open: detect-fields, highlighter, ink model |
-| P4 | User-facing quality checks and broader validation | add visible-defect checks; evaluate with more writers and raters; research OCR/HWD/blind-test runs already exist but are not yet a product check |
+| P4 | User-facing quality checks and broader validation | local glyph/overflow/page-edge warnings done; improve visual-defect detection and evaluate with more writers and raters; research OCR/HWD/blind-test runs are not product checks |
 | P5 | **Validate the general rules with other writers**, privacy-preserving: `penclone validate` computes only anonymous statistics (no strokes, no images) that volunteers post in an issue | tool + issue form done; collecting answers open |
 | P6 | **Packaging and user guide**: one npm package (CLI + MCP server; pipeline ported to TypeScript or shipped via pipx so users need no manual Python setup) + end-user guide (EN/DE) | guide done; install from GitHub; open: npm release, Python without manual setup |
