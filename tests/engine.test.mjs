@@ -245,6 +245,7 @@ test('word splits preserve measured area spacing only within each piece', () => 
       areaClearance: Array(21).fill(0.1),
       pairAreaClearance: {
         'k>l': { n: 20, quantiles: Array(11).fill(0.8) },
+        'l>a': { n: 20, quantiles: Array(11).fill(0.6) },
         'a>b': { n: 20, quantiles: Array(11).fill(0.6) },
       },
       jitter: 0, pressSd: 0, widthSd: 0,
@@ -253,6 +254,8 @@ test('word splits preserve measured area spacing only within each piece', () => 
   const [head, tail] = splitWord(lib, word, 2, { seed: 7 });
   assert.equal(head.spacing.area[1], true);
   assert.equal(head.spacing.area[2], false, 'the inserted hyphen does not reuse the pair target across the break');
+  assert.equal(head.spacing.clear[2], head.spacing.fallbackClear[2],
+    'the inserted hyphen uses clearance fallback, not the original letter-pair target');
   assert.equal(tail.spacing.area[0], false, 'the new word start has no left-neighbour area target');
   assert.equal(tail.spacing.area[1], true, 'the original target inside the tail remains active');
 });

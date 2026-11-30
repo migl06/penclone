@@ -443,7 +443,7 @@ export function splitWord(lib, word, at, o) {
     fallbackClear: sp.fallbackClear?.slice(0, gi), separate: sp.separate,
   };
   while (headSp.clear.length < headG.length) {
-    headSp.clear.push(sp.clear[gi]); headSp.joined.push(false);
+    headSp.clear.push(addedHyphen ? sp.fallbackClear?.[gi] : sp.clear[gi]); headSp.joined.push(false);
     headSp.area?.push(addedHyphen ? false : (sp.area?.[gi] ?? false)); headSp.fallbackClear?.push(sp.fallbackClear?.[gi]);
   }
   const tailSp = {
