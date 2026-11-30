@@ -13,3 +13,4 @@
 - [ ] CI checks pass
 - [ ] Docs updated (English in `docs/`, German in `docs/de/` if the German docs cover the topic)
 - [ ] Commit messages in English, imperative mood ("Add …", "Fix …")
+- [ ] No AI attribution in commits or this description (no `Co-authored-by:` for Claude or Copilot, no "Generated with …")

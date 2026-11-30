@@ -1,0 +1,14 @@
+#!/bin/sh
+# Remove AI attribution from the commit message: Co-authored-by trailers that name Claude or
+# Copilot, and "Generated with ..." lines. Human co-authors are kept. Enable with:
+#   git config core.hooksPath .githooks
+file="$1"
+tmp="$(mktemp)" || exit 0
+grep -v -i -E '^[[:space:]]*co-authored-by:.*(claude|copilot|anthropic)|^[[:space:]]*(🤖[[:space:]]*)?generated (with|by) .*(claude|copilot)' "$file" > "$tmp"
+# grep exits 1 when nothing is left; keep the original message in that case
+if [ -s "$tmp" ]; then
+  # drop blank lines the removal left at the end of the message
+  awk '{ lines[NR] = $0 } END { n = NR; while (n > 0 && lines[n] ~ /^[[:space:]]*$/) n--; for (i = 1; i <= n; i++) print lines[i] }' "$tmp" > "$file"
+fi
+rm -f "$tmp"
+exit 0
