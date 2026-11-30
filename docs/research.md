@@ -228,3 +228,48 @@ Collect only task completion time, errors, and stated intent—no real handwriti
 matters across target apps; the burden of manually specifying fields; generated legibility on varied profiles; and whether this
 narrow workflow is valuable enough to drive repeat use. Do not claim privacy or personal-handwriting generation as unique:
 the comparison already shows adjacent products with browser-local rendering or user handwriting profiles.
+
+## 15. A multi-writer validation protocol (proposal, checked 2026-11-30)
+
+Issue [#6](https://github.com/migl06/penclone/issues/6) combines two questions that need separate evidence:
+
+1. **Do the general measurement rules fit different writers?** `penclone validate` reports aggregate writer measurements.
+   It does not evaluate whether generated output resembles or reads like that writer.
+2. **Does a rendering change improve the output for different writers?** This needs held-out writing, controlled render
+   comparisons, and human ratings. It is not answered by `validate`, `check`, HWD, or more random seeds alone.
+
+The five-session demand test proposed in §14 can identify onboarding friction and task failures. It is not a sample-size
+justification for claims about handwriting fidelity or demand across educators. Faulkner's usability study found that
+random groups of five users detected between 55% and 99% of the observed usability problems; that result is a warning
+against treating five sessions as a stable estimate, not a universal sample-size formula ([Faulkner 2003](https://doi.org/10.3758/BF03195514)).
+
+### Proposed output study
+
+- Recruit volunteer writers with varied print styles and a separate pool of raters. State eligibility, language, capture
+  method, and exclusions before collection. Use each writer's permitted training material to build a profile and reserve
+  different phrases as held-out test text.
+- Compare the current renderer with **one** defined change at a time. Keep text, page size, layout, and rendering setup
+  matched; randomize left/right order and hide condition labels. Ask writers which version better matches their own hand,
+  with a “no preference” option. Ask independent raters separately to transcribe the text for legibility and judge
+  naturalness. Do not collapse these into one score.
+- Keep original samples, profiles, and test images local and access-controlled. If other raters must view images, obtain
+  explicit consent for that review and use a controlled local session; publish only consented, non-identifying aggregates.
+  Do not put samples in issues, pull requests, or repository history.
+- Pilot the protocol to estimate missingness and variability, then choose the confirmatory writer count from a predeclared
+  meaningful effect and power target. There is no defensible universal “five writers” or “20 pairs” threshold. Repeated
+  phrases, seeds, and ratings increase observations, not the number of independent writers.
+- Analyze the paired outcomes with writer, phrase, and rater dependence accounted for (for example, a mixed-effects
+  model with crossed effects when the assignment supports it). Report writer and rater counts, completed comparisons,
+  exclusions, uncertainty intervals, ties, and null or negative results. Do not present an aggregate rating count as the
+  participant count.
+
+This separation follows handwriting-synthesis evaluations that distinguish visual realism from similarity to a specified
+writer ([Haines et al. 2016](https://doi.org/10.1145/2886099)); crossed subject/item effects are a standard way to avoid
+pretending repeated observations are independent ([Baayen, Davidson & Bates 2008](https://doi.org/10.1016/j.jml.2007.12.005)).
+For the usability part, define the actual users, task, and context, then report effectiveness, efficiency, and satisfaction
+separately, consistent with [ISO 9241-11:2018](https://www.iso.org/standard/63500.html). These sources guide protocol
+design; none supplies penclone-specific results or a ready-made participant count.
+
+**Decision rule:** keep `check` advisory and report its hits, misses, and false alarms by defect class. A clean check is not
+proof of legibility, naturalness, or personal-style similarity. Close issue #6 only after its recruitment, privacy,
+evaluation, and limitations criteria have been met with real study results; this protocol alone does not meet them.
