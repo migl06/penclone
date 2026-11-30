@@ -4,6 +4,13 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the current package version to npm
+        type: boolean
+        required: true
+        default: false
 
 permissions:
   contents: read
@@ -24,7 +31,7 @@ jobs:
           node-version: "22"
       - name: Reject AI-attributed commits
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           if [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ]; then
@@ -99,7 +106,7 @@ jobs:
   publish:
     name: publish to npm
     needs: checks
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'migl06' && inputs.publish
     runs-on: ubuntu-latest
     permissions:
       contents: read

@@ -46,6 +46,12 @@ Put personal scripts, notes and anything tied to your own documents into `local/
 English docs live in `docs/`, German ones in `docs/de/`. If you change a topic that exists in both, update both or say in the
 pull request that the German part still needs updating.
 
+## Publishing to npm
+
+Merging or pushing to `main` runs CI but does not publish a package. To publish the current version, `migl06` must manually run
+the `checks` workflow from the Actions tab on `main` and set its `publish` input to `true`. The workflow runs checks first
+and publishes only if npm does not already have that version.
+
 ## Code of conduct
 
 Be kind and constructive. See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
