@@ -46,6 +46,7 @@ export function measured(layoutJson) {
   if (d && d.model === 'exponential') m.drift = { sd: d.drift_sd, range: d.range };
   const ls = layoutJson.letter_spacing;
   if (ls && ls.n >= 30 && ls.clearance?.quantiles) m.letterClearance = ls.clearance.quantiles;
+  if (ls && ls.punct?.n >= 8 && ls.punct.quantiles) m.punctClearance = ls.punct.quantiles;
   return m;
 }
 
@@ -120,7 +121,7 @@ export function simplify(pts, eps) {
  * @param {import('./glyphs.js').Library} lib
  * @param {string} text
  * @param {Partial<typeof LAYOUT> & {seed?: string|number, hyphenator?: any, positions?: boolean,
- *   style?: import('./shape.js').Style, letterClearance?: number[], measuredSpacing?: boolean,
+ *   style?: import('./shape.js').Style, letterClearance?: number[], punctClearance?: number[], measuredSpacing?: boolean,
  *   paper?: string|import('./paper.js').Paper, grid?: number, penScale?: number, rules?: number[], maxPages?: number}} [options]
  *   paper: built-in name or scan template; rules: explicit baselines (one page, e.g. a worksheet field);
  *   maxPages: stop after this many pages and return the rest as `unplaced`.
@@ -148,6 +149,8 @@ export function layout(lib, text, options = {}) {
       style.clearance = style.clearance.map((v) => Math.min(v, cap));
     }
     if (style.clearanceScale) style.clearance = style.clearance.map((v) => v * style.clearanceScale);
+    // pairs with a punctuation mark: the writer's own distribution for them (more white than between letters)
+    if (style.punctClearance === undefined && o.punctClearance && style.punct !== false) style.punctClearance = o.punctClearance.map((v) => v * lib.xHeight);
   }
   const missing = {}, substituted = {}, overflow = [];
   const seen = new Map();

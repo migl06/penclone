@@ -24,7 +24,7 @@ export const SHAPE = {
   sizeKeep: 0.7, sizeSd: 0.022, sizeMin: 0.9, sizeMax: 1.1,   // damped random walk of the size within a word
   rotKeep: 0.6, rotSd: 0.012, rotMax: 0.06,                    // ... and of the rotation (radians)
   sxSd: 0.03, sySd: 0.035, rotJitter: 0.012, shearSd: 0.03,    // per letter
-  wobble: 0.011,       // amplitude of the two sine deformations, em
+  wobble: 0,           // amplitude of the two sine deformations, em; 0 since round 7: the writer's strokes are smooth, the earlier 0.011 was an assumption of the old renderer and, tripled by jitter 3, made strokes shaky
 };
 
 // ink profile: leftmost / rightmost ink per horizontal band, used to space letters so that they never touch
@@ -35,11 +35,12 @@ const NB = 30, BY0 = -1.1, BH = 0.05;
  * @typedef {{glyph: Glyph, x: number, join?: boolean}} Placed
  * @typedef {{text: string, placed: Placed[], charStart: number[], width: number, missing: string[], substituted: string[], key: string[],
  *   spacing: {clear: (number|undefined)[], joined: boolean[], separate?: number}}} Word
- * @typedef {{clearance?: number[], joins?: boolean, widthSd?: number, pressSd?: number, jitter?: number, continuation?: boolean,
+ * @typedef {{clearance?: number[], joins?: boolean, widthSd?: number, pressSd?: number, jitter?: number, wobble?: number, punctClearance?: number[], punct?: boolean, continuation?: boolean,
  *   deck?: boolean, centreGaps?: boolean, separate?: number, clearanceScale?: number}} Style
  *   clearance: quantiles (em) of the white between neighbouring letters, measured from the writer (else a fixed minimum);
  *   joins: join letters where the writer's variants were joined; widthSd / pressSd: pen width variation per letter / word;
- *   jitter: factor on every per-use shape variation (size, scale, rotation, shear, wobble), 1 = the values above;
+ *   jitter: factor on every per-use shape variation (size, scale, rotation, shear, wobble), 1 = the values above; wobble: amplitude
+ *   (em) of the two sine bends of every letter, default SHAPE.wobble (0);
  *   continuation: when the previous letter's source word went on with the needed character, use that occurrence with its
  *   original clearance and join (unit selection as in Haines et al. 2016);
  *   deck: use every variant of a character once before any is used twice (in document order; editing a word then also
@@ -101,14 +102,14 @@ export function fromQuantiles(r, q) {
 }
 
 /** Transform one variant and compute its ink profile. */
-function prepare(ch, v, r, walk, penW, widthSd = SHAPE.widthSd, jitter = 1) {
+function prepare(ch, v, r, walk, penW, widthSd = SHAPE.widthSd, jitter = 1, wobble = SHAPE.wobble) {
   const j = jitter;
   walk.sz = Math.max(SHAPE.sizeMin, Math.min(SHAPE.sizeMax, 1 + (walk.sz - 1) * SHAPE.sizeKeep + gauss(r) * SHAPE.sizeSd * j));
   walk.rot = Math.max(-SHAPE.rotMax, Math.min(SHAPE.rotMax, walk.rot * SHAPE.rotKeep + gauss(r) * SHAPE.rotSd * j));
   const sx = walk.sz * (1 + gauss(r) * SHAPE.sxSd * j), sy = walk.sz * (1 + gauss(r) * SHAPE.sySd * j);
   const rot = walk.rot + gauss(r) * SHAPE.rotJitter * j, sh = gauss(r) * SHAPE.shearSd * j;
   const k1 = 5 + r() * 5, k2 = 5 + r() * 5, p1 = r() * 6.2832, p2 = r() * 6.2832;
-  const a1 = SHAPE.wobble * j * (0.4 + r()), a2 = SHAPE.wobble * j * (0.4 + r());
+  const a1 = wobble * j * (0.4 + r()), a2 = wobble * j * (0.4 + r());
   const cx = v.adv / 2, cr = Math.cos(rot), sr = Math.sin(rot);
   // rotate around the middle of the x-height so that letters do not jump off the baseline
   const T = ([x, y]) => {
@@ -278,7 +279,7 @@ export function shapeWord(lib, text, o) {
       const vi = cont && link ? link.i : pickVariant(vs, pos, r, last[c], st.joins ? (exit ?? false) : undefined, used);
       last[c] = vi;
       if (used) used[vi] = (used[vi] ?? 0) + 1;
-      const g = prepare(c, vs[vi], r, walk, penW, st.widthSd, st.jitter ?? 1);
+      const g = prepare(c, vs[vi], r, walk, penW, st.widthSd, st.jitter ?? 1, st.wobble);
       let jn = cont ? prevV?.jo !== undefined && vs[vi].ji !== undefined && !!st.joins : !!exit && vs[vi].ji !== undefined;
       if (jn) {
         // a join that would have to bridge a large height difference looks drawn, not written: lift the pen instead
@@ -287,7 +288,8 @@ export function shapeWord(lib, text, o) {
       }
       joined.push(jn);
       // measured clearance is between centre lines; the ink profile includes the pen, so subtract one pen width
-      const sampled = st.clearance ? fromQuantiles(rs, st.clearance) - penW : undefined;
+      const pq = st.punctClearance && (!letter || !prevLetter) ? st.punctClearance : st.clearance;
+      const sampled = pq ? fromQuantiles(rs, pq) - penW : undefined;
       clear.push(cont && prevV?.ng !== undefined ? prevV.ng - penW : sampled);
       glyphs.push(g);
       prevV = vs[vi]; prevLetter = letter;

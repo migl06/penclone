@@ -78,6 +78,15 @@ CONDITIONS = {
     # round 6: the writer's width and depth habits per character (glyph_qa.habit_factors), the rest as E3
     'F1': dict(label='E3 + width and descender depth per character as in sentences', base='E3', glyphs='curated', merge=True, mv=None, ms=True, narrow=1.0,
                morphs=36, spread=0.6, habits=True, style={**CONST_WIDTH, 'deck': True, 'centreGaps': True, 'separate': 0.025, 'clearanceScale': 0.9, 'jitter': 3.0}),
+    # round 7: no sine wobble, capitals and ascenders at the writer's class height, punctuation spaced like the writer
+    'G1': dict(label='F1 without wobble, class heights, punctuation spacing', base='F1', glyphs='curated', merge=True, mv=None, ms=True, narrow=1.0,
+               morphs=36, spread=0.6, habits=True, style={**CONST_WIDTH, 'deck': True, 'centreGaps': True, 'separate': 0.025, 'clearanceScale': 0.9, 'jitter': 3.0, 'wobble': 0, 'punct': True}),
+    'H1': dict(label='G1 with 1.5 x the size, width and slant variation per use (jitter 4.5)', base='G1', glyphs='curated', merge=True, mv=None, ms=True, narrow=1.0,
+               morphs=36, spread=0.6, habits=True, style={**CONST_WIDTH, 'deck': True, 'centreGaps': True, 'separate': 0.025, 'clearanceScale': 0.9, 'jitter': 4.5, 'wobble': 0, 'punct': True}),
+    'H2': dict(label='G1 with 2 x the variation per use (jitter 6)', base='G1', glyphs='curated', merge=True, mv=None, ms=True, narrow=1.0,
+               morphs=36, spread=0.6, habits=True, style={**CONST_WIDTH, 'deck': True, 'centreGaps': True, 'separate': 0.025, 'clearanceScale': 0.9, 'jitter': 6.0, 'wobble': 0, 'punct': True}),
+    'H3': dict(label='G1 with 1.67 x the variation per use (jitter 5)', base='G1', glyphs='curated', merge=True, mv=None, ms=True, narrow=1.0,
+               morphs=36, spread=0.6, habits=True, style={**CONST_WIDTH, 'deck': True, 'centreGaps': True, 'separate': 0.025, 'clearanceScale': 0.9, 'jitter': 5.0, 'wobble': 0, 'punct': True}),
     'D0': dict(label='D1 without the separation of letters', base='D1', glyphs='curated', merge=True, mv=None, ms=True,
                narrow=1.0, style={**CONST_WIDTH, 'deck': True, 'centreGaps': True}),
     'L1': dict(label='A6 without every occurrence (8 variants)', glyphs='v2', merge=True, mv=8, ms=True, style={'joins': True, **CONST_WIDTH}),

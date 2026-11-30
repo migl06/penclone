@@ -334,6 +334,22 @@ def curate(v1, sent, morphs=12, spread=0.25, seed=0, threshold=MIN_RECOGNISED, r
             if target and have:
                 class_f[cls] = target / have
     H = habit_factors(passing, v1) if habits else None
+    snap = {}
+    if habits:
+        # capitals and ascenders are about equally high in the writer's running text; the single letters of the alphabet sheet
+        # differ much more among each other (J 1.3, Y 2.0 x-heights): each goes to the writer's height of its class, drawn towards
+        # its own measured height with the weight of 3 cuts (the writer's measured height needs a few cuts of that letter)
+        for ch in v1:
+            cl = class_of(ch)
+            if ch not in LETTER_RE or ch == 't' or cl not in ('capital', 'ascender'):
+                continue
+            tgt = (proportions or {}).get('capital_height_em' if cl == 'capital' else 'ascender_height_em')
+            vs = [v for v in passing.get(ch, []) if v.get('ji') is None and v.get('jo') is None]
+            own = _med([measures(v)['top'] for v in v1[ch]])
+            if not tgt or own < 0.05:
+                continue
+            t = (len(vs) * _med([measures(v)['top'] for v in vs]) + HABIT_PRIOR * tgt) / (len(vs) + HABIT_PRIOR) if vs else tgt
+            snap[ch] = float(np.clip(t / own, 0.6, 1.6))
     if habits:
         report['habits'] = {}
     lib = {}
@@ -347,6 +363,9 @@ def curate(v1, sent, morphs=12, spread=0.25, seed=0, threshold=MIN_RECOGNISED, r
             else:
                 f = fc
             f = float(np.clip(f, 0.8, 1.3))
+            report['scale'][ch] = round(f, 3)
+        if ch in snap:
+            f = snap[ch]
             report['scale'][ch] = round(f, 3)
         fx = fd = None
         if habits and ch in LETTER_RE:

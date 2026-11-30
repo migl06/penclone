@@ -178,3 +178,25 @@ test('separate: no two neighbouring letters overlap, and the white between them 
   }
   assert.ok(widths);
 });
+
+test('no wobble by default: with the variation off a letter is a straight copy of its glyph (round 7)', () => {
+  // the old default bent every letter with two sine waves (0.011 em, tripled by jitter 3): shaky strokes the writer never makes
+  const w = shapeWord(lib, 'n', { seed: 3, key: ['n', 1], style: { jitter: 0, widthSd: 0, pressSd: 0 } });
+  const src = lib.chars.get('n').map((v) => v.s[0]);
+  const got = w.placed[0].glyph.polys[0];
+  const same = src.some((s) => s.length === got.length && s.every((p, i) => i === 0 || Math.abs((p[0] - s[i - 1][0]) - (got[i][0] - got[i - 1][0])) < 1e-9 && Math.abs((p[1] - s[i - 1][1]) - (got[i][1] - got[i - 1][1])) < 1e-9));
+  assert.ok(same, 'a letter without variation must be one of the glyphs, only moved');
+  // with an explicit wobble the strokes do bend
+  const b = shapeWord(lib, 'n', { seed: 3, key: ['n', 1], style: { jitter: 1, wobble: 0.03, widthSd: 0, pressSd: 0 } }).placed[0].glyph.polys[0];
+  const d = src.map((s) => s.length === b.length ? Math.max(...s.map((p, i) => i ? Math.abs((p[1] - s[i - 1][1]) - (b[i][1] - b[i - 1][1])) : 0)) : Infinity);
+  assert.ok(Math.min(...d) > 0.005, 'wobble 0.03 must change the shape');
+});
+
+test('punctuation pairs use their own clearance when the writer\'s is measured (round 7)', () => {
+  const lay = measured({ x_height_pt: 7, letter_spacing: { n: 100, clearance: { quantiles: Array(21).fill(0.4) }, punct: { n: 20, quantiles: Array(11).fill(1.0) } } });
+  assert.equal(lay.punctClearance.length, 11);
+  const style = { clearance: Array(21).fill(0.4 * lib.xHeight), punctClearance: Array(11).fill(1.0 * lib.xHeight), separate: 0.02 };
+  const g = (word) => shapeWord(lib, word, { seed: 5, key: [word, 1], style: { ...style, jitter: 0, widthSd: 0, pressSd: 0 } });
+  const gap = (s, i) => s.placed[i].x - (s.placed[i - 1].x + s.placed[i - 1].glyph.W);
+  assert.ok(gap(g('a,'), 1) > gap(g('ab'), 1) + 0.1, 'a comma stands farther from the letter than a letter does');
+});

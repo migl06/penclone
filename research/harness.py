@@ -111,7 +111,7 @@ def with_fallback(glyphs, v1, min_variants=1):
 # The engine's behaviour when these experiments were run. Every condition is rendered with these values plus its own
 # style, so that later changes of the engine's defaults do not change the results of a re-run.
 LEGACY_STYLE = {'joins': False, 'deck': False, 'continuation': False, 'centreGaps': False,
-                'widthSd': 0.045, 'pressSd': 0.07, 'jitter': 1}
+                'widthSd': 0.045, 'pressSd': 0.07, 'jitter': 1, 'wobble': 0.011, 'punct': False}
 
 
 def render(texts, glyphs, layout, seed, style, measured_spacing, xh_pt, man):

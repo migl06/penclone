@@ -81,3 +81,14 @@ def test_habit_factors_follow_the_sentences_and_ignore_a_few_wrong_cuts():
     assert Q.measures(lib['g'][0])['bottom'] > 1.8 * Q.measures(v1['g'][0])['bottom']
     plain, _ = Q.curate(v1, sent, morphs=0, recogniser=type('R', (), {'score': lambda self, c, v: 1.0})())
     assert abs(Q.measures(plain['e'][0])['w'] - Q.measures(v1['e'][0])['w']) < 0.05      # without habits: as before
+
+
+def test_capitals_and_ascenders_go_to_the_writers_class_height():
+    cap = lambda top: {'adv': 0.4, 's': [stroke([(0.0, -top), (0.3, -top), (0.3, 0.0)])]}
+    v1 = {'J': [cap(0.55)] * 3, 'Y': [cap(0.86)] * 3, 'n': [letter(w=0.3)] * 3}       # J small, Y tall on the alphabet sheet
+    prop = {'capital_height_em': 0.68, 'ascender_height_em': 0.72, 'x_height_em': 0.42}
+    lib, rep = Q.curate(v1, {}, morphs=0, recogniser=type('R', (), {'score': lambda self, c, v: 1.0})(), proportions=prop, habits=True)
+    j, y = Q.measures(lib['J'][0])['top'], Q.measures(lib['Y'][0])['top']
+    assert abs(j - 0.68) < 0.03 and abs(y - 0.68) < 0.03, (j, y)          # both at the writer's capital height
+    plain, _ = Q.curate(v1, {}, morphs=0, recogniser=type('R', (), {'score': lambda self, c, v: 1.0})(), proportions=prop)
+    assert Q.measures(plain['Y'][0])['top'] - Q.measures(plain['J'][0])['top'] > 0.2       # without habits they keep their difference

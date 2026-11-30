@@ -201,7 +201,7 @@ def letter_spacing(occ, sc, xh_em=XH_EM, samples=False):
     for o in occ:
         if o.get('word') is not None:
             by_word.setdefault(o['word'], []).append(o)
-    clear, joined, pairs = [], 0, 0
+    clear, joined, pairs, pclear = [], 0, 0, []
     for w, items in by_word.items():
         prof = []
         for o in items:
@@ -212,11 +212,14 @@ def letter_spacing(occ, sc, xh_em=XH_EM, samples=False):
             prof.append(ink_profile(S))
         for k in range(len(items) - 1):
             a, b = items[k], items[k + 1]
-            if not (a['char'].isalnum() and b['char'].isalnum()):
+            punct = not (a['char'].isalnum() and b['char'].isalnum())
+            if punct and (a['char'].isspace() or b['char'].isspace()):
                 continue
-            pairs += 1
+            if not punct:
+                pairs += 1
             if a.get('join_out') is not None and b.get('join_in') is not None:
-                joined += 1
+                if not punct:
+                    joined += 1
                 continue
             (_, Ra), (Lb, _) = prof[k], prof[k + 1]
             best = np.inf
@@ -227,7 +230,7 @@ def letter_spacing(occ, sc, xh_em=XH_EM, samples=False):
                     if 0 <= j < len(Lb) and np.isfinite(Lb[j]):
                         best = min(best, Lb[j] - Ra[i])
             if np.isfinite(best):
-                clear.append(best / xh_em)
+                (pclear if punct else clear).append(best / xh_em)
     v = np.array(clear)
     q = lambda p: round(float(np.percentile(v, p)), 4) if len(v) else None
     res = {'unit': 'x-height', 'n': int(len(v)), 'pairs': pairs, 'join_rate': round(joined / pairs, 4) if pairs else None,
@@ -235,6 +238,10 @@ def letter_spacing(occ, sc, xh_em=XH_EM, samples=False):
                           'mean': round(float(v.mean()), 4) if len(v) else None,
                           'sd': round(float(v.std()), 4) if len(v) else None,
                           'quantiles': [round(float(x), 4) for x in np.percentile(v, np.linspace(0, 100, 21))] if len(v) >= 20 else None}}
+    if len(pclear) >= 8:
+        # pairs with a punctuation mark (comma, colon, quote, ...): the writer leaves more white before them than between letters
+        res['punct'] = {'n': len(pclear), 'median': round(float(np.median(pclear)), 4),
+                        'quantiles': [round(float(x), 4) for x in np.percentile(pclear, np.linspace(0, 100, 11))]}
     return (res, v) if samples else res
 
 
