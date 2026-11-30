@@ -76,7 +76,7 @@ more than the others ([why](docs/decisions.md#2-cli-mcp-server-or-skill)):
 | Way in | For | Start |
 |---|---|---|
 | Command line | you, scripts | `penclone help` |
-| MCP server | AI apps: the AI calls penclone's tools (render, fill a worksheet, add paper from a scan, …) and gets previews back | `claude mcp add penclone -- penclone mcp` · Claude Desktop: `{"mcpServers": {"penclone": {"command": "penclone", "args": ["mcp"]}}}` |
+| MCP server | AI apps: the AI calls penclone's tools (render, check text, fill a worksheet, add paper from a scan, …); previews are opt-in | `claude mcp add penclone -- penclone mcp` · Claude Desktop: `{"mcpServers": {"penclone": {"command": "penclone", "args": ["mcp"]}}}` |
 | Agent Skill | AI agents that run commands on your computer | copy `skill/penclone/` into your agent's skills folder |
 
 With an AI app you can simply say “write these notes in my handwriting on lined paper” or give it a scan of a worksheet; the AI
