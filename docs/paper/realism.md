@@ -392,6 +392,44 @@ of the letter pairs, F1 2.8 %), comma and quotation marks of a different shape. 
 measured variation agrees with the impression: size CV 0.156 (writer 0.196), width CV 0.167 (0.226), baseline SD 0.154 (0.186), all 15 to
 26 % below the writer's (Table 6 and `research/results/migl06-round6.json`).
 
+### 7.8 Round 7: shaky strokes, punctuation, capitals
+
+After the test of Section 7.7 the writer named what gives the generated lines away: gaps that are "random" and never occur in the
+writer's hand, strokes that are shaky ("verwackelt"), and the spacing of capitals against lower-case letters. Each was looked for in the data.
+
+**Shaky strokes.** Every letter was bent by two sine waves (`SHAPE.wobble`, 0.011 em, an assumption of the earlier renderer), and the
+variation factor `jitter` = 3 of the checked library tripled it to up to 0.046 em, about a tenth of the x-height. The writer's strokes are smooth.
+The wobble is now off by default (`wobble: 0`); conditions up to F1 keep it in the experiments.
+
+**Spacing.** Compared in the writer's own measures (generated: 5640 pairs, real: 451): the smallest horizontal gap between letters
+(real 0.43 x-heights, generated 0.39; the generated tails are *narrower*), the white area in the x-height zone (0.65 and 0.63, robust SD 0.16 and
+0.14), the difference between two neighbouring gaps of a word (median 0.13 both), the share of the variance that belongs to the word (ICC 0.08
+real, 0.01 generated), and the variation of the word gaps within a line (largest to smallest: 2.15 real, 2.20 generated). No statistical
+difference was found there. One was found for punctuation: the writer leaves more white before a comma or period (median 0.59 x-heights, n = 15)
+and before and after colon, quotation marks and brackets (0.84, n = 6) than between letters (0.43); the engine used the letter distribution
+(0.41 and 0.37). Spacing around punctuation now comes from the writer's own pairs when at least 8 were measured (rule R8; samples are small).
+Capitals: after a capital the gap to the next letter is 0.25 against 0.20 x-heights on average (whole ink), but it differs by capital
+(after A: 0.41 against 0.14; 3 to 9 cuts per capital), and the capitals of the alphabet-sheet library are between 1.3 (J) and 2.05 (Y) x-heights
+high while the writer's are 1.4 to 1.7: capitals and ascenders now go to the writer's height of their class (rule R7; neutral on every
+measure). The writer's wish for capital spacing could not be traced to a measurable difference beyond this.
+
+**Table 7.** Writer A, held-out sentences, 2 folds × 5 seeds, mean (`research/results/migl06-round7.json`).
+
+| | HWD ↓ | C2ST words | C2ST letters | twins | size CV | width CV |
+|---|---|---|---|---|---|---|
+| writer (reference) | 0.423 | 0.47 | 0.49 | 0.09 | 0.196 | 0.226 |
+| F1 (with wobble) | 0.765 | 0.68 | 0.58 | 0.22 | 0.151 | 0.164 |
+| G1 no wobble, jitter 3, R7, R8 | 0.964 | 0.71 | 0.60 | 0.37 | 0.140 | 0.160 |
+| H1 G1 with jitter 4.5 | 0.944 | 0.70 | 0.59 | 0.24 | 0.189 | 0.197 |
+| H3 G1 with jitter 5 (new default) | 0.939 | 0.70 | 0.58 | 0.21 | 0.205 | 0.209 |
+| H2 G1 with jitter 6 | 0.944 | 0.70 | 0.58 | 0.17 | 0.236 | 0.228 |
+
+Removing the wobble alone made the image measures worse (F1 to G1: HWD +0.198, twins +0.149, both p = 0.002): the wobble had produced much of
+the difference between uses of the same letter. More variation of the kinds the writer really has (size, width, slant per use) brings the
+twin rate and the variation back to the writer's (H3: twins 0.21, size CV 0.205 against 0.196, width CV 0.209 against 0.226). HWD stays at
+0.94 against 0.77 with wobble, and why is not known; the image measures are not the target, the writer's eye is. Not measured: how the writer
+judges H3 (blind test `research/blind_test.py --condition H3`).
+
 ## 8 Discussion
 
 **Habits beat randomness.** Most of the gain came from matching measured habits (spacing, glyph size, use of every

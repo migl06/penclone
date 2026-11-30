@@ -25,7 +25,7 @@ German version: [de/bekannte-probleme.md](de/bekannte-probleme.md).
 3. ~~**No line level.**~~ – **fixed** (P2): every line gets a slow baseline drift that returns to the line (Ornstein-Uhlenbeck
    process), a small slope and a slightly varying start; word gaps vary. All of these are **measured from the writer's own sample
    sheet v2** (`pipeline/measure_layout.py` → `layout.json` in the profile), see [research.md §13](research.md#13-line-habits-measured-from-the-writers-own-sample).
-4. **Deformation without a motor basis.** Two sine waves bend all strokes of a glyph alike. Research varies the movement
+4. **Deformation without a motor basis.** ~~Two sine waves bend all strokes of a glyph alike.~~ – **fixed** (round 7): the sine wobble is off by default; it made strokes shaky that the writer draws smooth (paper §7.8). What replaces it is variation of size, width and slant per use (jitter). Still open: Research varies the movement
    (sigma-lognormal, ±15 % on µ and σ), which needs timestamps that PDF exports do not contain.
 5. **Strokes look digital** – *partly fixed* (P3): pens set colour, width and opacity; the iPad look varies the width along the
    stroke (simulated pressure, tapered ends); pencil grain in SVG. Still open: ink model for ballpoints (darker where slow), pencil
