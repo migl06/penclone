@@ -24,7 +24,7 @@ penclone check FILE|- [options]            check a local render for detectable g
 
 Handwriting:
   penclone sample-sheet [--chars C] --out F.pdf   sheet to write by hand (all sentences, or only some characters)
-  penclone import NAME WRITTEN.pdf --manifest F.json   add a written sheet to a profile and build it
+  penclone import NAME WRITTEN.pdf|IMAGE --manifest F.json add a written sheet to a profile and build it
   penclone capture NAME [--chars C]         write the sample sheet in the browser of a tablet with a pen (time, pressure, tilt)
   penclone profile create|list|show|build|export|import|override|block ...   manage profiles
   penclone correction list|add|remove ...  inspect, save with confirmation, or remove a correction
@@ -218,7 +218,7 @@ const commands = {
   },
   async import(argv) {
     const { values: a, positionals } = args(argv, { manifest: { type: 'string' }, 'no-build': { type: 'boolean' } });
-    if (positionals.length < 2 || !a.manifest) return console.log('usage: penclone import NAME WRITTEN.pdf --manifest SHEET.json');
+    if (positionals.length < 2 || !a.manifest) return console.log('usage: penclone import NAME WRITTEN.pdf|IMAGE --manifest SHEET.json');
     console.log(C.importSamples({ profile: positionals[0], pdf: positionals[1], manifest: a.manifest, build: !a['no-build'] }));
   },
   async capture(argv) {

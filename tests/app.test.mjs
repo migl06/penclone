@@ -383,6 +383,14 @@ test('CLI render refuses missing characters unless explicitly allowed', () => {
   assert.ok(existsSync(out));
 });
 
+test('sample sheet instructions describe experimental scan import and its limits', { skip: !hasPython && 'needs Python' }, () => {
+  const sheet = C.sampleSheet({ out: join(HOME, 'scan-guidance.pdf') });
+  assert.match(sheet.howToWrite, /Experimental paper path/);
+  assert.match(sheet.howToWrite, /import the scanned PDF or image with this sheet manifest/);
+  assert.match(sheet.howToWrite, /approximate centre lines only/);
+  assert.match(sheet.howToWrite, /joined cursive is unsupported/);
+});
+
 test('capture page: secret link, rejects bad uploads, imports a written character sheet', { skip: !hasPython && 'needs Python with numpy' }, async () => {
   const { startCapture } = await import('../lib/capture.js');
   const c = await startCapture({ profile: 'demo', chars: '§', port: 0, host: '127.0.0.1' });
