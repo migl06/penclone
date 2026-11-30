@@ -110,12 +110,37 @@ test('quality check reports missing glyphs, clipping and overflow without judgin
   }), []);
 });
 
+test('quality check has no false alarms on a clean synthetic render', () => {
+  const doc = render(lib, 'Hallo, Welt! 2026?', opts());
+  assert.deepEqual(inspectDocument(doc), []);
+});
+
+test('quality check detects clipping on each edge but not ink that only touches an edge', () => {
+  const line = (point) => ({ strokes: [{ pts: [point], w: 1, filled: false }], rule: 0, text: '' });
+  const doc = {
+    pages: [{
+      width: 10, height: 10,
+      lines: [
+        line([-0.01, 5]), line([10.01, 5]), line([5, -0.01]), line([5, 10.01]),
+        line([0.5, 5]), line([9.5, 5]), line([5, 0.5]), line([5, 9.5]),
+      ],
+    }],
+    missing: {}, substituted: {},
+  };
+  assert.deepEqual(inspectDocument(doc).map(({ line: lineNumber, edges }) => [lineNumber, edges]), [
+    [1, ['left']], [2, ['right']], [3, ['top']], [4, ['bottom']],
+  ]);
+});
+
 test('missing characters are reported, look-alikes are used and reported', () => {
   assert.equal(resolve(lib, '’').kind, 'lookalike');                // ’ -> '
   assert.deepEqual(resolve(lib, 'é'), { draw: ['e'], kind: 'base' });   // accent missing -> base letter
   const doc = render(lib, 'a § b ’ é', opts());
   assert.deepEqual(doc.missing, { '§': 1 });
   assert.deepEqual(doc.substituted, { '’': 1, 'é': 1 });
+  assert.deepEqual(inspectDocument(doc).map((finding) => finding.type), [
+    'missing-character', 'substituted-character', 'substituted-character',
+  ]);
 });
 
 test('empty lines stay empty, page breaks happen', () => {

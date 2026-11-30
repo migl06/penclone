@@ -58,12 +58,12 @@ the same commands, so nothing is ever possible in one interface but not in the o
 | Create a sample sheet (all sentences, or only missing characters) | `penclone sample-sheet [--chars "§@"]` | `create_sample_sheet` | **done** |
 | Import a written sheet and build | `penclone import NAME sheet.pdf --manifest sheet.json` | `import_samples` | **done** |
 | Rebuild the glyph libraries | `penclone profile build NAME [--only v1\|v2\|chars]` | `build_profile` | **done** |
-| Quality report, contact sheet | `penclone report NAME --sheet image.png` | `glyph_report` (with image) | **done** |
+| Quality report, contact sheet | `penclone report NAME --sheet image.png` | `glyph_report` (report; contact sheet only with `preview: true`) | **done** |
 | Preferences (output, pen, colour, paper, page, language, format) | `penclone prefs NAME key=value` | `set_preferences` | **done** |
 | Own paper template (scan or parameters) | `penclone template add NAME --from scan.pdf` | `add_template` | **done** |
-| Write text | `penclone render file.txt --output paper\|ipad --pen … --paper … -o x.pdf\|svg\|png\|xopp\|inkml\|excalidraw` | `render_handwriting` (file + preview) | **done** |
+| Write text | `penclone render file.txt --output paper\|ipad --pen … --paper … -o x.pdf\|svg\|png\|xopp\|inkml\|excalidraw` | `render_handwriting` (file + optional preview, off by default) | **done** |
 | List papers, pens, formats | `penclone styles` | `list_styles` | **done** |
-| Write text into fields of a scan/PDF, fitted | `penclone fill sheet.pdf --fields fields.json` | `fill_page` (preview + report per field) | **done** |
+| Write text into fields of a scan/PDF, fitted | `penclone fill sheet.pdf --fields fields.json` | `fill_page` (report per field + optional preview, off by default) | **done** |
 | Anonymous statistics for checking the rules | `penclone validate NAME` | `anonymous_statistics` | **done** |
 | Optional personal override (normally not needed) | `penclone profile override …`, `profile block …` | – (CLI only on purpose: should be rare) | done |
 | Capture samples on the iPad (time, pressure, tilt) | `penclone capture NAME [--chars C]` | `start_capture` | **done** (recorded; time/pressure not used by the engine yet) |
@@ -224,7 +224,8 @@ text. No separate detection step is required.**
    **reports how much is missing** instead of shrinking it unreadably, so the AI can shorten the text or pick a bigger box.
 3. penclone **snaps to the page**: if the box contains ruled lines, the writing sits on them (line detection inside the box,
    e.g. Hough transform, Duda & Hart, CACM 1972). The AI's box may therefore be rough.
-4. penclone returns the result and a preview image plus a fit report per field; the AI checks the preview and corrects if needed.
+4. penclone returns the result and fit report per field. MCP does not return a preview by default; `preview: true` is used
+   only when the user explicitly asks the connected AI to inspect the image. Otherwise, the user opens the saved local file.
 
 Why penclone measures the space and not the AI:
 
@@ -250,8 +251,9 @@ penclone fill sheet.pdf --fields fields.json --profile me --pen ballpoint -o fil
 penclone detect-fields sheet.pdf -o fields.json --preview fields.png                      # optional helper
 ```
 
-MCP tools: `fill_page` (PDF, preview and fit report per field: size used, overflow), `detect_fields` (optional). The skill
-describes the loop: look at the page → write the field list → fill → check preview and fit report → adjust.
+MCP tools: `fill_page` (PDF and fit report per field; preview is opt-in), `detect_fields` (optional). The fit report gives
+field status and counts, not the literal text that did not fit. The skill describes the loop: look at the page → write the
+field list → fill → inspect the local file or an explicitly requested preview → adjust.
 
 Your own paper also works as a template: `--paper my_paper_scan.pdf` uses any scan or PDF as the page background.
 
@@ -261,8 +263,9 @@ Your own paper also works as a template: `--paper my_paper_scan.pdf` uses any sc
   folder, set `PENCLONE_HOME=./data`. `data/`, `profiles/`, `samples/`, `scans/`, `*.zip`, `*.pdf`, `*.svg` and glyph files are
   git-ignored.
 - CI rejects any commit that contains such files (“No handwriting data in the repository”).
-- Nothing is uploaded anywhere by penclone. Only what an AI client itself sends (e.g. a preview image you let it look at) leaves
-  your computer.
+- penclone does not upload data. MCP page previews and glyph contact sheets are off by default; with `preview: true`, the
+  image is returned to the configured MCP host, whose handling is outside penclone. Do not describe that as a cloud upload
+  without evidence about the host.
 
 ## 11. Onboarding: penclone knows the next step, the AI (or a wizard) asks only what matters
 
@@ -317,8 +320,8 @@ How the paper is chosen (first match wins):
 4. the paper your samples were written on (sample sheet v2 is lined at your spacing), so size and lines match by default
 5. `blank`
 
-`penclone styles` lists built-in and own templates; the MCP tool `list_styles` returns them with small preview images so the AI
-can show the choice.
+`penclone styles` lists built-in and own templates; the MCP tool `list_styles` returns names and available paper, pen, page,
+and format choices. It does not return preview images.
 
 ## 13. The engine without a browser (P2)
 
@@ -356,7 +359,7 @@ layers over it, the skill (`skill/penclone/`) drives the command line.** That is
 
 | Part | Decision | Basis |
 |---|---|---|
-| MCP server | JSON-RPC 2.0 over stdin/stdout, written without the SDK (no dependencies); tools only; answers carry a JSON report and a PNG preview; server instructions tell the AI to call `get_status` first and to **ask the user about missing characters** | MCP specification (tools, stdio transport) |
+| MCP server | JSON-RPC 2.0 over stdin/stdout, written without the SDK (no dependencies); tools only; answers carry a JSON report; page previews and glyph contact sheets are returned only with `preview: true`, on explicit user request; server instructions tell the AI to call `get_status` first and to **ask the user about missing characters** | MCP specification (tools, stdio transport) |
 | Missing characters | never a font fallback; reported, and the AI asks: write them now on a **character sheet** (`n§n n§n n§n`, the n give size and baseline, so a few characters can be added without the full sheet), leave them out, or replace them | own design; n = x-height letter, the pipeline measures the x-height from such letters |
 | Paper | built-in templates drawn as vectors; baselines on the rules; on squared/dotted paper every k-th grid line so the line distance is at least the natural one | §12; k: assumption |
 | Own paper from a scan | `pipeline/scan_paper.py`: deskew by projection profiles, rules/squares/dots/margin lines from row and column profiles, spacing refined by a least-squares fit over all lines; cleaned scan kept as background | synthetic test scans (lined 7.1 mm, squared and dotted 5 mm, rotated 1.2°): spacing within 0.01 mm, skew found |

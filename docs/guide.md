@@ -136,7 +136,8 @@ commands there is the skill in `skill/penclone/`.
 
 ## 8. Privacy and limits
 
-Samples, glyphs and profiles stay on your computer (`~/.local/share/penclone/`); penclone uploads nothing. Backup:
-`penclone profile export me me.zip`. To help: `penclone validate me` prints numbers only (proportions, gaps) that you may paste
-into an issue to check the general rules. penclone writes your own handwriting in print (not cursive); signatures you
-still write yourself.
+Samples, glyphs and profiles stay on your computer (`~/.local/share/penclone/`). MCP page previews and glyph contact sheets
+are off by default; with `preview: true`, the configured MCP host receives the image and handles it according to its own
+behavior. This does not establish that it is uploaded to a cloud service. Backup: `penclone profile export me me.zip`.
+To help: `penclone validate me` prints numbers only (proportions, gaps) that you may paste into an issue to check the
+general rules. penclone writes your own handwriting in print (not cursive); signatures you still write yourself.

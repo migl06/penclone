@@ -143,7 +143,9 @@ das Format geschlossen ist ([Details](docs/de/entscheidungen.md#bearbeitbar-auf-
 
 Handschrift ist persönlich. Deine Proben, Glyphen und Profile bleiben **auf deinem Rechner**: Profile liegen in
 `~/.local/share/penclone/profiles/` (oder `PENCLONE_HOME`, z. B. `./data`), und `samples/`, `data/`, `profiles/`, `scans/`, `*.pdf`,
-`*.svg`, `*.zip` und Glyphen-Dateien werden von Git ignoriert. Die CI lehnt Commits ab, die sie enthalten. penclone lädt nichts hoch.
+`*.svg`, `*.zip` und Glyphen-Dateien werden von Git ignoriert. Die CI lehnt Commits ab, die sie enthalten. MCP-Seitenvorschauen
+und Glyphen-Kontaktbögen sind standardmäßig aus; mit `preview: true` wird das Bild an den konfigurierten Host zurückgegeben.
+Was dieser Host damit macht, liegt außerhalb von penclone; daraus folgt kein belegter Upload zu einem Cloud-Dienst.
 
 ## Ziel: so menschlich wie möglich
 
@@ -172,7 +174,9 @@ gemacht, nicht für Schreibschrift.
 **Ist penclone produktionsreif?** penclone ist Beta-Software in aktiver Entwicklung. Die npm-Beta wird vorbereitet; bis dahin
 erfolgt die Installation über GitHub. Einige Glyphen-Sets und Qualitätsbewertungen sind weiterhin experimentell.
 
-**Werden Handschrift-Proben hochgeladen?** Nein. Proben und Profile bleiben auf deinem Rechner; penclone lädt nichts hoch.
+**Werden Handschrift-Proben hochgeladen?** Nein. Proben und Profile bleiben auf deinem Rechner und werden von penclone nicht
+verschickt. MCP-Seitenvorschauen und Glyphen-Kontaktbögen werden standardmäßig nicht zurückgegeben; wenn ausdrücklich
+angefordert, erhält der konfigurierte MCP-Host das Bild und verarbeitet es nach seinem eigenen Verhalten.
 
 ## Mitmachen
 

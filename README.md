@@ -162,7 +162,9 @@ The sample sheet layout (v1) is described in [samples/README.md](samples/README.
 
 Handwriting is personal. Your samples, glyphs and profiles stay **on your computer**: profiles live in
 `~/.local/share/penclone/profiles/` (or `PENCLONE_HOME`, e.g. `./data`), and `samples/`, `data/`, `profiles/`, `scans/`, `*.pdf`,
-`*.svg`, `*.zip` and glyph files are git-ignored. CI rejects commits that contain them. penclone uploads nothing.
+`*.svg`, `*.zip` and glyph files are git-ignored. CI rejects commits that contain them. In MCP, page previews and glyph
+contact sheets are off by default; with `preview: true`, the image is returned to the configured host. Host-side handling is
+outside penclone, and this does not establish that an image is uploaded to a cloud service.
 
 ## Goal: as human as possible
 
@@ -190,7 +192,9 @@ not cursive.
 **Is penclone ready for production?** It is beta software in active development. The npm beta release is being prepared; for
 now, install from GitHub. Some glyph sets and quality evaluations remain experimental.
 
-**Are handwriting samples uploaded?** No. Samples and profiles stay on your computer; penclone uploads nothing.
+**Are handwriting samples uploaded?** No. Samples and profiles stay on your computer and are not sent by penclone. MCP
+page previews and glyph contact sheets are not returned by default; if explicitly requested, the configured MCP host
+receives the image and handles it according to its own behavior.
 
 ## Contributing
 
