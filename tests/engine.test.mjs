@@ -110,12 +110,20 @@ test('quality check reports missing glyphs, clipping and overflow without judgin
   }), []);
 });
 
+test('quality check has no false alarms on a clean synthetic render', () => {
+  const doc = render(lib, 'Hallo, Welt! 2026?', opts());
+  assert.deepEqual(inspectDocument(doc), []);
+});
+
 test('missing characters are reported, look-alikes are used and reported', () => {
   assert.equal(resolve(lib, '’').kind, 'lookalike');                // ’ -> '
   assert.deepEqual(resolve(lib, 'é'), { draw: ['e'], kind: 'base' });   // accent missing -> base letter
   const doc = render(lib, 'a § b ’ é', opts());
   assert.deepEqual(doc.missing, { '§': 1 });
   assert.deepEqual(doc.substituted, { '’': 1, 'é': 1 });
+  assert.deepEqual(inspectDocument(doc).map((finding) => finding.type), [
+    'missing-character', 'substituted-character', 'substituted-character',
+  ]);
 });
 
 test('empty lines stay empty, page breaks happen', () => {
