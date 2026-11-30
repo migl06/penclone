@@ -35,12 +35,14 @@ const NB = 30, BY0 = -1.1, BH = 0.05;
  * @typedef {{glyph: Glyph, x: number, join?: boolean}} Placed
  * @typedef {{text: string, placed: Placed[], charStart: number[], width: number, missing: string[], substituted: string[], key: string[],
  *   spacing: {clear: (number|undefined)[], joined: boolean[], separate?: number}}} Word
- * @typedef {{clearance?: number[], joins?: boolean, widthSd?: number, pressSd?: number, jitter?: number, wobble?: number, punctClearance?: number[], punct?: boolean, continuation?: boolean,
+ * @typedef {{clearance?: number[], joins?: boolean, widthSd?: number, pressSd?: number, jitter?: number, wobble?: number, punctClearance?: number[], punct?: boolean, inspect?: boolean|{lo?: number, hi?: number}, continuation?: boolean,
  *   deck?: boolean, centreGaps?: boolean, separate?: number, clearanceScale?: number}} Style
  *   clearance: quantiles (em) of the white between neighbouring letters, measured from the writer (else a fixed minimum);
  *   joins: join letters where the writer's variants were joined; widthSd / pressSd: pen width variation per letter / word;
  *   jitter: factor on every per-use shape variation (size, scale, rotation, shear, wobble), 1 = the values above; wobble: amplitude
  *   (em) of the two sine bends of every letter, default SHAPE.wobble (0);
+ *   inspect: draw a letter again (up to 8 times) when its height is outside lo..hi (default 0.7..1.4; the writer's own heights lie between 0.67 and 1.31 in 90 % of the cases) times the typical height of
+ *   its character in the library, or when a capital is lower than 0.85 times the typical capital;
  *   continuation: when the previous letter's source word went on with the needed character, use that occurrence with its
  *   original clearance and join (unit selection as in Haines et al. 2016);
  *   deck: use every variant of a character once before any is used twice (in document order; editing a word then also
@@ -52,6 +54,33 @@ const NB = 30, BY0 = -1.1, BH = 0.05;
  *   centreGaps: word gaps measured between the centre lines of the ink are applied as such (else between glyph boxes,
  *   which adds one pen width to every gap).
  */
+
+/**
+ * Typical height above the baseline (em) of every character of the library (median over its variants), and of the capitals.
+ * Used by `style.inspect`. Cached per library.
+ */
+const TOPS = new WeakMap();
+function libTops(lib) {
+  let t = TOPS.get(lib);
+  if (t) return t;
+  const med = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : 0; };
+  const top = new Map(), caps = [];
+  for (const [c, vs] of lib.chars) {
+    const m = med(vs.map((v) => { let y = Infinity; for (const st of v.s) for (const p of st) if (p[1] < y) y = p[1]; return -y; }));
+    top.set(c, m);
+    if (/\p{Lu}/u.test(c)) caps.push(m);
+  }
+  t = { top, cap: med(caps) };
+  TOPS.set(lib, t);
+  return t;
+}
+
+/** Height above the baseline (em) of a prepared glyph. */
+function glyphTop(g) {
+  let y = Infinity;
+  for (const q of g.polys) for (const p of q) if (p[1] < y) y = p[1];
+  return -y;
+}
 
 /** Entry / exit point of a variant's join (glyph units), or null. */
 const joinPoint = (v, which) => {
@@ -279,7 +308,27 @@ export function shapeWord(lib, text, o) {
       const vi = cont && link ? link.i : pickVariant(vs, pos, r, last[c], st.joins ? (exit ?? false) : undefined, used);
       last[c] = vi;
       if (used) used[vi] = (used[vi] ?? 0) + 1;
-      const g = prepare(c, vs[vi], r, walk, penW, st.widthSd, st.jitter ?? 1, st.wobble);
+      // inspect: a letter whose size lands too far from its character's typical size (a capital as small as a lower-case letter,
+      // a bracket half as high) is drawn again, up to 8 times; the writer's capitals and brackets never look like that
+      const w0 = { sz: walk.sz, rot: walk.rot };
+      let g = prepare(c, vs[vi], r, walk, penW, st.widthSd, st.jitter ?? 1, st.wobble);
+      if (st.inspect) {
+        const T = libTops(lib), want = T.top.get(c), lo = st.inspect?.lo ?? 0.7, hi = st.inspect?.hi ?? 1.4;
+        const cap = /\p{Lu}/u.test(c);
+        const bad = (gg) => {
+          if (!(want > 0.05)) return 0;
+          const t = glyphTop(gg);
+          return Math.max(lo - t / want, t / want - hi, cap ? 0.85 - t / T.cap : 0, 0);      // capitals stay clearly higher than lower case
+        };
+        let best = { g, w: { sz: walk.sz, rot: walk.rot }, v: bad(g) };
+        for (let k = 0; k < 8 && best.v > 0; k++) {
+          Object.assign(walk, w0);
+          const g2 = prepare(c, vs[vi], r, walk, penW, st.widthSd, st.jitter ?? 1, st.wobble), v2 = bad(g2);
+          if (v2 < best.v) best = { g: g2, w: { sz: walk.sz, rot: walk.rot }, v: v2 };
+        }
+        g = best.g;
+        Object.assign(walk, best.w);
+      }
       let jn = cont ? prevV?.jo !== undefined && vs[vi].ji !== undefined && !!st.joins : !!exit && vs[vi].ji !== undefined;
       if (jn) {
         // a join that would have to bridge a large height difference looks drawn, not written: lift the pen instead

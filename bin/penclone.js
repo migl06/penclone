@@ -55,6 +55,7 @@ Options of render and fill:
   --lang de               language for hyphenation; --no-hyphenation never splits words
   --pages N               fit the text to N pages (writes smaller if needed)
   --seed N                another seed gives another, equally valid version (default 1)
+  --reroll "a,b#2"        draw only these words again (every occurrence of a, the second b): for words that look wrong
   --glyph-set auto|v1|v2|v3|both  which glyph library of the profile
   --json                  print the result as JSON
 
@@ -65,7 +66,7 @@ const RENDER_OPTS = {
   out: { type: 'string', short: 'o' }, text: { type: 'string' }, paper: { type: 'string' }, output: { type: 'string' },
   pen: { type: 'string' }, color: { type: 'string' }, width: { type: 'string' }, page: { type: 'string' },
   margin: { type: 'string' }, size: { type: 'string' }, 'line-spacing': { type: 'string' }, grid: { type: 'string' },
-  lang: { type: 'string' }, 'no-hyphenation': { type: 'boolean' }, seed: { type: 'string' }, json: { type: 'boolean' },
+  lang: { type: 'string' }, 'no-hyphenation': { type: 'boolean' }, seed: { type: 'string' }, reroll: { type: 'string' }, json: { type: 'boolean' },
   fields: { type: 'string' }, 'sheet-page': { type: 'string' }, format: { type: 'string' }, pages: { type: 'string' },
 };
 
@@ -76,7 +77,7 @@ function renderOpts(a) {
     profile: a.profile, glyphs: a.glyphs, layoutFile: a.layout, glyphSet: a['glyph-set'], out: a.out, text: a.text,
     paper: a.paper, output: a.output, pen: a.pen, color: a.color, width: a.width, page: a.page, margin: a.margin,
     size: a.size, lineSpacing: a['line-spacing'], grid: a.grid, lang: a.lang, hyphenation: !a['no-hyphenation'],
-    seed: a.seed, format: a.format, pages: a.pages,
+    seed: a.seed, format: a.format, pages: a.pages, reroll: a.reroll,
   };
 }
 

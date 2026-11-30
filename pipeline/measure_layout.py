@@ -25,6 +25,7 @@ Method (sample sheet v2: one known sentence per ruled line):
 import argparse
 import json
 import math
+import re
 
 import numpy as np
 
@@ -70,12 +71,31 @@ def fit_variogram(h, g, max_lag=20.0, bin_w=0.5):
             'bins': [[round(float(a), 2), round(float(b), 5), int(c)] for a, b, c in zip(hb, gb, nb)]}
 
 
+def token_kind(t):
+    """'sym' (no letter or digit: a currency sign, +, =, a lone dash ...), 'num' (digits, no letters) or 'word'."""
+    if not re.search(r'\w', t):
+        return 'sym'
+    return 'num' if re.search(r'\d', t) and not re.search(r'[^\W\d_]', t) else 'word'
+
+
+def gap_types(typed, word_gaps):
+    """Word gap by the kind of the neighbours against the gap between two words: {'num>sym': {'n': 14, 'ratio': 0.61}, ...} for
+    kinds with at least 8 gaps (the writer sets numbers and symbols closer to their neighbours than words to each other)."""
+    base = np.median(typed.get(('word', 'word'), word_gaps)) if word_gaps else None
+    out = {}
+    for (a, b), v in typed.items():
+        if (a, b) != ('word', 'word') and len(v) >= 8 and base:
+            out[f'{a}>{b}'] = {'n': len(v), 'median': round(float(np.median(v)), 3), 'ratio': round(float(np.median(v) / base), 3)}
+    return out
+
+
 def measure(pages_strokes, manifest, xh_pt):
     row_h = manifest['row_height_pt']
     by_page = {}
     for li, ln in enumerate(manifest['lines']):
         by_page.setdefault(ln['page'], []).append(ln)
     word_gaps, letter_gaps, offsets, slopes, resid_sd, pairs_h, pairs_g = [], [], [], [], [], [], []
+    typed = {}                                             # word gaps by kind of the two neighbours: ('word'|'num'|'sym', ...)
     lines_used = {'words': 0, 'baseline': 0, 'total': 0}
     for page, lines in by_page.items():
         st = pages_strokes.get(page)
@@ -101,6 +121,8 @@ def measure(pages_strokes, manifest, xh_pt):
                 med_pl = np.median(per_letter) if per_letter else 0
                 if per_letter and all(0.5 <= p / med_pl <= 2 for p in per_letter):
                     word_gaps += [g / xh_pt for g in wg]
+                    for k, g in enumerate(wg):
+                        typed.setdefault((token_kind(words[k]), token_kind(words[k + 1])), []).append(g / xh_pt)
                     letter_gaps += [g / xh_pt for g in inner]
                     lines_used['words'] += 1
             cl = [c for c in xclusters(st, idx, pad=0.0)
@@ -131,6 +153,7 @@ def measure(pages_strokes, manifest, xh_pt):
         'x_height_pt': round(float(xh_pt), 3),
         'lines': lines_used,
         'word_gap': summary(word_gaps),
+        'word_gap_types': gap_types(typed, word_gaps),
         'letter_gap': summary(letter_gaps),
         'baseline_offset': summary(offsets),
         'line_slope_deg': summary(slopes),

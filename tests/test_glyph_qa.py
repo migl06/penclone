@@ -92,3 +92,30 @@ def test_capitals_and_ascenders_go_to_the_writers_class_height():
     assert abs(j - 0.68) < 0.03 and abs(y - 0.68) < 0.03, (j, y)          # both at the writer's capital height
     plain, _ = Q.curate(v1, {}, morphs=0, recogniser=type('R', (), {'score': lambda self, c, v: 1.0})(), proportions=prop)
     assert Q.measures(plain['Y'][0])['top'] - Q.measures(plain['J'][0])['top'] > 0.2       # without habits they keep their difference
+
+
+def stem(slant_deg, top=0.42):
+    """A straight stem leaning `slant_deg` degrees to the right (foot at the baseline)."""
+    dx = top * float(np.tan(np.radians(slant_deg)))
+    return {'adv': 0.3, 's': [stroke([(0.1, 0.0), (0.1 + dx, -top)])]}
+
+
+def test_slant_is_measured_and_shear_leans_a_glyph():
+    assert abs(Q.slant_deg(stem(15)) - 15) < 0.5 and abs(Q.slant_deg(stem(0))) < 0.5 and abs(Q.slant_deg(stem(-8)) + 8) < 0.5
+    leaned = Q.scale_variant(stem(0), 1.0, shear=10)
+    assert abs(Q.slant_deg(leaned) - 10) < 0.5
+    assert Q.slant_deg({'adv': 0.3, 's': [stroke([(0, -0.1), (0.3, -0.1)])]}) is None          # a horizontal stroke has no slant
+
+
+def test_slant_habit_follows_the_sentences_per_character():
+    v1 = {'e': [stem(8)] * 3, 'n': [stem(16)] * 3, 'a': [stem(8)] * 3, 'u': [stem(14)] * 3, 'x': [stem(5)] * 3}
+    sent = {'e': [stem(18)] * 8, 'a': [stem(20)] * 8, 'u': [stem(26)] * 8, 'n': [stem(10)] * 8}          # most letters lean more, n less
+    H = Q.habit_factors(sent, v1)
+    assert H['sh']['e'] > 15 and H['sh']['n'] < H['sh']['e'] and 10 < H['sh']['x'] < 30      # 'x' has no cuts: the median of its class
+    R = type('R', (), {'score': lambda self, c, v: 1.0})()
+    lib, rep = Q.curate(v1, sent, morphs=0, recogniser=R, habits=True, slant=True)
+    plain, _ = Q.curate(v1, sent, morphs=0, recogniser=R, habits=True)
+    # the widening of habits=True changes the lean of a stem too; slant=True aims at the writer's lean after it
+    assert abs(Q.slant_deg(lib['e'][0]) - rep['habits']['e']['target_slant']) < 1.0
+    assert abs(Q.slant_deg(lib['e'][0]) - 18) < abs(Q.slant_deg(plain['e'][0]) - 18)
+    assert abs(Q.slant_deg(lib['n'][0]) - rep['habits']['n']['target_slant']) < 1.0

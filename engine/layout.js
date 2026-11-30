@@ -38,6 +38,11 @@ export function measured(layoutJson) {
   if (layoutJson.x_height_pt) m.xHeight = layoutJson.x_height_pt * 25.4 / 72;
   const wg = layoutJson.word_gap;
   if (wg && wg.n >= 30) m.wordGap = { median: wg.median, q1: wg.q1, q3: wg.q3 };
+  if (wg && layoutJson.word_gap_types) {
+    // the writer sets numbers and symbols closer to their neighbours: the ratio to the word-word gap, drawn towards 1 with the weight of 5 gaps
+    m.wordGapTypes = {};
+    for (const [k, v] of Object.entries(layoutJson.word_gap_types)) if (v.n >= 8) m.wordGapTypes[k] = (v.n * v.ratio + 5) / (v.n + 5);
+  }
   const bo = layoutJson.baseline_offset;
   if (bo && bo.n >= 10) m.baselineOffset = bo.median;
   const sl = layoutJson.line_slope_deg;
@@ -121,7 +126,7 @@ export function simplify(pts, eps) {
  * @param {import('./glyphs.js').Library} lib
  * @param {string} text
  * @param {Partial<typeof LAYOUT> & {seed?: string|number, hyphenator?: any, positions?: boolean,
- *   style?: import('./shape.js').Style, letterClearance?: number[], punctClearance?: number[], measuredSpacing?: boolean,
+ *   style?: import('./shape.js').Style, letterClearance?: number[], punctClearance?: number[], rerolls?: Record<string, number>, measuredSpacing?: boolean,
  *   paper?: string|import('./paper.js').Paper, grid?: number, penScale?: number, rules?: number[], maxPages?: number}} [options]
  *   paper: built-in name or scan template; rules: explicit baselines (one page, e.g. a worksheet field);
  *   maxPages: stop after this many pages and return the rest as `unplaced`.
@@ -158,7 +163,9 @@ export function layout(lib, text, options = {}) {
   const shape = (w) => {
     const n = (seen.get(w) ?? 0) + 1;
     seen.set(w, n);
-    const s = shapeWord(lib, w, { seed, key: [w, n], positions: o.positions, style, uses });
+    // rerolls: words that were asked to be drawn again ('word' = every occurrence, 'word#2' = the second one); the count is how often
+    const rr = o.rerolls?.[`${w}#${n}`] ?? o.rerolls?.[w] ?? 0;
+    const s = shapeWord(lib, w, { seed, key: rr ? [w, n, 'again', rr] : [w, n], positions: o.positions, style, uses });
     for (const c of s.missing) missing[c] = (missing[c] ?? 0) + 1;
     for (const c of s.substituted) substituted[c] = (substituted[c] ?? 0) + 1;
     return s;
@@ -168,7 +175,9 @@ export function layout(lib, text, options = {}) {
   // with separated letters a word gap is also never smaller than three quarters of the writer's lower quartile: a gap
   // as small as the white between letters would glue two words together
   const gapFloor = style.separate !== undefined ? 0.75 * o.wordGap.q1 * xh : 0;
-  const gapOf = (word) => Math.max(lognormal(stream(seed, 'gap', ...word.key), o.wordGap) * xh, gapFloor) - penBox;
+  const kind = (t) => (!/[\p{L}\p{N}_]/u.test(t) ? 'sym' : /\p{N}/u.test(t) && !/\p{L}/u.test(t) ? 'num' : 'word');
+  const typeFactor = (prev, word) => (style.gapTypes !== false && o.wordGapTypes && prev ? o.wordGapTypes[`${kind(prev.text)}>${kind(word.text)}`] ?? 1 : 1);
+  const gapOf = (word, prev) => { const f = typeFactor(prev, word); return Math.max(lognormal(stream(seed, 'gap', ...word.key), o.wordGap) * xh * f, gapFloor * f) - penBox; };
 
   // 1. break into lines: [{words: [{word, x}], empty}] with x in mm from the line start
   /** @type {{words: {word: any, x: number}[]}[]} */
@@ -179,7 +188,7 @@ export function layout(lib, text, options = {}) {
     const queue = src.split(/[ \t ]+/).filter(Boolean).map(shape);
     while (queue.length) {
       const w = /** @type {any} */ (queue.shift());
-      const gap = cur.words.length ? gapOf(w) : 0;
+      const gap = cur.words.length ? gapOf(w, cur.words[cur.words.length - 1].word) : 0;
       const wmm = w.width * k;
       if (x + gap + wmm <= maxW) { cur.words.push({ word: w, x: x + gap }); x += gap + wmm; continue; }
       const room = maxW - x - gap;

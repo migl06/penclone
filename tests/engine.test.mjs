@@ -200,3 +200,33 @@ test('punctuation pairs use their own clearance when the writer\'s is measured (
   const gap = (s, i) => s.placed[i].x - (s.placed[i - 1].x + s.placed[i - 1].glyph.W);
   assert.ok(gap(g('a,'), 1) > gap(g('ab'), 1) + 0.1, 'a comma stands farther from the letter than a letter does');
 });
+
+test('inspect: letters stay in their size range, capitals stay clearly higher than lower case (round 8)', () => {
+  const top = (g) => -Math.min(...g.polys.flat().map((p) => p[1]));
+  const run = (style) => {
+    const rel = []; let capLow = 0, n = 0;
+    const want = Math.max(...lib.chars.get('n').map((v) => -Math.min(...v.s.flat().map((p) => p[1]))));     // the glyphs' own height
+    for (let i = 0; i < 300; i++) {
+      const s = shapeWord(lib, 'Nn', { seed: 11, key: ['Nn', i], style: { jitter: 6, widthSd: 0, pressSd: 0, ...style } });
+      const cap = top(s.placed[0].glyph), low = top(s.placed[1].glyph);
+      rel.push(low / want); n++; if (cap < 1.3 * low) capLow++;
+    }
+    return { out: rel.filter((v) => v < 0.8 || v > 1.25).length / n, capLow: capLow / n };
+  };
+  const off = run({}), on = run({ inspect: { lo: 0.8, hi: 1.25 } });
+  assert.ok(off.out > 0.1, `without inspect extremes are common (${off.out})`);
+  assert.ok(on.out < 0.03, `with inspect they are rare (${on.out})`);
+  assert.ok(on.capLow <= off.capLow, 'capitals do not get lower');
+});
+
+test('reroll: only the named word changes (round 8)', () => {
+  const text = 'Das ist ein kleiner Test mit einem langen Wort';
+  const a = render(lib, text, opts());
+  const b = render(lib, text, opts({ rerolls: { kleiner: 1 } }));
+  const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  assert.ok(!same(allPts(a), allPts(b)), 'the drawn text must differ');
+  const c = render(lib, text, opts({ rerolls: { kleiner: 2 } }));
+  assert.ok(!same(allPts(b), allPts(c)), 'rerolling again gives another version');
+  const d = render(lib, text, opts({ rerolls: { kleiner: 1 } }));
+  assert.ok(same(allPts(b), allPts(d)), 'the same reroll is reproducible');
+});

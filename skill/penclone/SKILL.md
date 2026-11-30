@@ -56,6 +56,23 @@ ones and ask what to do:
 
 Never replace a missing character silently and never use a font instead.
 
+**Look at the result yourself before you hand it over, and draw the words again that look wrong.** Rendering is random: most
+words are fine, a few are off. Open the PNG (the MCP tool returns a preview) and check the known tells:
+
+- a capital that looks like a lower-case letter, or a lower-case letter as big as a capital;
+- brackets, digits or punctuation that are tiny next to the rest of the line, or too far from their neighbours;
+- two words glued together, or one gap much wider than the others on the line;
+- a stroke that looks shaky or broken, a letter that is not the one in the text.
+
+Collect the words and draw only those again, the rest of the page stays as it is:
+
+```bash
+penclone render notes.txt -o notes.pdf --reroll "Käse,Brot,#1"   # every "Käse", the first "Brot," ; MCP: reroll: ["Käse", "Brot,#1"]
+```
+
+Look again, at most three rounds. Naming a word twice draws it twice again (another result each time). Tell the user which
+words you changed. This only changes the randomness, never the handwriting itself.
+
 ## 4. Own paper from a scan
 
 If the user has their own paper (a notepad, a school block), ask for a scan or photo of an **empty** page:

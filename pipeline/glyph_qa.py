@@ -173,18 +173,52 @@ def class_of(ch):
     return 'other'
 
 
-def scale_variant(v, f, fx=None, fd=None):
-    """Scale a glyph by f; fx scales it horizontally instead (default f) and fd the part below the baseline (default f)."""
+def scale_variant(v, f, fx=None, fd=None, shear=0.0):
+    """Scale a glyph by f; fx scales it horizontally instead (default f) and fd the part below the baseline (default f).
+    shear: degrees; the glyph leans that much further to the right, around the baseline (negative: to the left)."""
     fx = f if fx is None else fx
     fd = f if fd is None else fd
+    t = float(np.tan(np.radians(shear))) if shear else 0.0
     w = copy.deepcopy(v)
-    w['s'] = [[[x * fx, y * (f if y <= 0 else fd)] for x, y in s] for s in v['s']]
+    w['s'] = [[[x * fx - y * (f if y <= 0 else fd) * t, y * (f if y <= 0 else fd)] for x, y in s] for s in v['s']]
     w['adv'] = v['adv'] * fx
     return w
 
 
+def fit_vertical(v, top, bottom):
+    """Stretch a glyph vertically so that it reaches `top` em above the baseline and `bottom` em below it (brackets)."""
+    S = _arr(v)
+    y0, y1 = min(s[:, 1].min() for s in S), max(s[:, 1].max() for s in S)
+    if y1 - y0 < 1e-6:
+        return v
+    a = (top + bottom) / (y1 - y0)
+    w = copy.deepcopy(v)
+    w['s'] = [[[x, (y - y0) * a - top] for x, y in s] for s in v['s']]
+    return w
+
+
+def slant_deg(v):
+    """Slant of a glyph: the mean direction of its near-vertical stroke parts (within 55 degrees of the vertical), weighted by
+    length; degrees, positive = leaning right (the top of a stem is to the right of its foot). None without such parts."""
+    num = den = 0.0
+    for s in v['s']:
+        s = np.asarray(s, float)
+        if len(s) < 2:
+            continue
+        d = np.diff(s, axis=0)
+        for (dx, dy), l in zip(d, np.hypot(*d.T)):
+            if l < 1e-6:
+                continue
+            a = float(np.degrees(np.arctan2(dx, -dy)))
+            a = a - 180 if a > 90 else a + 180 if a < -90 else a
+            if abs(a) < 55:
+                num += l * a
+                den += l
+    return num / den if den > 0 else None
+
+
 HABIT_PRIOR = 3                # a character counts like this many cuts of its class when it has few of its own (shrinkage)
-WIDTH_CLIP, DEPTH_CLIP = (0.8, 1.8), (0.7, 2.2)
+WIDTH_CLIP, DEPTH_CLIP, SHEAR_CLIP = (0.8, 1.8), (0.7, 2.2), (-10.0, 40.0)
 
 
 def habit_factors(passing, v1):
@@ -193,7 +227,7 @@ def habit_factors(passing, v1):
     Median over the sentence cuts of the character (cuts joined to a neighbour are left out: their strokes reach into the next
     letter), so single wrong cuts hardly matter; characters with few cuts are drawn towards the median of their class (or of all
     letters if the class has too few), characters without cuts get that median. The ratios are of sentence against sheet v1."""
-    wr, dr, cnt = {}, {}, {}
+    wr, dr, sr, cnt = {}, {}, {}, {}
     for ch, vs in passing.items():
         if ch not in LETTER_RE or ch not in v1:
             continue
@@ -208,6 +242,25 @@ def habit_factors(passing, v1):
         a, b = _med([x['bottom'] for x in m]), _med([x['bottom'] for x in m1])
         if b > 0.05 and a > 0.0:
             dr[ch] = a / b
+        sa = [x for x in (slant_deg(v) for v in vs) if x is not None]
+        if len(sa) >= 4:
+            sr[ch] = _med(sa)
+
+    def shrink_add(table, clip):
+        """The same shrinkage for the writer's slant in degrees: towards the median of its class, else of all letters."""
+        by_class = {}
+        for ch, r in table.items():
+            by_class.setdefault(class_of(ch), []).append(r)
+        everyone = _med(list(table.values()))
+        cls = {c: _med(rs) if len(rs) >= 3 else everyone for c, rs in by_class.items()}
+        out = {}
+        for ch in v1:
+            if ch not in LETTER_RE:
+                continue
+            fc = cls.get(class_of(ch), everyone)
+            n = cnt.get(ch, 0) if ch in table else 0
+            out[ch] = float(np.clip((n * table[ch] + HABIT_PRIOR * fc) / (n + HABIT_PRIOR) if ch in table else fc, *clip))
+        return out
 
     def shrink(table, clip):
         by_class = {}
@@ -223,7 +276,7 @@ def habit_factors(passing, v1):
             n = cnt.get(ch, 0) if ch in table else 0
             out[ch] = float(np.clip((n * table[ch] + HABIT_PRIOR * fc) / (n + HABIT_PRIOR) if ch in table else fc, *clip))
         return out
-    return {'fx': shrink(wr, WIDTH_CLIP), 'fd': shrink(dr, DEPTH_CLIP), 'n': cnt}
+    return {'fx': shrink(wr, WIDTH_CLIP), 'fd': shrink(dr, DEPTH_CLIP), 'sh': shrink_add(sr, SHEAR_CLIP) if len(sr) >= 3 else {}, 'n': cnt}
 
 
 def _resample(s, n=32):
@@ -271,7 +324,7 @@ def _plain(v):
 
 
 def curate(v1, sent, morphs=12, spread=0.25, seed=0, threshold=MIN_RECOGNISED, recogniser=None, use_sentence_shapes=False, proportions=None,
-           habits=False):
+           habits=False, slant=False):
     """Combine sheet-v1 glyphs `v1` and sentence glyphs `sent` into one library, see the module docstring.
 
     By default the shapes come from sheet v1 only (use_sentence_shapes=False): inspected by eye, even the sentence letters
@@ -289,7 +342,9 @@ def curate(v1, sent, morphs=12, spread=0.25, seed=0, threshold=MIN_RECOGNISED, r
     sheet they are written smaller; the sheet-v1 letters are scaled to the sentence proportions.
 
     habits: also give every letter the width and the depth below the baseline that the writer shows in sentences, per character
-    (habit_factors). Without it the letters keep the narrow shape of letters written one by one."""
+    (habit_factors). Without it the letters keep the narrow shape of letters written one by one.
+    slant: also lean every letter as much further to the right (or less) as the writer's letters in sentences lean against the
+    same letters on the sheet (needs habits)."""
     rng = np.random.default_rng(seed)
     R = recogniser or Recogniser(v1)
     report = {'rejected': {}, 'admitted': {}, 'scale': {}, 'morphs': {}, 'v1_stubs': []}
@@ -334,8 +389,30 @@ def curate(v1, sent, morphs=12, spread=0.25, seed=0, threshold=MIN_RECOGNISED, r
             if target and have:
                 class_f[cls] = target / have
     H = habit_factors(passing, v1) if habits else None
-    snap = {}
+    snap, digits, brackets = {}, None, {}
     if habits:
+        # digits: too few cuts per digit for a ratio of their own (2 to 4), but together about 20: the writer's digits in running
+        # text against the digits of the alphabet sheet, pooled over all digits (height above the baseline and width)
+        rt, rw = [], []
+        for ch in '0123456789':
+            if ch in v1 and passing.get(ch):
+                bt, bw = _med([measures(v)['top'] for v in v1[ch]]), _med([measures(v)['w'] for v in v1[ch]])
+                for v in passing[ch]:
+                    m = measures(v)
+                    if bt > 0.05 and bw > 0.05:
+                        rt.append(m['top'] / bt)
+                        rw.append(m['w'] / bw)
+        if len(rt) >= 8:
+            digits = {'f': float(np.clip(_med(rt), 0.8, 1.6)), 'fx': float(np.clip(_med(rw), 0.8, 1.8)), 'n': len(rt)}
+        # brackets: on the sheet they float above the baseline; the writer lets them reach below it and up to the ascender height.
+        # Target extents (em): top = ascender height, bottom = depth of the writer's own bracket if one was cut (assumption otherwise)
+        asc = (proportions or {}).get('ascender_height_em')
+        depth = 0.09
+        for v in passing.get('(', []) + passing.get(')', []):
+            depth = max(measures(v)['bottom'], 0.05)
+        for ch in '()[]':
+            if ch in v1 and asc:
+                brackets[ch] = (asc, depth)
         # capitals and ascenders are about equally high in the writer's running text; the single letters of the alphabet sheet
         # differ much more among each other (J 1.3, Y 2.0 x-heights): each goes to the writer's height of its class, drawn towards
         # its own measured height with the weight of 3 cuts (the writer's measured height needs a few cuts of that letter)
@@ -367,11 +444,24 @@ def curate(v1, sent, morphs=12, spread=0.25, seed=0, threshold=MIN_RECOGNISED, r
         if ch in snap:
             f = snap[ch]
             report['scale'][ch] = round(f, 3)
+        if digits and ch in '0123456789':
+            f = digits['f']
+            report['scale'][ch] = round(f, 3)
         fx = fd = None
         if habits and ch in LETTER_RE:
             fx, fd = H['fx'][ch], H['fd'][ch] if ch in 'bdfghjklpqyßt' else None
+            if digits and ch in '0123456789':
+                fx = digits['fx']
             report['habits'][ch] = {'width': round(fx, 3), 'depth': None if fd is None else round(fd, 3)}
-        base = [_plain(scale_variant(v, f, fx, fd)) for v in vs]
+        sh = 0.0
+        if slant and habits and ch in H['sh']:
+            # lean the letters to the writer's slant of this character, counted after the width and height above
+            cur = [x for x in (slant_deg(scale_variant(v, f, fx, fd)) for v in vs) if x is not None]
+            if cur:
+                sh = float(np.clip(H['sh'][ch] - _med(cur), -25, 25))
+                report['habits'][ch]['target_slant'] = round(H['sh'][ch], 1)
+                report['habits'][ch]['shear'] = round(sh, 1)
+        base = [_plain(fit_vertical(scale_variant(v, f, fx, fd, sh), *brackets[ch])) if ch in brackets else _plain(scale_variant(v, f, fx, fd, sh)) for v in vs]
         for i, v in enumerate(base):
             if ch not in DOTTED and measures(v)['stubs']:
                 report['v1_stubs'].append(f'{ch}{i}')

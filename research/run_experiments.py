@@ -87,6 +87,13 @@ CONDITIONS = {
                morphs=36, spread=0.6, habits=True, style={**CONST_WIDTH, 'deck': True, 'centreGaps': True, 'separate': 0.025, 'clearanceScale': 0.9, 'jitter': 6.0, 'wobble': 0, 'punct': True}),
     'H3': dict(label='G1 with 1.67 x the variation per use (jitter 5)', base='G1', glyphs='curated', merge=True, mv=None, ms=True, narrow=1.0,
                morphs=36, spread=0.6, habits=True, style={**CONST_WIDTH, 'deck': True, 'centreGaps': True, 'separate': 0.025, 'clearanceScale': 0.9, 'jitter': 5.0, 'wobble': 0, 'punct': True}),
+    # round 8: the writer's slant per character
+    'I1': dict(label='H3 + slant per character as in sentences', base='H3', glyphs='curated', merge=True, mv=None, ms=True, narrow=1.0,
+               morphs=36, spread=0.6, habits=True, slant=True, style={**CONST_WIDTH, 'deck': True, 'centreGaps': True, 'separate': 0.025, 'clearanceScale': 0.9, 'jitter': 5.0, 'wobble': 0, 'punct': True}),
+    'J1': dict(label='I1 + inspector: letters drawn again when their size is out of range', base='I1', glyphs='curated', merge=True, mv=None, ms=True, narrow=1.0,
+               morphs=36, spread=0.6, habits=True, slant=True, style={**CONST_WIDTH, 'deck': True, 'centreGaps': True, 'separate': 0.025, 'clearanceScale': 0.9, 'jitter': 5.0, 'wobble': 0, 'punct': True, 'inspect': True}),
+    'J2': dict(label='I1 + inspector with the writer-wide range 0.7 to 1.4', base='I1', glyphs='curated', merge=True, mv=None, ms=True, narrow=1.0,
+               morphs=36, spread=0.6, habits=True, slant=True, style={**CONST_WIDTH, 'deck': True, 'centreGaps': True, 'separate': 0.025, 'clearanceScale': 0.9, 'jitter': 5.0, 'wobble': 0, 'punct': True, 'inspect': {'lo': 0.7, 'hi': 1.4}}),
     'D0': dict(label='D1 without the separation of letters', base='D1', glyphs='curated', merge=True, mv=None, ms=True,
                narrow=1.0, style={**CONST_WIDTH, 'deck': True, 'centreGaps': True}),
     'L1': dict(label='A6 without every occurrence (8 variants)', glyphs='v2', merge=True, mv=8, ms=True, style={'joins': True, **CONST_WIDTH}),
@@ -123,10 +130,10 @@ def glyphs_for(W, c, t, fold=None):
         return {ch: list(W.v1.get(ch, [])) + list(t['glyphs'].get(ch, [])) for ch in set(W.v1) | set(t['glyphs'])}
     if c['glyphs'] == 'curated':      # pipeline/glyph_qa.py: sheet-v1 shapes at the writer's proportions, sentences only for scale
         import glyph_qa
-        key = ('curated', fold, c.get('morphs', 12), c.get('spread', 0.25), bool(c.get('habits')))
+        key = ('curated', fold, c.get('morphs', 12), c.get('spread', 0.25), bool(c.get('habits')), bool(c.get('slant')))
         if fold is None or key not in _CURATED:
             lib = glyph_qa.curate(W.v1, t['glyphs'], morphs=c.get('morphs', 12), spread=c.get('spread', 0.25),
-                                  proportions=t.get('proportions'), habits=bool(c.get('habits')))[0]
+                                  proportions=t.get('proportions'), habits=bool(c.get('habits')), slant=bool(c.get('slant')))[0]
             if fold is None:
                 return lib
             _CURATED[key] = lib
