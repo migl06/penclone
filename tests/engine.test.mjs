@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  inspectDocument, loadLibrary, hyphenator, render, toSVG, toPDF, measured, shapeWord, wordBreaks, resolve, LAYOUT,
+  inspectDocument, loadLibrary, hyphenator, render, toSVG, toPDF, measured, shapeWord, splitWord, place, wordBreaks, resolve, LAYOUT,
 } from '../engine/index.js';
 import { inkGap } from '../engine/shape.js';
 import { simplify } from '../engine/layout.js';
@@ -182,11 +182,114 @@ test('measured layout from a profile overrides the assumptions', () => {
   const m = measured({
     x_height_pt: 6.6, word_gap: { n: 100, median: 1.5, q1: 1.2, q3: 1.8 }, baseline_offset: { n: 30, median: 0.25 },
     line_slope_deg: { n: 30, mean: -0.1, sd: 0.2 }, drift: { model: 'exponential', drift_sd: 0.15, range: 4.2 },
+    letter_spacing: { n: 100, area: {
+      n: 40, quantiles: Array(21).fill(0.3),
+      by_pair: {
+        'k>l': { n: 5, contexts: 4, quantiles: [0.2, 0.4] },
+        'a>b': { n: 2, contexts: 1, quantiles: [0.3, 0.5] },
+      },
+      after: { k: { n: 5, contexts: 4, median: 0.35 } },
+      before: { l: { n: 5, contexts: 4, median: 0.25 } },
+    } },
   });
   assert.ok(Math.abs(m.xHeight - 6.6 * 25.4 / 72) < 1e-9);
   assert.deepEqual(m.wordGap, { median: 1.5, q1: 1.2, q3: 1.8 });
   assert.deepEqual(m.drift, { sd: 0.15, range: 4.2 });
+  assert.deepEqual(m.letterAreaClearance, Array(21).fill(0.3));
+  assert.deepEqual(m.letterPairAreaClearance, { 'k>l': { n: 5, contexts: 4, quantiles: [0.2, 0.4] } });
+  assert.deepEqual(m.letterAreaAfter, { k: { n: 5, contexts: 4, median: 0.35 } });
+  assert.deepEqual(m.letterAreaBefore, { l: { n: 5, contexts: 4, median: 0.25 } });
   assert.deepEqual(measured({ word_gap: { n: 5, median: 9, q1: 9, q3: 9 } }), {});   // too few gaps: not used
+});
+
+test('area spacing uses ordered pair data, then character sides, then the profile prior', () => {
+  const global = Array(21).fill(0.1), pair = Array(11).fill(0.8);
+  const style = {
+    clearance: global, areaClearance: global, pairAreaClearance: { 'k>l': { n: 20, quantiles: pair } },
+    areaAfter: { k: { n: 4, shift: 0.4 } }, jitter: 0, pressSd: 0, widthSd: 0,
+  };
+  const shaped = (word) => shapeWord(lib, word, { seed: 7, key: [word, 1], style });
+  const kl = shaped('kl'), reverse = shaped('lk'), sideOnly = shaped('ka');
+  assert.ok(kl.spacing.clear[1] > reverse.spacing.clear[1] + 0.4, 'the supported ordered pair adjusts the area target');
+  assert.ok(sideOnly.spacing.clear[1] > reverse.spacing.clear[1], 'an unseen pair falls back to its measured character side');
+  assert.ok(kl.spacing.area[1] && reverse.spacing.area[1], 'measured area spacing is used for letter pairs');
+});
+
+test('render applies area spacing, shrinks pair estimates, and ignores unsupported pairs', () => {
+  const common = {
+    seed: 7, page: [100, 100], margin: [0, 0, 0, 0], rules: [50], xHeight: 1, lineSpacing: 8,
+    lineStartSd: 0, slopeDeg: { mean: 0, sd: 0 }, drift: { sd: 0, range: 1 }, baselineOffset: 0, hyphenate: false,
+    style: { jitter: 0, pressSd: 0, widthSd: 0 },
+    letterClearance: Array(21).fill(0.1),
+    letterAreaClearance: Array(21).fill(0.1),
+  };
+  const secondLetterX = (doc) => Math.min(...doc.pages[0].lines[0].strokes[1].pts.map(([x]) => x));
+  const pooled = render(lib, 'kl', common);
+  const paired = render(lib, 'kl', {
+    ...common,
+    letterPairAreaClearance: { 'k>l': { n: 20, contexts: 20, quantiles: Array(11).fill(0.8) } },
+  });
+  const unsupported = render(lib, 'kl', {
+    ...common,
+    letterPairAreaClearance: { 'k>l': { n: 2, contexts: 2, quantiles: Array(11).fill(0.8) } },
+  });
+  assert.ok(secondLetterX(paired) > secondLetterX(pooled) + 0.15,
+    'supported pair spacing is blended with the profile-wide spacing');
+  assert.equal(secondLetterX(unsupported), secondLetterX(pooled), 'unsupported pair spacing uses the pooled fallback');
+});
+
+test('word splits preserve measured area spacing only within each piece', () => {
+  const word = shapeWord(lib, 'klab', {
+    seed: 7, key: ['klab', 1],
+    style: {
+      areaClearance: Array(21).fill(0.1),
+      pairAreaClearance: {
+        'k>l': { n: 20, quantiles: Array(11).fill(0.8) },
+        'a>b': { n: 20, quantiles: Array(11).fill(0.6) },
+      },
+      jitter: 0, pressSd: 0, widthSd: 0,
+    },
+  });
+  const [head, tail] = splitWord(lib, word, 2, { seed: 7 });
+  assert.equal(head.spacing.area[1], true);
+  assert.equal(head.spacing.area[2], false, 'the inserted hyphen does not reuse the pair target across the break');
+  assert.equal(tail.spacing.area[0], false, 'the new word start has no left-neighbour area target');
+  assert.equal(tail.spacing.area[1], true, 'the original target inside the tail remains active');
+});
+
+test('area spacing falls back when glyphs share too few ink bands', () => {
+  const leftR = Array(30).fill(null), rightL = Array(30).fill(null);
+  leftR[5] = leftR[6] = 0.5;
+  rightL[5] = rightL[6] = 0.1;
+  const blank = Array(30).fill(null);
+  const left = { ch: 'a', polys: [], filled: false, w: 0.05, W: 1, L: blank, R: leftR };
+  const right = { ch: 'b', polys: [], filled: false, w: 0.05, W: 1, L: rightL, R: blank };
+  const spacing = { clear: [undefined, 0.2], joined: [false, false], area: [false, true], fallbackClear: [undefined, 0.2] };
+  const area = place([left, right], spacing);
+  const clearance = place([left, right], { ...spacing, area: [false, false] });
+  assert.equal(area[1].x, clearance[1].x);
+});
+
+test('area placement reaches its weighted white-space target', () => {
+  const word = shapeWord(lib, 'kl', {
+    seed: 7, key: ['kl', 1],
+    style: {
+      areaClearance: Array(21).fill(0.1),
+      pairAreaClearance: { 'k>l': { n: 20, quantiles: Array(11).fill(0.8) } },
+      jitter: 0, pressSd: 0, widthSd: 0,
+    },
+  });
+  const [left, right] = word.placed;
+  let total = 0, weightSum = 0;
+  for (let i = 0; i < left.glyph.R.length; i++) {
+    if (left.glyph.R[i] === null || right.glyph.L[i] === null) continue;
+    const y = -1.1 + (i + 0.5) * 0.05;
+    const weight = y >= -0.42 && y <= 0 ? 1 : 0.25;
+    const gap = right.x + right.glyph.L[i] - left.x - left.glyph.R[i];
+    total += Math.max(0, gap) * weight;
+    weightSum += weight;
+  }
+  assert.ok(Math.abs(total / weightSum - word.spacing.clear[1]) < 0.001);
 });
 
 test('line simplification keeps the ends and stays within the tolerance', () => {

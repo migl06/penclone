@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'pipeline'))
 from make_sheet import build as sheet_build, pdf_bytes, char_lines
 from sentences_de import select
 from segment_v2 import segment
-from build_glyphs_v2 import build as build_glyphs
+from build_glyphs_v2 import build as build_glyphs, letter_spacing
 from measure_layout import capture_motion
 
 XH = 9.0            # pt, x-height of the synthetic writer
@@ -73,6 +73,7 @@ def main():
     assert pos <= {'initial', 'medial', 'final', 'single'}
     print('variants of e:', len(glyphs['e']), 'positions', sorted(pos), '- OK')
     chars_round_trip()
+    pair_spacing_measurement()
 
 
 def chars_round_trip():
@@ -89,6 +90,58 @@ def chars_round_trip():
         top = -min(p[1] for g in glyphs[c] for st in g['s'] for p in st)
         assert abs(top - 0.42) < 0.05, (c, top)       # synthetic symbols are x-height tall
     print('character sheet: 3 variants each for § @ ∧ at the right size - OK')
+
+
+def pair_spacing_measurement():
+    """Area measurements keep ordered pairs and sides only with multiple word contexts."""
+    occ = []
+    word_id = 0
+    for left, right, gap, count in [('k', 'l', 0.03, 8), ('a', 'b', 0.2, 4)]:
+        for _ in range(count):
+            word = str(word_id)
+            x = word_id * 2.0 * XH
+            if left == 'k':
+                prefix = chr(ord('c') + _)
+                left_x = x + 0.03 * XH
+                right_x = left_x + 0.2 * XH + gap * XH
+                chars = [
+                    (0, prefix, [np.array([[x, -XH], [x, 0.0]], float)]),
+                    (1, left, [np.array([[left_x, -XH], [left_x + 0.2 * XH, 0.0]], float)]),
+                    (2, right, [np.array([[right_x, -XH], [right_x, 0.0]], float)]),
+                ]
+            else:
+                right_x = x + gap * XH
+                chars = [
+                    (0, left, [np.array([[x, -XH], [x, 0.0]], float)]),
+                    (1, right, [np.array([[right_x, -XH], [right_x, 0.0]], float)]),
+                ]
+            for ci, ch, strokes in chars:
+                occ.append({
+                    'char': ch, 'line': 0, 'baseline': 0.0, 'word': word, 'ci': ci, 'strokes': strokes,
+                })
+            word_id += 1
+    for i, prefix in enumerate('cdef'):
+        word = f'sparse-{i}'
+        x = word_id * 2.0 * XH
+        occ.extend([
+            {'char': prefix, 'line': 0, 'baseline': 0.0, 'word': word, 'ci': 0,
+             'strokes': [np.array([[x, -XH], [x, 0.0]], float)]},
+            {'char': 'm', 'line': 0, 'baseline': 0.0, 'word': word, 'ci': 1,
+             'strokes': [np.array([[x + 0.1 * XH, -0.1 * XH], [x + 0.2 * XH, -0.1 * XH]], float)]},
+            {'char': 'n', 'line': 0, 'baseline': 0.0, 'word': word, 'ci': 2,
+             'strokes': [np.array([[x + 0.4 * XH, -0.1 * XH], [x + 0.5 * XH, -0.1 * XH]], float)]},
+        ])
+        word_id += 1
+    spacing = letter_spacing(occ, sc=0.42 / XH, xh_em=0.42)
+    assert spacing['area']['by_pair']['k>l']['n'] == 8
+    assert spacing['area']['by_pair']['k>l']['contexts'] == 8
+    assert len(spacing['area']['by_pair']['k>l']['quantiles']) == 11
+    assert 'a>b' not in spacing['area']['by_pair'], 'copies of one word are only one independent context'
+    assert 'm>n' not in spacing['area']['by_pair'], 'one shared contour band is insufficient for area spacing'
+    assert spacing['area']['after']['k']['contexts'] == 8
+    assert spacing['area']['before']['l']['contexts'] == 8
+    assert spacing['area']['by_pair']['k>l']['median'] > spacing['clearance']['median'] + 0.05
+    print('optical pair spacing: aggregate area and side stats measured - OK')
 
 
 def capture_motion_round_trip():

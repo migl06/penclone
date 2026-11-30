@@ -138,6 +138,7 @@ def pack(strokes, join_in=None, join_out=None, narrow=NARROW):
 
 
 BANDS = (-1.1, 0.4, 0.05)          # em: ink profile bands from above the capitals to below the descenders (as engine/shape.js)
+MIN_AREA_BANDS = 3                 # ignore isolated stroke intersections; area needs a small, reliable contour sample
 
 
 def ink_profile(strokes):
@@ -194,8 +195,9 @@ def letter_spacing(occ, sc, xh_em=XH_EM, samples=False):
     """How the writer spaces neighbouring letters inside a word, from aligned occurrences (strokes in pt).
 
     clearance: the smallest horizontal distance between the centre lines of two neighbouring letters, over bands of equal
-    height (and the bands next to them) - the same quantity the renderer uses to place letters - for letter pairs that
-    are not joined; in x-heights. join_rate: share of neighbouring pairs written in one stroke.
+    height (and the bands next to them), used by the renderer as a collision guard; in x-heights. `area` measures positive
+    whitespace between the profiles, weighted more strongly in the x-height band. Pair and side statistics require at
+    least three observations from two word contexts. join_rate: share of neighbouring pairs written in one stroke.
     samples=True returns (summary, clearance values)."""
     fits = line_baselines(occ)
     by_word = {}
@@ -203,7 +205,10 @@ def letter_spacing(occ, sc, xh_em=XH_EM, samples=False):
         if o.get('word') is not None:
             by_word.setdefault(o['word'], []).append(o)
     clear, joined, pairs, pclear = [], 0, 0, []
+    area_gaps, area_pairs, area_after, area_before = [], {}, {}, {}
     for w, items in by_word.items():
+        items = sorted(items, key=lambda o: o.get('ci', 0))
+        context = ''.join(o['char'] for o in items)
         prof = []
         for o in items:
             m, b = fits[o['line']]
@@ -213,6 +218,8 @@ def letter_spacing(occ, sc, xh_em=XH_EM, samples=False):
             prof.append(ink_profile(S))
         for k in range(len(items) - 1):
             a, b = items[k], items[k + 1]
+            if b.get('ci', k + 1) != a.get('ci', k) + 1:
+                continue
             punct = not (a['char'].isalnum() and b['char'].isalnum())
             if punct and (a['char'].isspace() or b['char'].isspace()):
                 continue
@@ -223,22 +230,63 @@ def letter_spacing(occ, sc, xh_em=XH_EM, samples=False):
                     joined += 1
                 continue
             (_, Ra), (Lb, _) = prof[k], prof[k + 1]
-            best = np.inf
+            best, area_sum, area_weight, area_bands = np.inf, 0.0, 0.0, 0
             for i in range(len(Ra)):
                 if not np.isfinite(Ra[i]):
                     continue
                 for j in (i - 1, i, i + 1):
                     if 0 <= j < len(Lb) and np.isfinite(Lb[j]):
                         best = min(best, Lb[j] - Ra[i])
+                if np.isfinite(Lb[i]):
+                    area_bands += 1
+                    y = BANDS[0] + (i + 0.5) * BANDS[2]
+                    weight = 1.0 if -xh_em <= y <= 0 else 0.25
+                    area_sum += max(0.0, Lb[i] - Ra[i]) * weight
+                    area_weight += weight
             if np.isfinite(best):
-                (pclear if punct else clear).append(best / xh_em)
+                gap = best / xh_em
+                if punct:
+                    pclear.append(gap)
+                else:
+                    clear.append(gap)
+                    if area_bands >= MIN_AREA_BANDS and area_weight:
+                        area_gap = area_sum / area_weight / xh_em
+                        area_gaps.append((context, area_gap))
+                        area_pairs.setdefault((a['char'], b['char']), []).append((context, area_gap))
+                        area_after.setdefault(a['char'], []).append((context, area_gap))
+                        area_before.setdefault(b['char'], []).append((context, area_gap))
     v = np.array(clear)
     q = lambda p: round(float(np.percentile(v, p)), 4) if len(v) else None
+    def area_group(values, quantiles=False):
+        samples = np.array([gap for _, gap in values])
+        contexts = len({context for context, _ in values})
+        if len(samples) < 3 or contexts < 2:
+            return None
+        out = {'n': len(samples), 'contexts': contexts, 'median': round(float(np.median(samples)), 4)}
+        if quantiles:
+            out['quantiles'] = [round(float(x), 4) for x in np.percentile(samples, np.linspace(0, 100, 11))]
+        return out
+
+    area_values = [gap for _, gap in area_gaps]
+    area = {
+        'n': len(area_values),
+        'contexts': len({context for context, _ in area_gaps}),
+        'median': round(float(np.median(area_values)), 4) if area_values else None,
+        'quantiles': [round(float(x), 4) for x in np.percentile(area_values, np.linspace(0, 100, 21))]
+                     if len(area_values) >= 20 else None,
+        'by_pair': {f'{a}>{b}': stats for (a, b), values in sorted(area_pairs.items())
+                    if (stats := area_group(values, quantiles=True)) is not None},
+        'after': {ch: stats for ch, values in sorted(area_after.items())
+                  if (stats := area_group(values)) is not None},
+        'before': {ch: stats for ch, values in sorted(area_before.items())
+                   if (stats := area_group(values)) is not None},
+    }
     res = {'unit': 'x-height', 'n': int(len(v)), 'pairs': pairs, 'join_rate': round(joined / pairs, 4) if pairs else None,
             'clearance': {'median': q(50), 'q1': q(25), 'q3': q(75), 'p05': q(5), 'p95': q(95),
                           'mean': round(float(v.mean()), 4) if len(v) else None,
                           'sd': round(float(v.std()), 4) if len(v) else None,
                           'quantiles': [round(float(x), 4) for x in np.percentile(v, np.linspace(0, 100, 21))] if len(v) >= 20 else None}}
+    res['area'] = area
     if len(pclear) >= 8:
         # pairs with a punctuation mark (comma, colon, quote, ...): the writer leaves more white before them than between letters
         res['punct'] = {'n': len(pclear), 'median': round(float(np.median(pclear)), 4),

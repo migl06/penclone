@@ -79,9 +79,26 @@ Gelesen: Tutorials/Forenbeiträge ([High-Logic](https://www.high-logic.com/font-
 
 ## 7. Abstände wie Schriftgestalter: HT Letterspacer
 
-Gelesen: Projektseite/README ([GitHub](https://github.com/huertatipografica/HTLetterspacer)). Setzt Seitenabstände nach der
-**weißen Fläche** neben einem Zeichen (in einem Höhenband, mit Tiefenbegrenzung), nicht nach der engsten Stelle. Passt als
-Ersatz für unseren reinen Mindestabstand (A8).
+Gelesen: Projektseite/README ([GitHub](https://github.com/huertatipografica/HTLetterspacer)). Das Werkzeug bestimmt
+Seitenabstände anhand der **weißen Fläche** neben einem Zeichen (in einem Höhenband, mit Tiefenbegrenzung), nicht anhand des
+engsten Punkts. Das belegt ein Messprinzip für Schriftgestaltung, aber nicht, dass dieselbe Methode Handschrift-Synthese
+verbessert.
+
+### Spacing-Experiment für penclone (Hypothese; noch nicht evaluiert)
+
+- Beim Profilaufbau wird die positive horizontale Weißfläche in gemeinsamen Tintenprofil-Bändern gemessen und durch die
+  x-Höhe normiert. Bänder innerhalb der x-Höhe erhalten mehr Gewicht als Ober- und Unterlängen; mindestens drei gemeinsame
+  Bänder müssen vorliegen, damit ein einzelner Strichkontakt nicht als Flächenmessung zählt. Der Renderer löst nach der
+  Glyphenauswahl denselben gewichteten Mittelwert; der bisherige Tintenabstands-Schutz verhindert weiterhin unbeabsichtigte
+  Berührungen. Bei zu wenigen gemeinsamen Bändern bleibt der bisherige Clearance-Fallback aktiv.
+- Zuerst wird ein globaler Profilwert gelernt, danach Korrekturen für Buchstabenseiten und geordnete Paare. Paar- und
+  Seitenwerte benötigen mindestens drei Beobachtungen aus zwei unterschiedlichen Wortformen. Paareffekte werden mit
+  `n/(n+8)` zum Profil-/Seitenwert geschrumpft. Diese Schwellen und Gewichte sind Pilotannahmen, keine Ergebnisse der Quelle.
+- Im lokalen Profil liegen nur aggregierte Anzahlen und Messwerte; Wörter und Rohstriche werden nicht in den Spacing-Statistiken
+  gespeichert. Wiederholungen derselben Wortform gelten nicht als unabhängige Kontextbelege.
+- Messung, Seiten-Fallback und Shrinkage sind umgesetzt, aber ein kontrollierter Vergleich über mehrere Schreiber oder eine
+  verblindete Bewertung belegt noch keinen Qualitätsgewinn. A8 bleibt offen, bis das globale Flächenmodell mit dem bisherigen
+  Clearance-Modell und das Paar-/Seitenmodell mit dem globalen Flächenmodell auf zurückgehaltenen Schreibern verglichen wurden.
 
 ## 8. Messen statt raten
 

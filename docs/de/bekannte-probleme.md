@@ -14,7 +14,7 @@ English version: [../known-issues.md](../known-issues.md).
 | A5 | Einzelne Buchstaben können kleiner als die x-Höhe werden. | Gleiche Ursache wie A3. | offen – Probeblatt v2 |
 | A6 | Eine Variante kann wie ein anderer Buchstabe aussehen (z. B. ein k mit Schleife wie h). | – | **behoben** – R5 (Schwellen noch Annahme) |
 | A7 | Winzige Ansetz-Striche wurden zu sichtbaren Punkten. | Punkt-Ersetzung für jeden kleinen Strich. | **behoben** – R1 |
-| A8 | Unruhige Abstände im Wort. | Abstand nach engster Tintenstelle; das Auge bewertet die weiße *Fläche* zwischen Buchstaben. | offen – flächenbasierte Abstände (HT Letterspacer) |
+| A8 | Unruhige Abstände im Wort. | Der engste Tintenabstand berücksichtigt die Form der Weißfläche zwischen Buchstaben nicht. | offen – flächenbasierte Abstände umgesetzt; Evaluation mit Schreibern steht aus |
 
 ## B. Natürlichkeit
 
