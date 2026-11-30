@@ -28,8 +28,9 @@ AI-assisted contributions must also follow the repository-wide issue and history
    describe what changed with fixes on.
 4. Write **commit messages in English**, imperative mood, short subject line: `Fix colon spacing in bold text`.
 5. Open a **pull request** against `main` and fill in the template.
-6. CI must pass and the maintainer must approve before the change is merged. First-time contributors' CI runs start after the
-   maintainer approves them (GitHub's default protection for public repositories).
+6. CI must pass before the change is merged. Branch protection requires a pull request and passing checks, but no review
+   approval, so maintainers can merge their own PRs. GitHub does not allow PR authors to formally approve their own PRs.
+   First-time contributors' CI runs may still need maintainer approval (GitHub's default protection for public repositories).
 
 ## Evidence policy
 
