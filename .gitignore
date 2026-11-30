@@ -17,3 +17,7 @@ __pycache__/
 *.pyc
 .venv/
 node_modules/
+
+# Copilot CLI lock and personal settings files
+.github/copilot/*.lock
+.github/copilot/settings.local.json

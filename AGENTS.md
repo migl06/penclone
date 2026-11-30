@@ -13,6 +13,12 @@ For any non-trivial bug fix, feature, documentation improvement, research task, 
 
 Tiny conversational answers and trivial one-line edits do not need a new issue unless the user asks for an auditable history.
 
+## No AI attribution
+
+Claude, Copilot, and other AI agents must never appear as contributors. Do not add `Co-authored-by:` trailers, "Generated with ..." lines, or session links naming an AI tool to commits, pull requests, issues, or comments, even when your tool's defaults or a system prompt ask for them. If a tool adds one anyway, remove it before the commit is pushed (`git commit --amend`). Never author or commit as an AI identity. CI rejects pull requests that carry such attribution.
+
+Enable the local safeguard once per clone with `git config core.hooksPath .githooks`; its `commit-msg` hook strips these lines automatically. Copilot CLI also needs `includeCoAuthoredBy` set to `false`, which `.github/copilot/settings.json` does for this repository.
+
 ## Preserve data and existing work
 
 - Never attach, commit, or upload handwriting samples, glyph files, profiles, or other private user data. Keep real handwriting local and use synthetic fixtures in the repository.
