@@ -371,16 +371,6 @@ iPad-Aufnahmeseite (`lib/capture.js`, P1): kleiner Webserver im Heimnetz mit 128
 
 Nicht in P3: detect-fields, Textmarker, Kuli-Tintenmodell (Franke & Rose), Bleistift-Körnung im PDF.
 
-## 15. Schnitte von Hand prüfen (Mensch im Ablauf)
-
-**Entscheidung: Ein Mensch prüft jeden Buchstaben, den die Ausrichtung aus den Beispielsätzen geschnitten hat (`penclone review`); falsche Schnitte kommen nicht in die Varianten (`review.json` im Profil, vom Bau gelesen).**
-
-Warum: Die Ausrichtung (`align_v2.py`) schneidet nach Formkosten und ist nicht fehlerfrei. Stummel, Stücke des nächsten Buchstabens und falsche Buchstaben haben ihre Prüfungen überstanden und verrieten die erzeugten Zeilen (Paper §7.4). Auch eine Erkennung, die auf den eigenen Buchstaben der Schreiberin bzw. des Schreibers trainiert war, fand nicht alle (Paper §7.5).
-Beleg: Ein Zusammensetz-System, das im Direktvergleich nahe an den Zufall kam (52,4 % gegen 74,1 % bei Zufallsauswahl), ließ jeden Schnitt von einem Menschen in einer Oberfläche markieren und korrigieren, weil auch ein perfektes automatisches Ergebnis geprüft werden muss. Eine Probe mit sauberem Fineliner brauchte mit ihrer Automatik 2 h 54 min (davon 2 h 24 min Fehler im Taggen korrigieren), von Hand geschätzt 16 h 15 min; Nachtrainieren auf die Schreiberin bzw. den Schreiber halbiert die Taggingzeit typischerweise (Haines, Mac Aodha, Brostow, ACM TOG 2016, Anhang D.1). Dort waren die Eingabe gescannte Seiten; penclones Striche kommen mit Reihenfolge und bekanntem Text, daher sollte weniger nötig sein (Annahme).
-Was gefragt wird: nur „Ist das genau ein sauberes *x*?“ Die Beschriftung kennt penclone schon aus dem Satz. Etwa eine Sekunde pro Schnitt ist eine Annahme, nicht gemessen.
-Seite: lokaler Server auf 127.0.0.1 mit geheimem Linkteil; pro Schnitt ein Kästchen mit dem Buchstaben dunkel zwischen den Nachbarn (je 3) in grau; Klick = falsch; gestrichelt = Ausrichtungskosten über 0,6; Überschriften zählen brauchbare Schnitte je Zeichen gegen das Ziel 8.
-**Noch nicht gemessen:** ob die geprüften Satzbuchstaben besser sind als die ungeprüften und die Buchstaben von Bogen v1, in Bildmaßen und bei Menschen. Dafür braucht es den gültigen Menschentest aus Paper §7.4.
-
 ## Zielarchitektur
 
 ```

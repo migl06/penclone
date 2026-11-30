@@ -82,7 +82,6 @@ penclone sample-sheet --out sheet.pdf                   # in einer Notiz-App auf
 penclone capture ich                                    # oder: direkt im Browser des Tablets schreiben (mit Zeit und Druck)
 penclone import ich geschrieben.pdf --manifest sheet.json   # Striche → Glyphen, misst Wortabstände und Zeilen-Drift
 penclone sample-sheet --chars "§@" --out fehlend.pdf    # später: nur fehlende Zeichen
-penclone review ich                                     # ausgeschnittene Buchstaben prüfen, falsche anklicken (ein paar Minuten)
 penclone report ich --sheet glyphen.png                 # Qualitätsbericht
 penclone profile export ich ich.zip                     # Sicherung / anderer Rechner
 ```

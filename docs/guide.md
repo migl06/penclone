@@ -43,18 +43,6 @@ penclone import me written.pdf --manifest sheet.json
 penclone assigns the strokes to letters, builds several variants per character and measures your word gaps, how your baseline
 drifts and how your lines slope. The sample sheet is in German for now; English sentences come with the English language pack.
 
-**Check the cuts (a few minutes, recommended).** The computer cuts the letters out of your sentences and sometimes gets it wrong:
-a stub, a piece of the next letter, a wrong letter. A person sees that at once, so penclone shows every cut:
-
-```bash
-penclone review me
-```
-
-A page opens on your computer. Each box shows one cut letter (dark) between its neighbours (grey). Click the boxes in which the
-dark strokes are not exactly one clean letter; dashed boxes were uncertain for the computer. Every click is saved at once. The next
-`penclone profile build me` leaves the marked cuts out. The headings show how many usable cuts each character has; fewer than 8
-are marked, because then the same shape comes back too often ([decisions §15](decisions.md#15-checking-the-cuts-by-eye-human-in-the-loop)).
-
 ## 3. Write
 
 ```bash
