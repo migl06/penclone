@@ -92,6 +92,24 @@ test('render with preferences, own parametric template and every format', async 
   assert.throws(() => C.setPreferences({ profile: 'demo', pen: 'kuli' }), /does not exist/);
 });
 
+test('length and page options parse units and reject malformed input', async () => {
+  assert.equal(C.mm(' 12,5 cm '), 125);
+  assert.equal(C.mm('20 PT'), 20 * 25.4 / 72);
+  assert.throws(() => C.mm(`9${' '.repeat(20_000)}x`), /length: not a length/);
+
+  const rendered = await C.render({
+    text: 'Hallo',
+    profile: 'demo',
+    out: join(HOME, 'dimensions.svg'),
+    page: '210mmX297mm',
+  });
+  assert.ok(rendered.files.length);
+  await assert.rejects(
+    C.render({ text: 'Hallo', profile: 'demo', out: join(HOME, 'invalid-page.svg'), page: '210mmx297mmx' }),
+    /page: not a length/,
+  );
+});
+
 test('iPad outline: closed shape, tapered ends, wider in the middle', () => {
   const pts = Array.from({ length: 30 }, (_, i) => [i * 0.2, Math.sin(i / 4)]);
   const poly = outline(pts, 0.4);
