@@ -67,7 +67,7 @@ words are fine, a few are off. Open the PNG (the MCP tool returns a preview) and
 Collect the words and draw only those again, the rest of the page stays as it is:
 
 ```bash
-penclone render notes.txt -o notes.pdf --reroll "Käse,Brot,#1"   # every "Käse", the first "Brot," ; MCP: reroll: ["Käse", "Brot,#1"]
+penclone render notes.txt -o notes.pdf --reroll "Käse|Brot,#1"   # every "Käse", the first "Brot," (separated by |); MCP: reroll: ["Käse", "Brot,#1"]
 ```
 
 Look again, at most three rounds. Naming a word twice draws it twice again (another result each time). Tell the user which

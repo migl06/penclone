@@ -230,3 +230,9 @@ test('reroll: only the named word changes (round 8)', () => {
   const d = render(lib, text, opts({ rerolls: { kleiner: 1 } }));
   assert.ok(same(allPts(b), allPts(d)), 'the same reroll is reproducible');
 });
+
+test('reroll list: a string is split at | so that words with a comma can be named', async () => {
+  const { parseRerolls } = await import('../lib/commands.js');
+  assert.deepEqual(parseRerolls('Brot,|kauft|kauft'), { 'Brot,': 1, kauft: 2 });
+  assert.deepEqual(parseRerolls(['a', 'b#2']), { a: 1, 'b#2': 1 });
+});

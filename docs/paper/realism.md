@@ -430,6 +430,42 @@ twin rate and the variation back to the writer's (H3: twins 0.21, size CV 0.205 
 0.94 against 0.77 with wobble, and why is not known; the image measures are not the target, the writer's eye is. Not measured: how the writer
 judges H3 (blind test `research/blind_test.py --condition H3`).
 
+### 7.9 Round 8: second forced-choice test, slant, sizes, digits, inspector
+
+**Second test.** Version H3 (no wobble, jitter 5, punctuation spacing, class heights): **19 of 20 pairs correct** (95 %, p < 0.001; F1: 18 of 20).
+The changes of round 7 did not make the lines harder to tell apart for the writer; the difference between 18 and 19 of 20 is not meaningful.
+
+**What the pairs showed** (the key was read after the test; six pairs examined, a reading and not a measurement): the writer's lines lean to the
+right and the generated ones stand more upright; a capital is sometimes as small as a lower-case letter (D, Z, U) and a lower-case v as large
+as a capital; digits are smaller and narrower than the writer's, brackets small and floating above the baseline.
+
+**Measured.** (1) Slant: the lines of the writer lean 15.7° (middle half 14.4° to 16.7°, 34 lines), the generated ones of H3 12.9° (12.0° to 13.7°); no
+overlap. The sentence letters lean 16.1° on average against 10.5° on the alphabet sheet, by letter very differently (c 7° to 26°, e 9° to 18°, n 16° to
+10°). Every letter now leans as the writer's does after its width has been adjusted (`habit_factors`, rule R9); the generated lines then lean 14.4° (13.5° to 15.3°).
+The other line features compared (width per letter, ink length per letter, strokes per letter, turning angles of the strokes, height of the line) lie
+in the writer's range already. (2) Size: the mean heights were right, but every letter drew its size independently (jitter 5: height SD about
+20 %), so a P ranged from 0.78 to 1.98 x-heights, a v up to 1.47, a bracket from 1.29 to 2.49. In the writer's hand a third of the size variation of a
+letter belongs to the word (ICC 0.35; correlation of neighbouring letters 0.41). The inspector (`style.inspect`) draws a letter again, up to 8 times,
+when its height is outside 0.7 to 1.4 times the typical height of its character (a capital: also below 0.85 times the typical capital). Narrower
+limits (0.8 to 1.25) cut the size variation to CV 0.145 (writer 0.196) and were too strict. (3) Digits of the sentences are on average 1.12 times as high and
+1.3 times as wide as those of the alphabet sheet (21 cuts pooled), brackets reach 0.21 x-heights below the baseline (one cut) while they float above it on the sheet: both are applied (rule R10).
+(4) Word gaps next to numbers: number then word 0.80 of the word gap (n = 10); other kinds had too few reliable gaps.
+
+**Table 8.** Writer A, held-out sentences, 2 folds × 5 seeds (`research/results/migl06-round8.json`).
+
+| | HWD ↓ | C2ST words | C2ST letters | twins | size CV | width CV |
+|---|---|---|---|---|---|---|
+| writer (reference) | 0.423 | 0.47 | 0.49 | 0.10 | 0.196 | 0.226 |
+| H3 | 0.939 | 0.70 | 0.58 | 0.21 | 0.205 | 0.209 |
+| I1 H3 + slant per character | 0.913 | 0.69 | 0.58 | 0.22 | 0.212 | 0.214 |
+| J1 / J2 I1 + inspector 0.7 to 1.4 | 0.927 | 0.69 | 0.58 | 0.24 | 0.180 | 0.219 |
+
+Slant lowers HWD slightly (H3 to I1: −0.026, p = 0.010); the inspector changes no image measure significantly (twins +0.025, p = 0.13).
+
+**Reroll.** A word can be drawn again alone (`--reroll`, MCP `reroll`), so that an AI or a person who looks at the result can ask for single words
+again (skill, section 3). Tried on a sample text, only the named words changed; flaws that arise from chance can be mended this way, systematic ones
+(a small gap after a comma, a bracket next to a digit) are not, as the sample showed. Not measured: how the writer judges J2 (`research/blind_test.py --condition J2`).
+
 ## 8 Discussion
 
 **Habits beat randomness.** Most of the gain came from matching measured habits (spacing, glyph size, use of every
