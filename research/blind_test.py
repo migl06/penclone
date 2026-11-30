@@ -21,7 +21,7 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import harness as H  # noqa: E402
-from run_experiments import CONDITIONS  # noqa: E402
+from run_experiments import CONDITIONS, glyphs_for  # noqa: E402
 from segment_v2 import assign_lines  # noqa: E402
 
 OUT = os.path.join(H.CACHE, 'blind')   # one sub-folder per condition from round 4 on (the first test, B6, sits directly in here)
@@ -93,12 +93,7 @@ def build(profile, n_pairs, cid='B6'):
     for f in (0, 1):
         _, te = W.fold(f)
         t = W.train(f, *H.train_args(cond))
-        if cond['glyphs'] == 'v1':
-            glyphs = W.v1
-        elif cond['glyphs'] == 'hybrid':
-            glyphs = {ch: list(W.v1.get(ch, [])) + list(t['glyphs'].get(ch, [])) for ch in set(W.v1) | set(t['glyphs'])}
-        else:
-            glyphs = H.with_fallback(t['glyphs'], W.v1, cond.get('fb', 1))
+        glyphs = glyphs_for(W, cond, t, f)       # v1, hybrid, curated (round 5 and later) or sentence letters, as the experiments
         order = sorted(te)
         texts = [W.man['lines'][i]['text'] for i in order]
         gp, gm, _ = H.render(texts, glyphs, t['layout'], f'{rng.randrange(10**6)}', cond['style'], cond['ms'], t['xh_pt'], W.man)
