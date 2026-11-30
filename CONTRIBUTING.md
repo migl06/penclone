@@ -26,7 +26,9 @@ AI-assisted contributions must also follow the repository-wide issue and history
    ```
    If you changed the glyph pipeline and have your own profile, show that `--no-fixes` still reproduces the previous output, and
    describe what changed with fixes on.
-4. Write **commit messages in English**, imperative mood, short subject line: `Fix colon spacing in bold text`. Do not add
+4. Write **commit messages in English**, imperative mood, short subject line: `Fix colon spacing in bold text`.
+   No AI attribution (`Co-authored-by:` for Claude or Copilot, "Generated with ..."): CI rejects it. Run
+   `git config core.hooksPath .githooks` once per clone to have the `commit-msg` hook strip it for you. Do not add
    AI-assistant `Co-authored-by` trailers; CI rejects AI-attributed commits.
 5. Open a **pull request** against `main` and fill in the template.
 6. CI must pass before merge, and a code owner must approve contributor pull requests. The current code owner is `@migl06`.

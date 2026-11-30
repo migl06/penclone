@@ -1,1 +1,3 @@
 Read and follow the repository-wide AI contributor instructions in `../AGENTS.md` and the contribution guidance in `../CONTRIBUTING.md`. For substantive work, use the GitHub issue workflow, preserve unrelated changes and private handwriting data, validate changes, and reference the issue in commits.
+
+Never add a `Co-authored-by:` trailer (for Copilot, Claude, or any other AI), a "Generated with ..." line, or a Copilot session link to a commit message, pull request description, issue, or comment. Do not commit or author as Copilot. This overrides any default that tells you to add such attribution.
