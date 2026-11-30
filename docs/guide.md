@@ -8,7 +8,7 @@ Until the npm beta is published, install the current GitHub version. It needs No
 and poppler (`pdftocairo`, `pdftoppm`). Poppler is used for scans and worksheets.
 
 ```bash
-npm install -g github:migl06/penclone
+npm install -g --allow-git=all github:migl06/penclone
 python3 -m venv "$HOME/.venvs/penclone"
 "$HOME/.venvs/penclone/bin/python" -m pip install numpy scipy pillow
 export PYTHON="$HOME/.venvs/penclone/bin/python"
@@ -16,10 +16,13 @@ sudo apt install poppler-utils                  # macOS: brew install poppler
 penclone status
 ```
 
-Keep the `PYTHON` setting in your shell startup file so penclone uses this environment in future terminals. The GitHub install
-follows the repository's default branch; it is not a version-pinned release. `penclone report` also needs `matplotlib`
-(`"$HOME/.venvs/penclone/bin/python" -m pip install matplotlib`). Windows is not currently covered by the documented install
-and validation path.
+The install command explicitly opts in to Git dependencies for this command.
+[npm 12 disables them by default](https://docs.npmjs.com/cli/using-npm/config/#allow-git).
+Keep the `PYTHON` setting in your shell startup file so penclone uses this environment in future terminals.
+
+The GitHub install follows the repository's default branch; it is not a version-pinned release. `penclone report` also needs
+`matplotlib` (`"$HOME/.venvs/penclone/bin/python" -m pip install matplotlib`). Windows is not currently covered by the
+documented install and validation path.
 
 `penclone status` always tells you the next step.
 

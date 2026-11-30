@@ -65,7 +65,7 @@ the Python packages when creating, importing, or building a handwriting profile.
 Node.js.
 
 ```bash
-npm install -g github:migl06/penclone
+npm install -g --allow-git=all github:migl06/penclone
 python3 -m venv "$HOME/.venvs/penclone"
 "$HOME/.venvs/penclone/bin/python" -m pip install numpy scipy pillow
 export PYTHON="$HOME/.venvs/penclone/bin/python"
@@ -73,10 +73,13 @@ sudo apt install poppler-utils              # macOS: brew install poppler
 penclone status                             # first step after installation
 ```
 
-Keep the `PYTHON` setting in your shell startup file so penclone uses this environment in future terminals. For
-`penclone report`, also install `matplotlib` with `"$HOME/.venvs/penclone/bin/python" -m pip install matplotlib`. The GitHub
-install tracks the repository's default branch; it is not a version-pinned release. Windows is not currently covered by the
-documented install and validation path.
+The install command explicitly opts in to Git dependencies for this command.
+[npm 12 disables them by default](https://docs.npmjs.com/cli/using-npm/config/#allow-git).
+Keep the `PYTHON` setting in your shell startup file so penclone uses this environment in future terminals.
+
+For `penclone report`, also install `matplotlib` with
+`"$HOME/.venvs/penclone/bin/python" -m pip install matplotlib`. The GitHub install tracks the repository's default branch;
+it is not a version-pinned release. Windows is not currently covered by the documented install and validation path.
 
 ## Three ways to use it
 
