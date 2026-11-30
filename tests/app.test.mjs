@@ -186,12 +186,14 @@ test('MCP server: handshake, tools, a call, errors', async () => {
     { jsonrpc: '2.0', id: 6, method: 'unknown/method' },
     { jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'glyph_report', arguments: { profile: 'demo' } } },
     { jsonrpc: '2.0', id: 8, method: 'tools/call', params: { name: 'glyph_report', arguments: { profile: 'demo', preview: hasMatplotlib } } },
+    { jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'check_handwriting', arguments: { text: 'Hallo §', profile: 'demo' } } },
+    { jsonrpc: '2.0', id: 10, method: 'tools/call', params: { name: 'check_handwriting', arguments: { text: 'Hallo', profile: 'not-a-profile' } } },
   ];
   const res = await serveMcp(msgs);
   assert.equal(res[1].result.protocolVersion, '2025-06-18');
   assert.equal(res[1].result.serverInfo.name, 'penclone');
   const names = res[2].result.tools.map((t) => t.name);
-  for (const n of ['get_status', 'render_handwriting', 'fill_page', 'glyph_report', 'create_sample_sheet', 'import_samples', 'add_template', 'set_preferences']) assert.ok(names.includes(n), n);
+  for (const n of ['get_status', 'render_handwriting', 'check_handwriting', 'fill_page', 'glyph_report', 'create_sample_sheet', 'import_samples', 'add_template', 'set_preferences']) assert.ok(names.includes(n), n);
   const c3 = res[3].result.content;
   assert.ok(JSON.parse(c3[0].text).files[0].endsWith('.pdf'));
   assert.match(c3[1].text, /Ask the user/);
@@ -206,7 +208,11 @@ test('MCP server: handshake, tools, a call, errors', async () => {
   assert.equal(res[6].error.code, -32601);
   assert.equal(res[7].result.content.some((c) => c.type === 'image'), false);
   assert.equal(res[8].result.content.some((c) => c.type === 'image'), hasMatplotlib);
-  assert.equal(Object.keys(res).length, 8);           // no answer to the notification
+  assert.deepEqual(JSON.parse(res[9].result.content[0].text), await C.check({ text: 'Hallo §', profile: 'demo' }));
+  assert.equal(res[9].result.content.some((c) => c.type === 'image'), false);
+  assert.equal(res[10].result.isError, true);
+  assert.match(res[10].result.content[0].text, /profile not found/);
+  assert.equal(Object.keys(res).length, 10);          // no answer to the notification
 });
 
 test('MCP fill omits preview and literal unplaced text by default', { skip: !hasPython && 'needs Python with numpy and pillow' }, async () => {

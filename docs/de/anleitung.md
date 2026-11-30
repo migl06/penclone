@@ -160,7 +160,8 @@ Claude Desktop, in `claude_desktop_config.json`:
 ```
 
 Dann reicht zum Beispiel: „Schreib diese Notizen in meiner Handschrift auf Lineatur 27“ oder „Füll dieses Arbeitsblatt aus“ (mit
-Scan). Fehlen Zeichen, fragt die KI dich, wie es weitergehen soll. Dateien landen ohne Pfadangabe in `~/penclone/`.
+Scan). Fehlen Zeichen, fragt die KI dich, wie es weitergehen soll. Das MCP-Werkzeug `check_handwriting` führt dieselbe lokale
+Hinweisprüfung wie `penclone check` aus, ohne ein Dokument zu speichern. Dateien landen ohne Pfadangabe in `~/penclone/`.
 
 Für Agenten, die Befehle ausführen, gibt es den Skill `skill/penclone/`.
 

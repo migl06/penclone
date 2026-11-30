@@ -102,6 +102,19 @@ jobs:
         run: |
           node bin/penclone.js help
           node bin/penclone.js styles
+      - name: Installed npm package includes and runs the Python pipeline
+        run: |
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          version="$(node -p "require('./package.json').version")"
+          npm pack --silent --pack-destination "$tmp" >/dev/null
+          npm install --quiet --prefix "$tmp/install" --ignore-scripts "$tmp/penclone-$version.tgz"
+          bin="$tmp/install/node_modules/.bin/penclone"
+          test "$("$bin" --version)" = "$version"
+          PENCLONE_HOME="$tmp/home" "$bin" profile create smoke
+          PENCLONE_HOME="$tmp/home" "$bin" sample-sheet --chars @ --out "$tmp/smoke.pdf" >/dev/null
+          tools="$(printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | PENCLONE_HOME="$tmp/home" "$bin" mcp)"
+          printf '%s' "$tools" | grep -q '"check_handwriting"'
 
   publish:
     name: publish to npm

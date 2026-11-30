@@ -74,8 +74,8 @@ For detectable glyph and layout warnings, the CLI can run a local advisory check
 penclone check notes.txt --json
 ```
 
-It reports missing/substituted characters, line overflow, and ink beyond page edges. It does not judge legibility or naturalness;
-always inspect the page yourself.
+It reports missing/substituted characters, line overflow, and ink beyond page edges without saving a document. In MCP, use
+`check_handwriting` for the same check. Neither judges legibility or naturalness; always inspect the page yourself.
 
 Collect the words and draw only those again, the rest of the page stays as it is:
 

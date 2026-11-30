@@ -131,8 +131,9 @@ claude mcp add penclone -- penclone mcp          # Claude Code
 Claude Desktop (`claude_desktop_config.json`): `{"mcpServers": {"penclone": {"command": "penclone", "args": ["mcp"]}}}`.
 
 Then just ask, e.g. “write these notes in my handwriting on lined paper” or “fill in this worksheet” (with a scan). When
-characters are missing, the AI asks you what to do. Files without a given path go to `~/penclone/`. For agents that run
-commands there is the skill in `skill/penclone/`.
+characters are missing, the AI asks you what to do. The MCP tool `check_handwriting` runs the same local advisory check as
+`penclone check` without saving a document. Files without a given path go to `~/penclone/`. For agents that run commands
+there is the skill in `skill/penclone/`.
 
 ## 8. Privacy and limits
 
