@@ -75,6 +75,9 @@ CONDITIONS = {
                morphs=36, spread=0.6, style={**CONST_WIDTH, 'deck': True, 'centreGaps': True, 'separate': 0.025, 'clearanceScale': 0.9, 'jitter': 2.5}),
     'E3': dict(label='D4 + 3 x variation, 36 blends, wide blends', base='D4', glyphs='curated', merge=True, mv=None, ms=True, narrow=1.0,
                morphs=36, spread=0.6, style={**CONST_WIDTH, 'deck': True, 'centreGaps': True, 'separate': 0.025, 'clearanceScale': 0.9, 'jitter': 3.0}),
+    # round 6: the writer's width and depth habits per character (glyph_qa.habit_factors), the rest as E3
+    'F1': dict(label='E3 + width and descender depth per character as in sentences', base='E3', glyphs='curated', merge=True, mv=None, ms=True, narrow=1.0,
+               morphs=36, spread=0.6, habits=True, style={**CONST_WIDTH, 'deck': True, 'centreGaps': True, 'separate': 0.025, 'clearanceScale': 0.9, 'jitter': 3.0}),
     'D0': dict(label='D1 without the separation of letters', base='D1', glyphs='curated', merge=True, mv=None, ms=True,
                narrow=1.0, style={**CONST_WIDTH, 'deck': True, 'centreGaps': True}),
     'L1': dict(label='A6 without every occurrence (8 variants)', glyphs='v2', merge=True, mv=8, ms=True, style={'joins': True, **CONST_WIDTH}),
@@ -102,17 +105,22 @@ def real_job(f):
     return f, res
 
 
-def glyphs_for(W, c, t):
-    """The glyph library a condition writes with."""
+def glyphs_for(W, c, t, fold=None):
+    """The glyph library a condition writes with. fold: part of the cache key of the curated library (t is loaded anew for
+    every job, so id(t) can come back for another fold or condition; it was the key until round 5)."""
     if c['glyphs'] == 'v1':
         return W.v1
     if c['glyphs'] == 'hybrid':
         return {ch: list(W.v1.get(ch, [])) + list(t['glyphs'].get(ch, [])) for ch in set(W.v1) | set(t['glyphs'])}
     if c['glyphs'] == 'curated':      # pipeline/glyph_qa.py: sheet-v1 shapes at the writer's proportions, sentences only for scale
         import glyph_qa
-        key = ('curated', id(t))
-        if key not in _CURATED:
-            _CURATED[key] = glyph_qa.curate(W.v1, t['glyphs'], morphs=c.get('morphs', 12), spread=c.get('spread', 0.25), proportions=t.get('proportions'))[0]
+        key = ('curated', fold, c.get('morphs', 12), c.get('spread', 0.25), bool(c.get('habits')))
+        if fold is None or key not in _CURATED:
+            lib = glyph_qa.curate(W.v1, t['glyphs'], morphs=c.get('morphs', 12), spread=c.get('spread', 0.25),
+                                  proportions=t.get('proportions'), habits=bool(c.get('habits')))[0]
+            if fold is None:
+                return lib
+            _CURATED[key] = lib
         return _CURATED[key]
     return H.with_fallback(t['glyphs'], W.v1, c.get('fb', 1))
 
@@ -124,7 +132,7 @@ def gen_job(args):
     cid, f, seed = args
     c = CONDITIONS[cid]
     t = W.train(f, *H.train_args(c))
-    glyphs = glyphs_for(W, c, t)
+    glyphs = glyphs_for(W, c, t, f)
     _, te = W.fold(f)
     texts = [W.man['lines'][i]['text'] for i in sorted(te)]
     pages, man, widths = H.render(texts, glyphs, t['layout'], f'{seed}', c['style'], c['ms'], t['xh_pt'], W.man)

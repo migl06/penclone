@@ -173,11 +173,57 @@ def class_of(ch):
     return 'other'
 
 
-def scale_variant(v, f):
+def scale_variant(v, f, fx=None, fd=None):
+    """Scale a glyph by f; fx scales it horizontally instead (default f) and fd the part below the baseline (default f)."""
+    fx = f if fx is None else fx
+    fd = f if fd is None else fd
     w = copy.deepcopy(v)
-    w['s'] = [[[x * f, y * f] for x, y in s] for s in v['s']]
-    w['adv'] = v['adv'] * f
+    w['s'] = [[[x * fx, y * (f if y <= 0 else fd)] for x, y in s] for s in v['s']]
+    w['adv'] = v['adv'] * fx
     return w
+
+
+HABIT_PRIOR = 3                # a character counts like this many cuts of its class when it has few of its own (shrinkage)
+WIDTH_CLIP, DEPTH_CLIP = (0.8, 1.8), (0.7, 2.2)
+
+
+def habit_factors(passing, v1):
+    """How the writer's letters in running text differ in width and in depth below the baseline from the same letters written one
+    by one, per character: {'fx': {char: factor}, 'fd': {char: factor}, 'n': {char: cuts used}}.
+    Median over the sentence cuts of the character (cuts joined to a neighbour are left out: their strokes reach into the next
+    letter), so single wrong cuts hardly matter; characters with few cuts are drawn towards the median of their class (or of all
+    letters if the class has too few), characters without cuts get that median. The ratios are of sentence against sheet v1."""
+    wr, dr, cnt = {}, {}, {}
+    for ch, vs in passing.items():
+        if ch not in LETTER_RE or ch not in v1:
+            continue
+        vs = [v for v in vs if v.get('ji') is None and v.get('jo') is None]
+        if len(vs) < 4:
+            continue
+        m, m1 = [measures(v) for v in vs], [measures(v) for v in v1[ch]]
+        a, b = _med([x['w'] for x in m]), _med([x['w'] for x in m1])
+        if a > 0.05 and b > 0.05:
+            wr[ch] = a / b
+            cnt[ch] = len(vs)
+        a, b = _med([x['bottom'] for x in m]), _med([x['bottom'] for x in m1])
+        if b > 0.05 and a > 0.0:
+            dr[ch] = a / b
+
+    def shrink(table, clip):
+        by_class = {}
+        for ch, r in table.items():
+            by_class.setdefault(class_of(ch), []).append(r)
+        everyone = _med(list(table.values())) if len(table) >= 3 else 1.0
+        cls = {c: _med(rs) if len(rs) >= 3 else everyone for c, rs in by_class.items()}
+        out = {}
+        for ch in v1:
+            if ch not in LETTER_RE:
+                continue
+            fc = cls.get(class_of(ch), everyone)
+            n = cnt.get(ch, 0) if ch in table else 0
+            out[ch] = float(np.clip((n * table[ch] + HABIT_PRIOR * fc) / (n + HABIT_PRIOR) if ch in table else fc, *clip))
+        return out
+    return {'fx': shrink(wr, WIDTH_CLIP), 'fd': shrink(dr, DEPTH_CLIP), 'n': cnt}
 
 
 def _resample(s, n=32):
@@ -224,7 +270,8 @@ def _plain(v):
     return w
 
 
-def curate(v1, sent, morphs=12, spread=0.25, seed=0, threshold=MIN_RECOGNISED, recogniser=None, use_sentence_shapes=False, proportions=None):
+def curate(v1, sent, morphs=12, spread=0.25, seed=0, threshold=MIN_RECOGNISED, recogniser=None, use_sentence_shapes=False, proportions=None,
+           habits=False):
     """Combine sheet-v1 glyphs `v1` and sentence glyphs `sent` into one library, see the module docstring.
 
     By default the shapes come from sheet v1 only (use_sentence_shapes=False): inspected by eye, even the sentence letters
@@ -239,7 +286,10 @@ def curate(v1, sent, morphs=12, spread=0.25, seed=0, threshold=MIN_RECOGNISED, r
 
     proportions: {'capital_height_em', 'ascender_height_em', 'x_height_em'} as measured on the sentences by build_glyphs_v2
     (report['proportions']). The writer's capitals and ascenders in running text are 1.6 x-heights high, on the alphabet
-    sheet they are written smaller; the sheet-v1 letters are scaled to the sentence proportions."""
+    sheet they are written smaller; the sheet-v1 letters are scaled to the sentence proportions.
+
+    habits: also give every letter the width and the depth below the baseline that the writer shows in sentences, per character
+    (habit_factors). Without it the letters keep the narrow shape of letters written one by one."""
     rng = np.random.default_rng(seed)
     R = recogniser or Recogniser(v1)
     report = {'rejected': {}, 'admitted': {}, 'scale': {}, 'morphs': {}, 'v1_stubs': []}
@@ -283,6 +333,9 @@ def curate(v1, sent, morphs=12, spread=0.25, seed=0, threshold=MIN_RECOGNISED, r
             have = v1_top(chars)
             if target and have:
                 class_f[cls] = target / have
+    H = habit_factors(passing, v1) if habits else None
+    if habits:
+        report['habits'] = {}
     lib = {}
     for ch, vs in v1.items():
         f = 1.0
@@ -295,7 +348,11 @@ def curate(v1, sent, morphs=12, spread=0.25, seed=0, threshold=MIN_RECOGNISED, r
                 f = fc
             f = float(np.clip(f, 0.8, 1.3))
             report['scale'][ch] = round(f, 3)
-        base = [_plain(scale_variant(v, f)) for v in vs]
+        fx = fd = None
+        if habits and ch in LETTER_RE:
+            fx, fd = H['fx'][ch], H['fd'][ch] if ch in 'bdfghjklpqyßt' else None
+            report['habits'][ch] = {'width': round(fx, 3), 'depth': None if fd is None else round(fd, 3)}
+        base = [_plain(scale_variant(v, f, fx, fd)) for v in vs]
         for i, v in enumerate(base):
             if ch not in DOTTED and measures(v)['stubs']:
                 report['v1_stubs'].append(f'{ch}{i}')

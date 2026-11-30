@@ -44,3 +44,40 @@ def test_curate_keeps_v1_shapes_and_adds_blends_but_no_punctuation_from_sentence
     assert len(lib['n']) == 3 + 5                       # three letters from sheet v1 and five blends
     assert lib[','] == [Q._plain(v) for v in V1[',']]    # punctuation: sheet v1 only, untouched
     assert all('ji' not in v and 'pos' not in v for v in lib['n'])
+
+
+def wide(v, f):
+    """The same glyph written f times as wide (what running writing does to letters written one by one)."""
+    return {'adv': v['adv'] * f, 's': [[[x * f, y] for x, y in s] for s in v['s']]}
+
+
+def descender(w=0.3, depth=0.1):
+    return {'adv': w + 0.1, 's': [stroke([(0, -0.42), (w, -0.42), (w, depth)])]}
+
+
+def test_scale_variant_scales_width_and_depth_separately():
+    g = descender(depth=0.1)
+    s = Q.scale_variant(g, 1.0, fx=1.5, fd=2.0)
+    xs = [p[0] for st in s['s'] for p in st]
+    ys = [p[1] for st in s['s'] for p in st]
+    assert abs(max(xs) - 0.45) < 1e-9 and abs(min(ys) + 0.42) < 1e-9 and abs(max(ys) - 0.2) < 1e-9 and abs(s['adv'] - 0.6) < 1e-9
+    u = Q.scale_variant(g, 1.2)                         # old call: uniform
+    assert abs(max(p[0] for st in u['s'] for p in st) - 0.36) < 1e-9
+
+
+def test_habit_factors_follow_the_sentences_and_ignore_a_few_wrong_cuts():
+    v1 = {'n': [letter(w=0.3)] * 3, 'e': [letter(w=0.3)] * 3, 'a': [letter(w=0.3)] * 3, 'r': [letter(w=0.3)] * 3,
+          'g': [descender(depth=0.1)] * 3, 'x': [letter(w=0.3)] * 3}
+    sent = {'n': [wide(letter(w=0.3), 1.4)] * 8 + [wide(letter(w=0.3), 3.0)] * 2,       # two cuts of several letters in one
+            'e': [wide(letter(w=0.3), 1.4)] * 6, 'a': [wide(letter(w=0.3), 1.4)] * 6, 'r': [wide(letter(w=0.3), 1.0)] * 6,
+            'g': [descender(w=0.3, depth=0.25)] * 6}
+    H = Q.habit_factors(sent, v1)
+    assert abs(H['fx']['n'] - 1.4) < 0.1                # the wrong cuts hardly move the median
+    assert abs(H['fx']['r'] - 1.0) < 0.15               # a letter that stays as narrow keeps its width (a little pulled to its class with 6 cuts)
+    assert H['fx']['x'] > 1.0                           # no cuts: the median of its class / of all letters, not 1.0
+    assert 1.8 < H['fd']['g'] < 2.5                     # deeper descender (2.5 measured, 6 cuts: drawn a little towards 1)
+    lib, rep = Q.curate(v1, sent, morphs=0, recogniser=type('R', (), {'score': lambda self, c, v: 1.0})(), habits=True)
+    assert Q.measures(lib['e'][0])['w'] > 1.3 * Q.measures(v1['e'][0])['w'] * 0.95
+    assert Q.measures(lib['g'][0])['bottom'] > 1.8 * Q.measures(v1['g'][0])['bottom']
+    plain, _ = Q.curate(v1, sent, morphs=0, recogniser=type('R', (), {'score': lambda self, c, v: 1.0})())
+    assert abs(Q.measures(plain['e'][0])['w'] - Q.measures(v1['e'][0])['w']) < 0.05      # without habits: as before

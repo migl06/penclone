@@ -19,7 +19,7 @@ if __name__ == '__main__':
         for f in (0, 1):
             c = E.CONDITIONS[cid]
             t = W.train(f, *H.train_args(c))
-            glyphs = E.glyphs_for(W, c, t)
+            glyphs = E.glyphs_for(W, c, t, f)
             _, te = W.fold(f)
             texts = [W.man['lines'][i]['text'] for i in sorted(te)]
             with tempfile.TemporaryDirectory() as d:

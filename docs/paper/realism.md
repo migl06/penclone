@@ -353,6 +353,32 @@ variation per use (jitter 3, wide blends) brought the twin rate down from 0.73 t
 0.16 (writer 0.20). Whether this is the better trade for a human reader is not measured: the earlier test with the writer
 was invalid (Section 7.4), and no valid one has been run on this version.
 
+### 7.6 Width and depth of the letters as in sentences (round 6)
+
+The letters of the checked library (E3) come from the alphabet sheet. They were scaled in height to the sentence proportions
+(Section 7.5), but not in width. A comparison of the writer's sentence letters with the same letters on the alphabet sheet (median per
+character, 6 or more cuts, cut errors hardly move a median) shows that this was missing: the sentence letters are 27 % wider on average
+(x-height letters), and by a very different amount per letter (e, a, u, d: +39 to +45 %, i +52 %, b +54 %; r, h, t: 0 to −2 %), and the
+descender of g is about 2.5 times as deep. Some letters are also higher in running text (t, l, k: +30 to +40 %).
+Condition F1 gives every letter its measured width and every descender its measured depth (rule R6, `glyph_qa.habit_factors`, shrunk
+towards the class median with the weight of 3 cuts), otherwise as E3.
+
+**Table 6.** Writer A, held-out sentences, 2 folds × 5 seeds, mean ± SD (`research/results/migl06-round6.json`).
+
+| | HWD ↓ | C2ST words | C2ST letters | twins | width CV | join rate |
+|---|---|---|---|---|---|---|
+| writer (reference) | 0.423 | 0.47 | 0.49 | 0.09 | 0.226 | 0.079 |
+| E3 | 0.752 ± 0.058 | 0.70 ± 0.02 | 0.62 ± 0.02 | 0.30 ± 0.04 | 0.186 | 0.052 |
+| F1 E3 + width and depth per character | 0.765 ± 0.137 | 0.68 ± 0.03 | 0.57 ± 0.01 | 0.21 ± 0.05 | 0.167 | 0.028 |
+
+Paired differences E3 → F1 (10 pairs): C2ST words −0.023 [−0.035, −0.011] (p = 0.010), C2ST letters −0.049 [−0.067, −0.030] (p = 0.006),
+twins −0.091 [−0.129, −0.054] (p = 0.004), HWD +0.013 [−0.045, +0.073] (p = 0.70). The letters are closer to the writer's in running text,
+but the generated words are still told apart in 68 % of the cases (the earlier B6 version: 54 %). Size and width of the letters are therefore
+not the main remaining difference; candidates are the shapes themselves (the writer's running letters are more simplified and slanted than
+the careful ones from the alphabet sheet), which this change does not touch. The join rate is lower than before and than the writer's.
+The numbers of E3 are those of round 5, so the cache fix in the experiment code (the curated library was keyed by `id(t)`, which can come
+back for another job; now by fold and settings) did not change them. Not measured: how people judge F1.
+
 ## 8 Discussion
 
 **Habits beat randomness.** Most of the gain came from matching measured habits (spacing, glyph size, use of every
