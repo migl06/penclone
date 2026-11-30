@@ -4,7 +4,7 @@
 Deutsch zuerst (ä ö ü ß, „Anführungszeichen“, Silbentrennung), Englisch auch. Ein Werkzeug mit drei Zugängen: **Kommandozeile**,
 **MCP-Server** für KI-Apps (Claude, ChatGPT, Cursor, …) und **Agent Skill** – jeder kann den ganzen Ablauf.
 
-[English](README.md) · [Anleitung](docs/de/anleitung.md)
+[English](README.md) · [Anleitung](docs/de/anleitung.md) · [Barrierefreiheit](ACCESSIBILITY.md)
 
 penclone nimmt ein paar Seiten deiner Handschrift (Vektor-Striche vom Tablet oder experimentell einen Scan des Probeblatts),
 macht aus jedem Zeichen mehrere Varianten und schreibt damit neuen Text. Anders als bei Handschrift-Schriftarten sieht derselbe Buchstabe nie zweimal gleich aus:

@@ -4,7 +4,7 @@
 German first (ä ö ü ß, „quotes“, hyphenation), English too. One tool with three ways in: a **command line**, an **MCP server**
 for AI apps (Claude, ChatGPT, Cursor, …) and an **Agent Skill** – each can do the whole workflow.
 
-[Deutsch](README.de.md) · [User guide](docs/guide.md)
+[Deutsch](README.de.md) · [User guide](docs/guide.md) · [Accessibility](ACCESSIBILITY.md)
 
 penclone takes a few pages of your handwriting (vector strokes from a tablet, or experimentally a scan of its sample sheet),
 turns every character into a set of glyph variants and writes new text with them. Unlike handwriting fonts, the same letter never looks exactly the same twice:
