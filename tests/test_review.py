@@ -37,8 +37,11 @@ def test_rejected_cut_is_not_a_variant():
     assert len(es) > 3
     glyphs, rep = B.build(occ, max_variants=None)
     gl2, rep2 = B.build(occ, max_variants=None, rejected={B.occ_key(es[0]), B.occ_key(es[1])})
-    assert len(gl2['e']) == len(glyphs['e']) - 2
+    # the count of cuts that entered the build is exact; the variants after the outlier filter may differ by one, because the
+    # median of the outlier check moves when two cuts are gone
+    assert rep2['chars']['e']['found'] == rep['chars']['e']['found'] - 2
     assert rep2['chars']['e']['rejected'] == 2 and 'rejected' not in rep['chars']['e']
+    assert len(gl2['e']) <= len(glyphs['e'])
     # other characters are untouched
     assert len(gl2['n']) == len(glyphs['n'])
 
