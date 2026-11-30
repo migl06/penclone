@@ -8,7 +8,7 @@ for AI apps (Claude, ChatGPT, Cursor, …) and an **Agent Skill** – each can d
 
 penclone takes a few pages of your handwriting (vector strokes from a tablet, or experimentally a scan of its sample sheet),
 turns every character into a set of glyph variants and writes new text with them. Unlike handwriting fonts, the same letter never looks exactly the same twice:
-variants are picked at random, the baseline drifts like yours, pressure changes, and letters are spaced by their actual ink so
+variants are picked at random, the baseline drifts like yours, stroke width varies, and letters are spaced by their actual ink so
 they never touch.
 
 Typical uses: study notes, letters and cards, answers on worksheets, mockups.
@@ -21,12 +21,17 @@ letters reliably yet.
 > characters), layout with
 > German hyphenation and a line model measured from your samples, paper (lined, squared, dotted, German Lineaturen, your own
 > scanned paper), pens and an iPad look, worksheets, PDF / SVG / PNG and editable ink (Xournal++, InkML, Excalidraw), MCP server,
-> skill. Not yet: legibility measurement (OCR), npm release. Details: [docs/known-issues.md](docs/known-issues.md),
+> skill. Not yet: a user-facing legibility/quality check and npm release. Research evaluation with OCR, style metrics and
+> blind comparisons exists, but is limited; see [docs/paper/realism.md](docs/paper/realism.md). Details:
+> [docs/known-issues.md](docs/known-issues.md),
 > [docs/decisions.md](docs/decisions.md).
 
 Scanned handwriting import is experimental: it expects the filled-in penclone sample sheet and its manifest, supports print
 handwriting rather than joined cursive, and recovers approximate centre lines from the image. Scan imports contain no pen
 timing, pressure or tilt.
+
+**Glyph sets:** `auto` still uses v1 when a profile has `glyphs.json`. v2 and v3 can be selected with `--glyph-set`, but remain
+experimental: current human comparisons are small and still distinguish generated writing from the writer's own.
 
 ## Built on research, not guesswork
 
@@ -57,7 +62,8 @@ Needs Node.js ≥ 20, Python 3 with `numpy scipy pillow` (`pip install -r pipeli
 (`pdftocairo`, `pdftoppm`; e.g. `apt install poppler-utils`, `brew install poppler`).
 
 ```bash
-npm install -g github:migl06/penclone      # or: git clone … && node bin/penclone.js
+npm install -g penclone@beta                # once the beta package is published
+npm install -g github:migl06/penclone       # available now from GitHub
 penclone status                             # what is there and what to do next
 ```
 
@@ -160,9 +166,10 @@ Handwriting is personal. Your samples, glyphs and profiles stay **on your comput
 
 A page from penclone should look like you wrote it by hand – nobody should be able to tell otherwise. No glyph appears twice,
 no line is perfectly straight, no gap is perfectly even. Every random choice (variant, size, slant, pressure, spacing, baseline)
-is drawn from the distributions measured in *your* samples, so the variation is yours and not generic jitter. Anything that
-gives away machine output or cut-out letters – identical repeats, constant spacing, parallel baselines, uniform strokes – counts
-as a bug.
+uses measured distributions from *your* samples where available; other values are documented assumptions. Pressure variation is
+currently simulated: capture records time and pressure, but the renderer does not use them yet. The aim is writer-specific
+variation, not generic jitter. Anything that gives away machine output or cut-out letters – identical repeats, constant spacing,
+parallel baselines, uniform strokes – counts as a bug.
 
 penclone writes **your own** handwriting from **your own** samples. Signatures are not part of it: where a handwritten signature
 is required, a plotted or printed one does not count.
@@ -178,8 +185,8 @@ call its writing and worksheet tools. penclone itself is not an AI model.
 **Which languages and writing styles does it support?** German-first, with English too. It is designed for print handwriting,
 not cursive.
 
-**Is penclone ready for production?** It is beta software in active development. Install from GitHub; there is no npm release
-yet. Some glyph sets and quality evaluations remain experimental.
+**Is penclone ready for production?** It is beta software in active development. The npm beta release is being prepared; for
+now, install from GitHub. Some glyph sets and quality evaluations remain experimental.
 
 **Are handwriting samples uploaded?** No. Samples and profiles stay on your computer; penclone uploads nothing.
 

@@ -188,6 +188,10 @@ Limits: the sheet fixes where a line starts and how far apart lines are, so line
 measured from it and stay assumptions. A first version smoothed the baseline with the 9-cluster median before measuring the
 correlation length; that length (≈ 6 x-heights) was the width of the smoothing window, not the writer's – hence the variogram.
 
+For direct tablet captures (`written.json`), `layout.json` also stores format-1 summaries of pressure, tilt and speed in
+writer x-heights per second. PDF imports have no such metadata. These descriptive statistics stay in the local profile and
+are not yet used by the renderer; their effect on generated writing needs separate validation.
+
 Methods used, not re-read for this project (standard results): Liang's hyphenation algorithm (F. M. Liang, *Word Hy-phen-a-tion
 by Com-put-er*, Stanford 1983) with the hyph-utf8 patterns `de-1996` (read: file header – MIT licence, version 2024-02-28,
 36,709 patterns); Ramer–Douglas–Peucker line simplification (Ramer 1972; Douglas & Peucker 1973), tolerance 0.02 mm; the

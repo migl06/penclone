@@ -42,6 +42,8 @@ jobs:
           python pipeline/validate_profile.py --help
       - name: Sample sheet v2 round trip (synthetic handwriting)
         run: python tests/test_sheet_v2.py
+      - name: Scanned handwriting round trip (synthetic scans)
+        run: python tests/test_scan_strokes.py
       - name: Profile round trip (no samples needed)
         run: |
           export PENCLONE_HOME="$RUNNER_TEMP/penclone"
@@ -83,5 +85,11 @@ jobs:
           if npm view "$name@$version" version >/dev/null 2>&1; then
             echo "$name@$version is already on npm, nothing to publish"
           else
-            npm publish
+            if [[ "$version" == *-* ]]; then
+              npm_tag="${version#*-}"
+              npm_tag="${npm_tag%%.*}"
+              npm publish --tag "$npm_tag"
+            else
+              npm publish
+            fi
           fi

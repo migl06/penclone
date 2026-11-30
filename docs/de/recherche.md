@@ -193,6 +193,11 @@ Grenzen: Das Blatt legt Zeilenanfang und Zeilenabstand fest; Zeilenanfang, Zeile
 bleiben Annahmen. Eine erste Version glättete die Grundlinie mit dem Median über 9 Cluster und maß danach die Korrelationslänge;
 die ≈ 6 x-Höhen waren die Fensterbreite der Glättung, nicht die des Schreibers – deshalb das Variogramm.
 
+Bei direkten Tablet-Aufnahmen (`written.json`) speichert `layout.json` zusätzlich Format-1-Zusammenfassungen von Druck,
+Neigung und Geschwindigkeit in x-Höhen des Schreibers pro Sekunde. PDF-Importe enthalten diese Metadaten nicht. Die
+beschreibenden Statistiken bleiben im lokalen Profil und werden noch nicht vom Renderer verwendet; ihre Wirkung auf erzeugte
+Schrift muss gesondert geprüft werden.
+
 Verwendete Verfahren, für dieses Projekt nicht neu gelesen (Standard): Liangs Silbentrennung (F. M. Liang, *Word Hy-phen-a-tion
 by Com-put-er*, Stanford 1983) mit den hyph-utf8-Mustern `de-1996` (gelesen: Dateikopf – MIT-Lizenz, Version 28.02.2024,
 36.709 Muster); Linienvereinfachung nach Ramer–Douglas–Peucker (Ramer 1972; Douglas & Peucker 1973), Toleranz 0,02 mm;

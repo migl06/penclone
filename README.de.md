@@ -8,7 +8,7 @@ Deutsch zuerst (ä ö ü ß, „Anführungszeichen“, Silbentrennung), Englisch
 
 penclone nimmt ein paar Seiten deiner Handschrift (Vektor-Striche vom Tablet oder experimentell einen Scan des Probeblatts),
 macht aus jedem Zeichen mehrere Varianten und schreibt damit neuen Text. Anders als bei Handschrift-Schriftarten sieht derselbe Buchstabe nie zweimal gleich aus:
-Varianten werden zufällig gewählt, die Grundlinie wandert wie bei dir, der Druck ändert sich, und Buchstaben werden nach ihrer
+Varianten werden zufällig gewählt, die Grundlinie wandert wie bei dir, die Strichbreite variiert, und Buchstaben werden nach ihrer
 tatsächlichen Tinte gesetzt, damit sie sich nie berühren.
 
 Gedacht für: Lernzettel, Briefe und Karten, Antworten auf Arbeitsblättern, Mockups.
@@ -21,12 +21,18 @@ gedacht. Solche Schrift lässt sich noch nicht zuverlässig in Buchstaben zerleg
 > nur fehlende Zeichen), Layout mit
 > deutscher Silbentrennung und einem aus deinen Proben gemessenen Zeilenmodell, Papier (liniert, kariert, punktiert, deutsche
 > Lineaturen, dein eigenes eingescanntes Papier), Stifte und iPad-Look, Arbeitsblätter, PDF / SVG / PNG und bearbeitbare Tinte
-> (Xournal++, InkML, Excalidraw), MCP-Server, Skill. Noch nicht: Lesbarkeit messen (OCR), npm-Veröffentlichung.
-> Details: [docs/de/bekannte-probleme.md](docs/de/bekannte-probleme.md), [docs/de/entscheidungen.md](docs/de/entscheidungen.md).
+> (Xournal++, InkML, Excalidraw), MCP-Server, Skill. Noch nicht: ein nutzerseitiger Lesbarkeits-/Qualitätscheck und die
+> npm-Veröffentlichung. OCR-, Stil- und Blindtests gibt es bereits als Forschungsauswertung, aber mit begrenzter Aussagekraft;
+> siehe [docs/paper/realism.md](docs/paper/realism.md). Details:
+> [docs/de/bekannte-probleme.md](docs/de/bekannte-probleme.md), [docs/de/entscheidungen.md](docs/de/entscheidungen.md).
 
 Der Import eingescannter Handschrift ist experimentell: Er erwartet das ausgefüllte penclone-Probeblatt samt Manifest,
 unterstützt Druckschrift statt verbundener Schreibschrift und rekonstruiert nur ungefähre Mittellinien. Zeit, Druck und
 Neigung des Stifts sind in Scans nicht enthalten.
+
+**Glyphen-Sets:** `auto` verwendet weiterhin v1, wenn ein Profil `glyphs.json` hat. v2 und v3 lassen sich mit `--glyph-set`
+auswählen, bleiben aber experimentell: Die bisherigen kleinen Vergleiche können erzeugte Schrift noch von der echten
+Handschrift unterscheiden.
 
 ## Auf Forschung gebaut, nicht geraten
 
@@ -57,7 +63,8 @@ Braucht Node.js ≥ 20, Python 3 mit `numpy scipy pillow` (`pip install -r pipel
 (`pdftocairo`, `pdftoppm`; z. B. `apt install poppler-utils`, `brew install poppler`).
 
 ```bash
-npm install -g github:migl06/penclone      # oder: git clone … && node bin/penclone.js
+npm install -g penclone@beta                # sobald das Beta-Paket veröffentlicht ist
+npm install -g github:migl06/penclone       # derzeit über GitHub verfügbar
 penclone status                             # was da ist und was als Nächstes zu tun ist
 ```
 
@@ -139,10 +146,12 @@ Handschrift ist persönlich. Deine Proben, Glyphen und Profile bleiben **auf dei
 ## Ziel: so menschlich wie möglich
 
 Eine Seite von penclone soll aussehen, als hättest du sie mit der Hand geschrieben – man soll keinen Unterschied sehen. Kein
-Zeichen kommt zweimal gleich vor, keine Zeile ist ganz gerade, kein Abstand ganz gleich. Jede Zufallsentscheidung (Variante,
-Größe, Neigung, Druck, Abstand, Grundlinie) wird aus den Verteilungen gezogen, die in *deinen* Proben gemessen wurden. Die
-Schwankung ist also deine und kein allgemeines Zittern. Alles, was nach Maschine oder ausgeschnittenen Buchstaben aussieht –
-gleiche Wiederholungen, konstante Abstände, parallele Grundlinien, gleichförmige Striche –, gilt als Fehler.
+Zeichen kommt zweimal gleich vor, keine Zeile ist ganz gerade, kein Abstand ganz gleich. Zufallsentscheidungen (Variante,
+Größe, Neigung, Druck, Abstand, Grundlinie) nutzen die Verteilungen aus *deinen* Proben, wo sie gemessen werden können;
+andere Werte sind dokumentierte Annahmen. Druckschwankungen werden derzeit simuliert: `capture` speichert Zeit und Druck, der
+Renderer nutzt sie aber noch nicht. Ziel ist deine eigene Variation statt allgemeinem Zittern. Alles, was nach Maschine oder
+ausgeschnittenen Buchstaben aussieht – gleiche Wiederholungen, konstante Abstände, parallele Grundlinien, gleichförmige
+Striche –, gilt als Fehler.
 
 penclone schreibt **deine eigene** Handschrift aus **deinen eigenen** Proben. Unterschriften gehören nicht dazu: Wo eine
 eigenhändige Unterschrift verlangt ist, zählt eine geplottete oder gedruckte nicht.
@@ -158,8 +167,8 @@ Arbeitsblatt-Werkzeuge aufzurufen. penclone selbst ist kein KI-Modell.
 **Welche Sprachen und Schriftarten unterstützt penclone?** Deutsch zuerst, Englisch ebenfalls. Es ist für Druckschrift
 gemacht, nicht für Schreibschrift.
 
-**Ist penclone produktionsreif?** penclone ist Beta-Software in aktiver Entwicklung. Die Installation erfolgt über GitHub;
-eine npm-Veröffentlichung gibt es noch nicht. Einige Glyphen-Sets und Qualitätsbewertungen sind weiterhin experimentell.
+**Ist penclone produktionsreif?** penclone ist Beta-Software in aktiver Entwicklung. Die npm-Beta wird vorbereitet; bis dahin
+erfolgt die Installation über GitHub. Einige Glyphen-Sets und Qualitätsbewertungen sind weiterhin experimentell.
 
 **Werden Handschrift-Proben hochgeladen?** Nein. Proben und Profile bleiben auf deinem Rechner; penclone lädt nichts hoch.
 
