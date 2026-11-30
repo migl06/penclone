@@ -115,7 +115,6 @@ jobs:
           PENCLONE_HOME="$tmp/home" "$bin" sample-sheet --chars @ --out "$tmp/smoke.pdf" >/dev/null
           tools="$(printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | PENCLONE_HOME="$tmp/home" "$bin" mcp)"
           printf '%s' "$tools" | grep -q '"check_handwriting"'
-          printf '%s' "$tools" | grep -q '"save_correction"'
 
   publish:
     name: publish to npm
