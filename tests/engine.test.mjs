@@ -115,6 +115,23 @@ test('quality check has no false alarms on a clean synthetic render', () => {
   assert.deepEqual(inspectDocument(doc), []);
 });
 
+test('quality check detects clipping on each edge but not ink that only touches an edge', () => {
+  const line = (point) => ({ strokes: [{ pts: [point], w: 1, filled: false }], rule: 0, text: '' });
+  const doc = {
+    pages: [{
+      width: 10, height: 10,
+      lines: [
+        line([-0.01, 5]), line([10.01, 5]), line([5, -0.01]), line([5, 10.01]),
+        line([0.5, 5]), line([9.5, 5]), line([5, 0.5]), line([5, 9.5]),
+      ],
+    }],
+    missing: {}, substituted: {},
+  };
+  assert.deepEqual(inspectDocument(doc).map(({ line: lineNumber, edges }) => [lineNumber, edges]), [
+    [1, ['left']], [2, ['right']], [3, ['top']], [4, ['bottom']],
+  ]);
+});
+
 test('missing characters are reported, look-alikes are used and reported', () => {
   assert.equal(resolve(lib, '’').kind, 'lookalike');                // ’ -> '
   assert.deepEqual(resolve(lib, 'é'), { draw: ['e'], kind: 'base' });   // accent missing -> base letter
