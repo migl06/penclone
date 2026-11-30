@@ -111,6 +111,48 @@ test('local check reports advisory findings and does not keep its temporary rend
   assert.equal(existsSync(join(HOME, 'unexpected.pdf')), false);
 });
 
+test('confirmed corrections are reported, applied, removable, and optional for older profiles', async () => {
+  assert.deepEqual(C.listCorrections({ profile: 'demo' }).corrections, []);
+  assert.throws(
+    () => C.addCorrection({ profile: 'demo', word: 'Hallo', why: 'confirmed preview fix', confirmed: false }),
+    /explicit user confirmation/,
+  );
+
+  const baseline = join(HOME, 'correction-before.pdf');
+  const before = await C.render({ text: 'Hallo Hallo', profile: 'demo', out: baseline });
+  assert.deepEqual(before.correctionsApplied, []);
+
+  const added = C.addCorrection({
+    profile: 'demo', word: 'Hallo', occurrence: 2, rerolls: 1, why: 'the second word looked too small', confirmed: true,
+  });
+  const expected = { id: added.correction.id, word: 'Hallo', occurrence: 2, rerolls: 1, why: 'the second word looked too small' };
+  assert.equal(added.correction.occurrence, 2);
+  assert.equal(C.listCorrections({ profile: 'demo' }).corrections[0].why, 'the second word looked too small');
+
+  const corrected = await C.render({ text: 'Hallo Hallo', profile: 'demo', out: join(HOME, 'correction-after.pdf') });
+  assert.deepEqual(corrected.correctionsApplied, [expected]);
+  assert.notDeepEqual(readFileSync(corrected.files[0]), readFileSync(baseline));
+  assert.deepEqual((await C.check({ text: 'Hallo Hallo', profile: 'demo' })).correctionsApplied, [expected]);
+
+  assert.equal(C.removeCorrection({ profile: 'demo', id: added.correction.id }).removed.id, added.correction.id);
+  assert.deepEqual(C.listCorrections({ profile: 'demo' }).corrections, []);
+  const restored = await C.render({ text: 'Hallo Hallo', profile: 'demo', out: join(HOME, 'correction-restored.pdf') });
+  assert.deepEqual(readFileSync(restored.files[0]), readFileSync(baseline));
+  assert.throws(() => C.removeCorrection({ profile: 'demo', id: added.correction.id }), /correction not found/);
+
+  const cli = [process.execPath, join(import.meta.dirname, '..', 'bin', 'penclone.js')];
+  const saved = spawnSync(cli[0], [...cli.slice(1), 'correction', 'add', 'demo', 'Hallo', '--why', 'confirmed CLI correction', '--confirm'], {
+    env: process.env, encoding: 'utf8',
+  });
+  assert.equal(saved.status, 0, saved.stderr);
+  const correction = JSON.parse(saved.stdout).correction;
+  const listed = spawnSync(cli[0], [...cli.slice(1), 'correction', 'list', 'demo'], { env: process.env, encoding: 'utf8' });
+  assert.equal(listed.status, 0, listed.stderr);
+  assert.equal(JSON.parse(listed.stdout).corrections[0].id, correction.id);
+  const removed = spawnSync(cli[0], [...cli.slice(1), 'correction', 'remove', 'demo', correction.id], { env: process.env, encoding: 'utf8' });
+  assert.equal(removed.status, 0, removed.stderr);
+});
+
 test('length and page options parse units and reject malformed input', async () => {
   assert.equal(C.mm(' 12,5 cm '), 125);
   assert.equal(C.mm('20 PT'), 20 * 25.4 / 72);
@@ -213,6 +255,26 @@ test('MCP server: handshake, tools, a call, errors', async () => {
   assert.equal(res[10].result.isError, true);
   assert.match(res[10].result.content[0].text, /profile not found/);
   assert.equal(Object.keys(res).length, 10);          // no answer to the notification
+});
+
+test('MCP corrections require explicit confirmation and can be listed and removed', async () => {
+  const res = await serveMcp([
+    { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'save_correction', arguments: { profile: 'demo', word: 'Hallo', why: 'preview fix', confirmed: false } } },
+    { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'save_correction', arguments: { profile: 'demo', word: 'Hallo', why: 'preview fix', confirmed: true } } },
+    { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'list_corrections', arguments: { profile: 'demo' } } },
+  ]);
+  assert.equal(res[1].result.isError, true);
+  assert.match(res[1].result.content[0].text, /explicit user confirmation/);
+  assert.equal(res[2].result.isError, undefined);
+  const saved = JSON.parse(res[2].result.content[0].text).correction;
+  assert.equal(JSON.parse(res[3].result.content[0].text).corrections[0].id, saved.id);
+
+  const removed = await serveMcp([
+    { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'remove_correction', arguments: { profile: 'demo', id: saved.id } } },
+    { jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'list_corrections', arguments: { profile: 'demo' } } },
+  ]);
+  assert.equal(JSON.parse(removed[4].result.content[0].text).removed.id, saved.id);
+  assert.deepEqual(JSON.parse(removed[5].result.content[0].text).corrections, []);
 });
 
 test('MCP fill omits preview and literal unplaced text by default', { skip: !hasPython && 'needs Python with numpy and pillow' }, async () => {

@@ -114,6 +114,9 @@ penclone render notes.txt --paper lin27 --pen fineliner -o notes.pdf       # Ger
 penclone render notes.txt --output ipad --paper dotted -o notes.pdf        # digital ink like a notes app
 penclone render notes.txt -o notes.xopp                                    # editable strokes in Xournal++
 penclone check notes.txt --json                                            # local geometry/glyph warnings; no legibility score
+penclone correction add me Käse --why "the K looked too small" --confirm   # persist only after your confirmation
+penclone correction list me                                               # inspect saved reroll corrections
+penclone correction remove me c-...                                       # undo one
 penclone template add block --profile me --from empty_page.jpg             # your own paper, measured from a scan
 penclone fill worksheet.pdf --fields fields.json -o filled.pdf             # answers fitted into boxes, report per field
 penclone prefs me output=paper paper=lined pen=ballpoint                   # remembered defaults
@@ -122,6 +125,8 @@ penclone prefs me output=paper paper=lined pen=ballpoint                   # rem
 Every line break in the text starts a new line. The writing sits on the lines of lined, squared and dotted paper; on squared
 paper every second line is used if the squares are smaller than your line height. Missing characters are left out and reported –
 never replaced by a font. The same `--seed` gives the same result, and changing one word leaves the other lines unchanged.
+Words can be rerolled for one render; a reroll becomes a profile correction only after explicit confirmation, and can be listed
+or removed later.
 
 | Option | Values |
 |---|---|
