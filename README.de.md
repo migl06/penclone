@@ -17,7 +17,8 @@ Gedacht für: Lernzettel, Briefe und Karten, Antworten auf Arbeitsblättern, Moc
 verbunden. Für Schreibschrift (verbundene Schrift, bei der der Stift ganze Wörter lang auf dem Papier bleibt) ist es nicht
 gedacht. Solche Schrift lässt sich noch nicht zuverlässig in Buchstaben zerlegen.
 
-> **Stand: früh, aber benutzbar.** Funktioniert: Handschrift-Profile, Probeblätter (ganz oder nur fehlende Zeichen), Layout mit
+> **Stand: Beta, in aktiver Entwicklung, aber schon benutzbar.** Funktioniert: Handschrift-Profile, Probeblätter (ganz oder
+> nur fehlende Zeichen), Layout mit
 > deutscher Silbentrennung und einem aus deinen Proben gemessenen Zeilenmodell, Papier (liniert, kariert, punktiert, deutsche
 > Lineaturen, dein eigenes eingescanntes Papier), Stifte und iPad-Look, Arbeitsblätter, PDF / SVG / PNG und bearbeitbare Tinte
 > (Xournal++, InkML, Excalidraw), MCP-Server, Skill. Noch nicht: Lesbarkeit messen (OCR), npm-Veröffentlichung.
@@ -141,6 +142,22 @@ gleiche Wiederholungen, konstante Abstände, parallele Grundlinien, gleichförmi
 
 penclone schreibt **deine eigene** Handschrift aus **deinen eigenen** Proben. Unterschriften gehören nicht dazu: Wo eine
 eigenhändige Unterschrift verlangt ist, zählt eine geplottete oder gedruckte nicht.
+
+## Häufige Fragen
+
+**Was ist penclone?** Ein quelloffenes Text-zu-Handschrift- und Handschrift-Synthese-Werkzeug. Es setzt getippten Text mit
+deinen eigenen Stiftstrichen in deiner Druckschrift; es ist keine Handschrift-Schriftart.
+
+**Kann eine KI penclone verwenden?** Ja. Der MCP-Server und der Agent Skill ermöglichen kompatiblen KI-Apps, Schreib- und
+Arbeitsblatt-Werkzeuge aufzurufen. penclone selbst ist kein KI-Modell.
+
+**Welche Sprachen und Schriftarten unterstützt penclone?** Deutsch zuerst, Englisch ebenfalls. Es ist für Druckschrift
+gemacht, nicht für Schreibschrift.
+
+**Ist penclone produktionsreif?** penclone ist Beta-Software in aktiver Entwicklung. Die Installation erfolgt über GitHub;
+eine npm-Veröffentlichung gibt es noch nicht. Einige Glyphen-Sets und Qualitätsbewertungen sind weiterhin experimentell.
+
+**Werden Handschrift-Proben hochgeladen?** Nein. Proben und Profile bleiben auf deinem Rechner; penclone lädt nichts hoch.
 
 ## Mitmachen
 

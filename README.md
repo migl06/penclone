@@ -17,7 +17,8 @@ Typical uses: study notes, letters and cards, answers on worksheets, mockups.
 is not made for cursive (joined-up script, where the pen stays on the paper for whole words); such writing cannot be cut into
 letters reliably yet.
 
-> **Status: early but usable.** Working: handwriting profiles, sample sheets (full or only missing characters), layout with
+> **Status: beta, in active development; early but usable.** Working: handwriting profiles, sample sheets (full or only missing
+> characters), layout with
 > German hyphenation and a line model measured from your samples, paper (lined, squared, dotted, German Lineaturen, your own
 > scanned paper), pens and an iPad look, worksheets, PDF / SVG / PNG and editable ink (Xournal++, InkML, Excalidraw), MCP server,
 > skill. Not yet: legibility measurement (OCR), npm release. Details: [docs/known-issues.md](docs/known-issues.md),
@@ -161,6 +162,22 @@ as a bug.
 
 penclone writes **your own** handwriting from **your own** samples. Signatures are not part of it: where a handwritten signature
 is required, a plotted or printed one does not count.
+
+## FAQ
+
+**What is penclone?** An open-source text-to-handwriting and handwriting-synthesis tool. It renders typed text in your own
+print handwriting from pen strokes you provide; it is not a handwriting font.
+
+**Can an AI assistant use penclone?** Yes. penclone includes an MCP server and an Agent Skill that let compatible AI apps
+call its writing and worksheet tools. penclone itself is not an AI model.
+
+**Which languages and writing styles does it support?** German-first, with English too. It is designed for print handwriting,
+not cursive.
+
+**Is penclone ready for production?** It is beta software in active development. Install from GitHub; there is no npm release
+yet. Some glyph sets and quality evaluations remain experimental.
+
+**Are handwriting samples uploaded?** No. Samples and profiles stay on your computer; penclone uploads nothing.
 
 ## Contributing
 

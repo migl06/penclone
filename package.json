@@ -38,11 +38,21 @@
   },
   "keywords": [
     "handwriting",
+    "handwriting-generator",
+    "handwriting-synthesis",
+    "text-to-handwriting",
+    "handwritten-notes",
+    "digital-ink",
     "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "agent-skill",
     "pdf",
     "svg",
     "german",
+    "english",
+    "ipad",
     "hyphenation",
-    "ink"
+    "worksheets"
   ]
 }
