@@ -464,7 +464,12 @@ Slant lowers HWD slightly (H3 to I1: −0.026, p = 0.010); the inspector changes
 
 **Reroll.** A word can be drawn again alone (`--reroll`, MCP `reroll`), so that an AI or a person who looks at the result can ask for single words
 again (skill, section 3). Tried on a sample text, only the named words changed; flaws that arise from chance can be mended this way, systematic ones
-(a small gap after a comma, a bracket next to a digit) are not, as the sample showed. Not measured: how the writer judges J2 (`research/blind_test.py --condition J2`).
+(a small gap after a comma, a bracket next to a digit) are not, as the sample showed.
+
+**Third test.** Version J2 (slant per character, inspector, digit and bracket sizes): **17 of 20 pairs correct** (85 %, p = 0.003; H3: 19 of 20, F1: 18 of 20).
+In all three wrong answers the generated line was taken for the real one (sentences with "Taxi", with digits and "€", with "Chemie und Cello").
+With 20 pairs and one rater the three versions cannot be ordered (95 % interval of 17 of 20: about 62 % to 97 %); the writer still finds the real line
+in most pairs and says the difference is still visible. The rounds so far have moved the measured features towards the writer's, not the writer's judgement.
 
 ## 8 Discussion
 
