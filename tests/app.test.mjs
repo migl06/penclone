@@ -386,7 +386,7 @@ test('CLI render refuses missing characters unless explicitly allowed', () => {
 test('sample sheet instructions describe experimental scan import and its limits', { skip: !hasPython && 'needs Python' }, () => {
   const sheet = C.sampleSheet({ out: join(HOME, 'scan-guidance.pdf') });
   assert.match(sheet.howToWrite, /Experimental paper path/);
-  assert.match(sheet.howToWrite, /import the scanned PDF or image with this sheet manifest/);
+  assert.match(sheet.howToWrite, /Import the scanned PDF or image with this sheet manifest/);
   assert.match(sheet.howToWrite, /approximate centre lines only/);
   assert.match(sheet.howToWrite, /joined cursive is unsupported/);
 });

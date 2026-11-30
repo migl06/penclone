@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'pipeline'))
 from build_glyphs_v2 import pages_from_pdf
@@ -15,6 +15,18 @@ from scan_strokes import paths, thin
 
 
 class ScanStrokesTests(unittest.TestCase):
+    @staticmethod
+    def camera_like(image):
+        """Deterministic mild shading, sensor noise, blur, and JPEG compression."""
+        source = np.asarray(image, dtype=np.float32)
+        h, w = source.shape
+        x = np.linspace(0, 1, w, dtype=np.float32)[None, :]
+        y = np.linspace(0, 1, h, dtype=np.float32)[:, None]
+        illumination = 0.94 + 0.035 * x + 0.02 * np.sin(y * np.pi)
+        rng = np.random.default_rng(42)
+        noisy = np.clip(source * illumination + 5 + rng.normal(0, 1.5, source.shape), 0, 255).astype(np.uint8)
+        return Image.fromarray(noisy).filter(ImageFilter.GaussianBlur(0.35))
+
     def test_thinning_and_tracing_recover_centerline(self):
         mask = np.zeros((31, 31), dtype=bool)
         mask[14:17, 4:27] = True
@@ -40,21 +52,28 @@ class ScanStrokesTests(unittest.TestCase):
                    round(line['x1'] * scale), round(line['baseline'] * scale)), fill=30, width=2)
         manifest = {'page_pt': [width_pt, height_pt], 'row_height_pt': 34, 'lines': [line]}
         image = image.rotate(1.2, resample=Image.Resampling.BICUBIC, fillcolor=255)
+        camera_image = self.camera_like(image)
 
         with tempfile.TemporaryDirectory() as folder:
-            for suffix in ('png', 'pdf'):
-                path = os.path.join(folder, f'written.{suffix}')
-                if suffix == 'png':
-                    image.save(path, dpi=(150, 150))
+            for name, source, suffix in (
+                ('clean', image, 'png'),
+                ('camera', camera_image, 'jpg'),
+                ('pdf', image, 'pdf'),
+            ):
+                path = os.path.join(folder, f'written-{name}.{suffix}')
+                if suffix == 'pdf':
+                    source.save(path, 'PDF', resolution=150)
+                elif suffix == 'jpg':
+                    source.save(path, quality=78, dpi=(150, 150))
                 else:
-                    image.save(path, 'PDF', resolution=150)
+                    source.save(path, dpi=(150, 150))
                 strokes = pages_from_pdf(path, 1, manifest)
                 occurrences, stats = segment(strokes, manifest)
-                self.assertEqual(stats['words_ok'], 1, (suffix, stats['skipped']))
+                self.assertEqual(stats['words_ok'], 1, (name, stats['skipped']))
                 self.assertEqual([item['char'] for item in occurrences], ['n'] * 8)
                 points = np.concatenate(strokes[1])
-                self.assertAlmostEqual(float(points[:, 1].min()), 132, delta=2)
-                self.assertAlmostEqual(float(points[:, 1].max()), 150, delta=2)
+                self.assertAlmostEqual(float(points[:, 1].min()), 132, delta=3, msg=name)
+                self.assertAlmostEqual(float(points[:, 1].max()), 150, delta=3, msg=name)
 
             multipage_pdf = os.path.join(folder, 'multipage.pdf')
             image.save(multipage_pdf, 'PDF', resolution=150, save_all=True, append_images=[image])
@@ -72,8 +91,8 @@ class ScanStrokesTests(unittest.TestCase):
             os.environ['PENCLONE_HOME'] = folder
             try:
                 profile = create('scan-test')
-                profile, source_id = add_sample_v2('scan-test', os.path.join(folder, 'written.png'), manifest_path)
-                self.assertTrue(written_file(profile, source_id).endswith('written.png'))
+                profile, source_id = add_sample_v2('scan-test', os.path.join(folder, 'written-camera.jpg'), manifest_path)
+                self.assertTrue(written_file(profile, source_id).endswith('written.jpg'))
                 self.assertEqual(build_v2(profile), 0)
                 self.assertTrue(os.path.isfile(os.path.join(profile['_dir'], 'glyphs-v2.json')))
             finally:
