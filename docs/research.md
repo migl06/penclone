@@ -273,3 +273,30 @@ design; none supplies penclone-specific results or a ready-made participant coun
 **Decision rule:** keep `check` advisory and report its hits, misses, and false alarms by defect class. A clean check is not
 proof of legibility, naturalness, or personal-style similarity. Close issue #6 only after its recruitment, privacy,
 evaluation, and limitations criteria have been met with real study results; this protocol alone does not meet them.
+
+### Pilot session run sheet
+
+1. **Before recruiting:** choose one renderer change and one primary question. For this pilot, the writer's preference for
+   which coded output better matches their own hand is primary. Transcription accuracy and independent naturalness
+   ratings are separate secondary outcomes; `check` warnings are logged separately.
+2. **Scope and consent:** start with consenting adults who use supported, separate-letter print. Explain that a facilitator
+   and, if applicable, raters will see generated previews. Do not use another person's profile, signatures, or student
+   documents. Do not record the screen or send files to a cloud service. Allow withdrawal and agree locally on when
+   temporary study copies will be removed; participants retain their own profiles.
+3. **Prepare each pair locally:** use the same fixed, non-personal held-out prompt, page, layout, and render settings for
+   both conditions. Keep the prompt out of profile construction. Randomize which output appears left/right, assign
+   anonymous writer/text/pair codes, and keep the condition key separate from the rating sheet.
+4. **Collect distinct judgments:** the writer chooses A, B, or tie for personal-style similarity. Independent raters see
+   coded outputs without the target text, transcribe what they can read, then rate naturalness separately. They do not
+   judge whose hand it is. Avoid free-text comments that could identify a person or document.
+5. **Keep a local coded table only:** record writer code, rater code, prompt code, pair code, A/B/tie, transcription
+   result, naturalness rating, and `check` warnings by category. Do not store names, contact details, handwriting images,
+   profiles, original strokes, school documents, or the mapping from participant to code in the shared study table.
+6. **After the session:** retain only the agreed local material needed for analysis. Compute transcription errors against
+   the fixed prompt; summarize paired preferences per writer before aggregating. Report counts of writers, raters, prompts,
+   missing ratings, and ties separately. Share only explicitly approved aggregates; never attach per-person rows or images
+   to an issue.
+
+Treat the first sessions as feasibility work: confirm the instructions, local handling, and rating task are understood,
+and estimate variability for a later sample-size calculation. Do not use this pilot alone to claim that one renderer is
+generally more faithful.

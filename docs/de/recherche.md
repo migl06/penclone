@@ -286,3 +286,34 @@ leiten das Studiendesign an, liefern aber weder penclone-Ergebnisse noch eine fe
 Ein unauffälliger Check beweist weder Lesbarkeit noch Natürlichkeit oder persönliche Stilähnlichkeit. Issue #6 erst
 schließen, wenn Rekrutierung, Datenschutz, Auswertung und Einschränkungen durch echte Studienergebnisse belegt sind;
 dieses Protokoll allein erfüllt die Kriterien nicht.
+
+### Ablaufplan für eine Pilotsitzung
+
+1. **Vor der Rekrutierung:** eine Renderer-Änderung und eine primäre Frage auswählen. In diesem Pilot wählt die schreibende
+   Person, welche anonymisierte Ausgabe der eigenen Handschrift ähnlicher sieht. Abschreibgenauigkeit und unabhängige
+   Natürlichkeitsbewertungen sind getrennte sekundäre Ergebnisse; `check`-Warnungen werden separat protokolliert.
+2. **Umfang und Einwilligung:** zunächst einwilligende Erwachsene mit unterstützter Druckschrift und getrennten Buchstaben
+   einbeziehen. Erklären, dass eine betreuende Person und gegebenenfalls Bewertende die Vorschauen sehen. Keine Profile
+   anderer Personen, Signaturen oder Schülerdokumente verwenden. Bildschirm nicht aufzeichnen und keine Dateien an einen
+   Cloud-Dienst senden. Rückzug ermöglichen und lokal vereinbaren, wann temporäre Studienkopien entfernt werden; Profile
+   bleiben bei den Teilnehmenden.
+3. **Jedes Paar lokal vorbereiten:** für beide Bedingungen denselben festen, nicht personenbezogenen und beim Profilaufbau
+   nicht verwendeten Testtext, dieselbe Seite, dasselbe Layout und dieselben Render-Einstellungen verwenden. Links/rechts
+   zufällig anordnen, anonyme Codes für Schreiber, Text und Paar vergeben und den Schlüssel zu den Bedingungen getrennt
+   vom Bewertungsbogen aufbewahren.
+4. **Getrennte Bewertungen erheben:** Schreibende wählen A, B oder Gleichstand zur Ähnlichkeit mit ihrer eigenen Schrift.
+   Unabhängige Bewertende sehen anonymisierte Ausgaben ohne Solltext, schreiben den erkannten Text ab und bewerten danach
+   getrennt die Natürlichkeit. Sie beurteilen nicht, wem die Handschrift gehört. Keine Freitextkommentare erheben, die
+   Personen oder Dokumente identifizieren könnten.
+5. **Nur eine lokale, codierte Tabelle führen:** Schreiber-Code, Bewertenden-Code, Text-Code, Paar-Code, A/B/Gleichstand,
+   Abschreibergebnis, Natürlichkeitsbewertung und `check`-Warnungen je Kategorie erfassen. Keine Namen, Kontaktdaten,
+   Handschriftbilder, Profile, Originalstriche, Schuldokumente oder Zuordnung von Person zu Code in der gemeinsamen
+   Studientabelle speichern.
+6. **Nach der Sitzung:** nur das vereinbarte lokale Material für die Auswertung behalten. Abschreibfehler mit dem festen
+   Testtext vergleichen; gepaarte Präferenzen zunächst je Schreiber zusammenfassen. Anzahl der Schreibenden, Bewertenden
+   und Texte, fehlende Bewertungen und Gleichstände getrennt angeben. Nur ausdrücklich genehmigte Summen teilen; niemals
+   Einzelzeilen oder Bilder an ein Issue anhängen.
+
+Die ersten Sitzungen dienen der Machbarkeit: prüfen, ob Anleitung, lokale Datenverarbeitung und Bewertungsaufgabe
+verständlich sind, und die Streuung für eine spätere Stichprobenplanung schätzen. Aus diesem Pilot allein nicht ableiten,
+dass ein Renderer der Handschrift allgemein besser entspricht.
