@@ -16,6 +16,7 @@ process.env.PENCLONE_OUT = join(HOME, 'out');
 const C = await import('../lib/commands.js');
 const hasPython = !spawnSync('python3', ['-c', 'import numpy, PIL']).status;
 const hasPoppler = !spawnSync('pdftoppm', ['-v']).error;
+const hasMatplotlib = spawnSync('python3', ['-c', 'import matplotlib']).status === 0;
 
 function glyphs() {
   const r = prng(1), g = {};
@@ -24,6 +25,14 @@ function glyphs() {
     g[ch] = [0, 1].map(() => ({ adv: 0.3, s: [[[0.03, 0], [0.12 + r() * 0.02, top], [0.24, 0]]] }));
   }
   return g;
+}
+
+async function serveMcp(messages) {
+  const p = spawn(process.execPath, [join(import.meta.dirname, '..', 'bin', 'penclone.js'), 'mcp'], { env: process.env });
+  p.stdin.end(messages.map((m) => JSON.stringify(m)).join('\n') + '\n');
+  let out = '';
+  for await (const chunk of p.stdout) out += chunk;
+  return Object.fromEntries(out.trim().split('\n').map((l) => JSON.parse(l)).map((m) => [m.id, m]));
 }
 
 before(() => {
@@ -166,30 +175,69 @@ im.save(${JSON.stringify(png)}, dpi=(150, 150))`;
 });
 
 test('MCP server: handshake, tools, a call, errors', async () => {
-  const p = spawn(process.execPath, [join(import.meta.dirname, '..', 'bin', 'penclone.js'), 'mcp'], { env: process.env });
+  mkdirSync(join(HOME, 'out'), { recursive: true });
   const msgs = [
     { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '0' } } },
     { jsonrpc: '2.0', method: 'notifications/initialized' },
     { jsonrpc: '2.0', id: 2, method: 'tools/list' },
-    { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'render_handwriting', arguments: { text: 'Hallo §', preview: hasPoppler } } },
-    { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'render_handwriting', arguments: { text: 'x', output: 'tablet' } } },
-    { jsonrpc: '2.0', id: 5, method: 'unknown/method' },
+    { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'render_handwriting', arguments: { text: 'Hallo §', out: join(HOME, 'out', 'mcp-no-preview.pdf') } } },
+    { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'render_handwriting', arguments: { text: 'Hallo §', out: join(HOME, 'out', 'mcp-preview.pdf'), preview: hasPoppler } } },
+    { jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'render_handwriting', arguments: { text: 'x', output: 'tablet' } } },
+    { jsonrpc: '2.0', id: 6, method: 'unknown/method' },
+    { jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'glyph_report', arguments: { profile: 'demo' } } },
+    { jsonrpc: '2.0', id: 8, method: 'tools/call', params: { name: 'glyph_report', arguments: { profile: 'demo', preview: hasMatplotlib } } },
   ];
-  p.stdin.end(msgs.map((m) => JSON.stringify(m)).join('\n') + '\n');
-  let out = '';
-  for await (const chunk of p.stdout) out += chunk;
-  const res = Object.fromEntries(out.trim().split('\n').map((l) => JSON.parse(l)).map((m) => [m.id, m]));
+  const res = await serveMcp(msgs);
   assert.equal(res[1].result.protocolVersion, '2025-06-18');
   assert.equal(res[1].result.serverInfo.name, 'penclone');
   const names = res[2].result.tools.map((t) => t.name);
-  for (const n of ['get_status', 'render_handwriting', 'fill_page', 'create_sample_sheet', 'import_samples', 'add_template', 'set_preferences']) assert.ok(names.includes(n), n);
+  for (const n of ['get_status', 'render_handwriting', 'fill_page', 'glyph_report', 'create_sample_sheet', 'import_samples', 'add_template', 'set_preferences']) assert.ok(names.includes(n), n);
   const c3 = res[3].result.content;
   assert.ok(JSON.parse(c3[0].text).files[0].endsWith('.pdf'));
   assert.match(c3[1].text, /Ask the user/);
-  if (hasPoppler) assert.equal(c3[2].type, 'image');
-  assert.equal(res[4].result.isError, true);
-  assert.equal(res[5].error.code, -32601);
-  assert.equal(Object.keys(res).length, 5);           // no answer to the notification
+  assert.equal(c3.some((c) => c.type === 'image'), false);
+  const c4 = res[4].result.content;
+  assert.equal(c4.some((c) => c.type === 'image'), hasPoppler);
+  const { files: files3, ...data3 } = JSON.parse(c3[0].text);
+  const { files: files4, ...data4 } = JSON.parse(c4[0].text);
+  assert.deepEqual(data3, data4);
+  assert.deepEqual(readFileSync(files3[0]), readFileSync(files4[0]));
+  assert.equal(res[5].result.isError, true);
+  assert.equal(res[6].error.code, -32601);
+  assert.equal(res[7].result.content.some((c) => c.type === 'image'), false);
+  assert.equal(res[8].result.content.some((c) => c.type === 'image'), hasMatplotlib);
+  assert.equal(Object.keys(res).length, 8);           // no answer to the notification
+});
+
+test('MCP fill omits preview and literal unplaced text by default', { skip: !hasPython && 'needs Python with numpy and pillow' }, async () => {
+  const sheet = join(HOME, 'mcp-sheet.png');
+  const py = `
+from PIL import Image, ImageDraw
+p = 150 / 25.4; im = Image.new('L', (int(210 * p), int(297 * p)), 250); d = ImageDraw.Draw(im)
+for y in (60, 68, 76): d.line([20 * p, y * p, 190 * p, y * p], fill=120, width=2)
+im.save(${JSON.stringify(sheet)}, dpi=(150, 150))`;
+  assert.equal(spawnSync('python3', ['-c', py]).status, 0);
+  const token = 'UNPLACED-PRIVATE-TOKEN-938';
+  const fields = [
+    { box: [18, 52, 175, 28], text: 'ordinary answer' },
+    { box: [20, 150, 20, 6], text: token },
+  ];
+  const res = await serveMcp([
+    { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'fill_page', arguments: { sheet, fields, out: join(HOME, 'out', 'fill-no-preview.pdf') } } },
+    { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'fill_page', arguments: { sheet, fields, out: join(HOME, 'out', 'fill-preview.pdf'), preview: hasPoppler } } },
+  ]);
+  const c1 = res[1].result.content, c2 = res[2].result.content;
+  assert.equal(c1.some((c) => c.type === 'image'), false);
+  assert.equal(c2.some((c) => c.type === 'image'), hasPoppler);
+  const json1 = JSON.parse(c1[0].text), json2 = JSON.parse(c2[0].text);
+  assert.equal(json1.fields[1].fits, false);
+  assert.ok(json1.fields[1].notWrittenCharacters > 0);
+  assert.equal('notWritten' in json1.fields[1], false);
+  assert.equal(JSON.stringify(c1).includes(token), false);
+  const { files: files1, ...data1 } = json1;
+  const { files: files2, ...data2 } = json2;
+  assert.deepEqual(data1, data2);
+  assert.deepEqual(readFileSync(files1[0]), readFileSync(files2[0]));
 });
 
 test('MCP server: invalid JSON values return Invalid Request and do not stop later lines', () => {

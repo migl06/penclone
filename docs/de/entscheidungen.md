@@ -56,12 +56,12 @@ darüber; nichts geht nur in einer Oberfläche und in der anderen nicht.
 | Probeblatt erzeugen (alle Sätze oder nur fehlende Zeichen) | `penclone sample-sheet [--chars "§@"]` | `create_sample_sheet` | **fertig** |
 | Geschriebenes Blatt importieren und bauen | `penclone import NAME blatt.pdf --manifest sheet.json` | `import_samples` | **fertig** |
 | Glyphen-Bibliothek neu bauen | `penclone profile build NAME [--only v1\|v2\|chars]` | `build_profile` | **fertig** |
-| Qualitätsbericht, Kontaktbogen | `penclone report NAME --sheet bild.png` | `glyph_report` (mit Bild) | **fertig** |
+| Qualitätsbericht, Kontaktbogen | `penclone report NAME --sheet bild.png` | `glyph_report` (Bericht; Kontaktbogen nur mit `preview: true`) | **fertig** |
 | Voreinstellungen (Ausgabe, Stift, Farbe, Papier, Seite, Sprache, Format) | `penclone prefs NAME key=value` | `set_preferences` | **fertig** |
 | Eigene Papiervorlage (Scan oder Parameter) | `penclone template add NAME --from scan.pdf` | `add_template` | **fertig** |
-| Text schreiben | `penclone render datei.txt --output paper\|ipad --pen … --paper … -o x.pdf\|svg\|png\|xopp\|inkml\|excalidraw` | `render_handwriting` (Datei + Vorschau) | **fertig** |
+| Text schreiben | `penclone render datei.txt --output paper\|ipad --pen … --paper … -o x.pdf\|svg\|png\|xopp\|inkml\|excalidraw` | `render_handwriting` (Datei + optionale Vorschau, standardmäßig aus) | **fertig** |
 | Papier, Stifte, Formate auflisten | `penclone styles` | `list_styles` | **fertig** |
-| Text in Felder eines Scans/PDFs schreiben, eingepasst | `penclone fill blatt.pdf --fields felder.json` | `fill_page` (Vorschau + Bericht pro Feld) | **fertig** |
+| Text in Felder eines Scans/PDFs schreiben, eingepasst | `penclone fill blatt.pdf --fields felder.json` | `fill_page` (Bericht pro Feld + optionale Vorschau, standardmäßig aus) | **fertig** |
 | Anonyme Statistik für die Regel-Prüfung | `penclone validate NAME` | `anonymous_statistics` | **fertig** |
 | Optionale persönliche Ausnahme (normalerweise unnötig) | `penclone profile override …`, `profile block …` | – (bewusst nur CLI: soll selten sein) | fertig |
 | Proben am iPad aufnehmen (Zeit, Druck, Neigung) | `penclone capture NAME [--chars C]` | `start_capture` | **fertig** (aufgezeichnet; Zeit/Druck nutzt die Engine noch nicht) |
@@ -223,7 +223,9 @@ und passt den Text ein. Ein eigener Erkennungsschritt ist nicht nötig.**
    einen größeren Kasten wählen.
 3. penclone **richtet sich an der Seite aus**: Sind im Kasten Linien, steht die Schrift darauf (Linienerkennung im Kasten, z. B.
    Hough-Transformation, Duda & Hart, CACM 1972). Der Kasten der KI darf also grob sein.
-4. penclone gibt Ergebnis, Vorschaubild und einen Passt-Bericht pro Feld zurück; die KI prüft die Vorschau und korrigiert bei Bedarf.
+4. penclone gibt Ergebnis und Passt-Bericht pro Feld zurück. MCP liefert standardmäßig keine Vorschau; `preview: true` wird
+   nur verwendet, wenn der Nutzer ausdrücklich möchte, dass die verbundene KI das Bild prüft. Andernfalls öffnet der Nutzer
+   die lokal gespeicherte Datei.
 
 Warum penclone den Platz misst und nicht die KI:
 
@@ -249,8 +251,9 @@ penclone fill blatt.pdf --fields felder.json --profile ich --pen ballpoint -o au
 penclone detect-fields blatt.pdf -o felder.json --preview felder.png                           # optionale Hilfe
 ```
 
-MCP-Werkzeuge: `fill_page` (PDF, Vorschau und Passt-Bericht pro Feld: verwendete Größe, Überlauf), `detect_fields` (optional). Der
-Skill beschreibt den Ablauf: Seite ansehen → Feldliste schreiben → ausfüllen → Vorschau und Bericht prüfen → nachbessern.
+MCP-Werkzeuge: `fill_page` (PDF und Passt-Bericht pro Feld; Vorschau nur auf Wunsch), `detect_fields` (optional). Der Bericht
+enthält Status und Zähler, nicht den wörtlichen Text, der nicht hineinpasste. Der Skill beschreibt den Ablauf: Seite ansehen →
+Feldliste schreiben → ausfüllen → lokale Datei oder ausdrücklich angeforderte Vorschau prüfen → nachbessern.
 
 Auch dein eigenes Papier geht als Vorlage: `--paper mein_papier_scan.pdf` nimmt jeden Scan oder jedes PDF als Seitenhintergrund.
 
@@ -260,8 +263,9 @@ Auch dein eigenes Papier geht als Vorlage: `--paper mein_papier_scan.pdf` nimmt 
   mit `PENCLONE_HOME=./data`. `data/`, `profiles/`, `samples/`, `scans/`, `*.zip`, `*.pdf`, `*.svg` und Glyphen-Dateien werden von Git
   ignoriert.
 - Die CI lehnt jeden Commit ab, der solche Dateien enthält („No handwriting data in the repository“).
-- penclone lädt nichts hoch. Nur was ein KI-Programm selbst verschickt (z. B. ein Vorschaubild, das du es ansehen lässt), verlässt
-  deinen Rechner.
+- penclone lädt keine Daten hoch. Seitenvorschauen und Glyphen-Kontaktbögen werden über MCP standardmäßig nicht zurückgegeben;
+  mit `preview: true` geht das Bild an den konfigurierten MCP-Host, dessen Verarbeitung außerhalb von penclone liegt. Ohne
+  Beleg zur Host-Konfiguration nicht von einem Cloud-Upload sprechen.
 
 ## 11. Einweisung: penclone kennt den nächsten Schritt, die KI (oder ein Assistent) fragt nur das Nötige
 
@@ -318,8 +322,8 @@ Wie das Papier gewählt wird (das erste Zutreffende gilt):
    selbst
 5. `blank`
 
-`penclone styles` listet eingebaute und eigene Vorlagen; das MCP-Werkzeug `list_styles` liefert sie mit kleinen Vorschaubildern,
-damit die KI die Auswahl zeigen kann.
+`penclone styles` listet eingebaute und eigene Vorlagen; das MCP-Werkzeug `list_styles` liefert Namen sowie verfügbare Papier-,
+Stift-, Seiten- und Formatoptionen. Es liefert keine Vorschaubilder.
 
 ## 13. Die Engine ohne Browser (P2)
 
@@ -358,7 +362,7 @@ erzwungen.
 
 | Teil | Entscheidung | Grundlage |
 |---|---|---|
-| MCP-Server | JSON-RPC 2.0 über stdin/stdout, ohne SDK geschrieben (keine Abhängigkeiten); nur Werkzeuge; Antworten mit JSON-Bericht und PNG-Vorschau; Server-Anweisungen sagen der KI, zuerst `get_status` aufzurufen und bei **fehlenden Zeichen den Nutzer zu fragen** | MCP-Spezifikation (Tools, stdio) |
+| MCP-Server | JSON-RPC 2.0 über stdin/stdout, ohne SDK geschrieben (keine Abhängigkeiten); nur Werkzeuge; Antworten mit JSON-Bericht; Seitenvorschauen und Glyphen-Kontaktbögen nur mit `preview: true` und auf ausdrücklichen Nutzerwunsch; Server-Anweisungen sagen der KI, zuerst `get_status` aufzurufen und bei **fehlenden Zeichen den Nutzer zu fragen** | MCP-Spezifikation (Tools, stdio) |
 | Fehlende Zeichen | nie Schriftart-Ersatz; gemeldet, und die KI fragt: jetzt auf einem **Zeichenblatt** schreiben (`n§n n§n n§n`, die n liefern Größe und Grundlinie, so lassen sich einzelne Zeichen ohne das ganze Blatt nachtragen), weglassen oder ersetzen | eigener Entwurf; n = x-Höhen-Buchstabe, daran misst die Pipeline die x-Höhe |
 | Papier | eingebaute Vorlagen als Vektoren; Grundlinien auf den Linien; bei Karo/Punkten jede k-te Linie, damit der Zeilenabstand mindestens der natürliche ist | §12; k: Annahme |
 | Eigenes Papier aus einem Scan | `pipeline/scan_paper.py`: Geraderichten über Projektionsprofile, Linien/Karos/Punkte/Randlinien aus Zeilen- und Spaltenprofilen, Abstand per Ausgleichsgerade über alle Linien; bereinigter Scan bleibt Hintergrund | synthetische Test-Scans (liniert 7,1 mm, Karo und Punkte 5 mm, um 1,2° gedreht): Abstand auf 0,01 mm, Schräglage erkannt |

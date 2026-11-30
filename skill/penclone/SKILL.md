@@ -6,7 +6,9 @@ description: Write text in the user's own handwriting (from their real pen strok
 # penclone
 
 penclone turns text into the user's own handwriting. It needs a **handwriting profile** made from a sample sheet the user
-wrote once. Everything runs locally; nothing is uploaded.
+wrote once. Rendering and profile processing run locally. When MCP is connected, its configured host receives tool responses;
+page and glyph preview images are not returned unless the user explicitly asks the AI to inspect them. Host-side handling is
+outside penclone's control.
 
 Run every step with the command line (`penclone …`, or `node /path/to/penclone/bin/penclone.js …`). Prefer `--json` where
 offered and read the result instead of guessing. If an MCP server named penclone is connected, its tools do the same.
@@ -56,8 +58,10 @@ ones and ask what to do:
 
 Never replace a missing character silently and never use a font instead.
 
-**Look at the result yourself before you hand it over, and draw the words again that look wrong.** Rendering is random: most
-words are fine, a few are off. Open the PNG (the MCP tool returns a preview) and check the known tells:
+**Inspect the result before you hand it over, and draw the words again that look wrong.** Rendering is random: most words are
+fine, a few are off. With MCP, do not request `preview: true` unless the user explicitly asks the connected AI to inspect the
+image; otherwise rely on the report and let the user open the saved local file. Never claim to have visually inspected an
+image that was not returned. When the user authorizes a preview, check the known tells:
 
 - a capital that looks like a lower-case letter, or a lower-case letter as big as a capital;
 - brackets, digits or punctuation that are tiny next to the rest of the line, or too far from their neighbours;
@@ -101,5 +105,5 @@ box in mm; penclone fits the text, writes on printed lines and reports what does
 
 - Ask before writing files the user did not ask for; use the paths they give.
 - Write only in the user's own handwriting (their own profile). Leave signature fields empty for the user to sign by hand.
-- Never send handwriting samples, glyph files or profiles anywhere. `penclone validate NAME` gives anonymous numbers the user
-  may choose to share.
+- Never send handwriting samples, glyph files or profiles anywhere. A rendered page or glyph contact sheet is a separate,
+  explicit preview-sharing choice. `penclone validate NAME` gives anonymous numbers the user may choose to share.
