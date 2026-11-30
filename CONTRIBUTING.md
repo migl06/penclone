@@ -14,6 +14,8 @@ Thanks for helping! Bug reports, ideas and code are all welcome. *Deutsch ist f√
 penclone uses the usual GitHub flow. Nobody pushes to `main` directly; every change goes through a pull request that the
 maintainer reviews and merges.
 
+AI-assisted contributions must also follow the repository-wide issue and history workflow in [AGENTS.md](AGENTS.md).
+
 1. **Fork** the repository and create a branch: `git switch -c fix-colon-spacing`.
 2. Make your change. Keep pull requests small and about one thing.
 3. Run the checks locally (the same ones CI runs):
