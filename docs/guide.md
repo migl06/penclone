@@ -9,14 +9,17 @@ and poppler (`pdftocairo`, `pdftoppm`). Poppler is used for scans and worksheets
 
 ```bash
 npm install -g github:migl06/penclone
-python3 -m pip install numpy scipy pillow
+python3 -m venv "$HOME/.venvs/penclone"
+"$HOME/.venvs/penclone/bin/python" -m pip install numpy scipy pillow
+export PYTHON="$HOME/.venvs/penclone/bin/python"
 sudo apt install poppler-utils                  # macOS: brew install poppler
 penclone status
 ```
 
-The GitHub install follows the repository's default branch; it is not a version-pinned release. `penclone report` also needs
-`matplotlib` (`python3 -m pip install matplotlib`). Windows is not currently covered by the documented install and validation
-path.
+Keep the `PYTHON` setting in your shell startup file so penclone uses this environment in future terminals. The GitHub install
+follows the repository's default branch; it is not a version-pinned release. `penclone report` also needs `matplotlib`
+(`"$HOME/.venvs/penclone/bin/python" -m pip install matplotlib`). Windows is not currently covered by the documented install
+and validation path.
 
 `penclone status` always tells you the next step.
 

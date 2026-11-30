@@ -12,14 +12,17 @@ Bis das npm-Beta-Paket veröffentlicht ist, installierst du die aktuelle GitHub-
 
 ```bash
 npm install -g github:migl06/penclone
-python3 -m pip install numpy scipy pillow
+python3 -m venv "$HOME/.venvs/penclone"
+"$HOME/.venvs/penclone/bin/python" -m pip install numpy scipy pillow
+export PYTHON="$HOME/.venvs/penclone/bin/python"
 sudo apt install poppler-utils                  # macOS: brew install poppler
 penclone status
 ```
 
+Damit penclone die Umgebung auch in künftigen Terminals verwendet, übernimm die Einstellung `PYTHON` in deine Shell-Startdatei.
 Die GitHub-Installation verwendet den aktuellen Standard-Branch des Repositorys und ist keine auf eine Version festgelegte
-Veröffentlichung. `penclone report` braucht zusätzlich `matplotlib` (`python3 -m pip install matplotlib`). Windows gehört
-derzeit nicht zum dokumentierten Installations- und Prüfpfad.
+Veröffentlichung. `penclone report` braucht zusätzlich `matplotlib` (`"$HOME/.venvs/penclone/bin/python" -m pip install matplotlib`).
+Windows gehört derzeit nicht zum dokumentierten Installations- und Prüfpfad.
 
 `penclone status` sagt dir immer, was als Nächstes zu tun ist.
 

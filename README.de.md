@@ -67,14 +67,17 @@ Profils läuft selbst in Node.js.
 
 ```bash
 npm install -g github:migl06/penclone
-python3 -m pip install numpy scipy pillow
+python3 -m venv "$HOME/.venvs/penclone"
+"$HOME/.venvs/penclone/bin/python" -m pip install numpy scipy pillow
+export PYTHON="$HOME/.venvs/penclone/bin/python"
 sudo apt install poppler-utils              # macOS: brew install poppler
 penclone status                             # erster Schritt nach der Installation
 ```
 
-Für `penclone report` installiere zusätzlich `matplotlib` mit `python3 -m pip install matplotlib`. Die GitHub-Installation
-verwendet den aktuellen Standard-Branch des Repositorys und ist keine auf eine Version festgelegte Veröffentlichung. Windows
-gehört derzeit nicht zum dokumentierten Installations- und Prüfpfad.
+Damit penclone die Umgebung auch in künftigen Terminals verwendet, übernimm die Einstellung `PYTHON` in deine Shell-Startdatei.
+Für `penclone report` installiere zusätzlich `matplotlib` mit `"$HOME/.venvs/penclone/bin/python" -m pip install matplotlib`.
+Die GitHub-Installation verwendet den aktuellen Standard-Branch des Repositorys und ist keine auf eine Version festgelegte
+Veröffentlichung. Windows gehört derzeit nicht zum dokumentierten Installations- und Prüfpfad.
 
 ## Drei Zugänge
 
