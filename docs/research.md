@@ -79,9 +79,25 @@ Read: tutorials/forum posts ([High-Logic](https://www.high-logic.com/font-editor
 
 ## 7. Spacing like type designers: HT Letterspacer
 
-Read: project page/README ([GitHub](https://github.com/huertatipografica/HTLetterspacer)). Sets side bearings from the
-**white area** next to a glyph (within a height band, with a depth limit), not from the closest point. Fits as a replacement for
-penclone's pure minimum distance (A8).
+Read: project page/README ([GitHub](https://github.com/huertatipografica/HTLetterspacer)). It sets side bearings from the
+**white area** next to a glyph (within a height band, with a depth limit), not from the closest point. This is a metric
+principle for type design, not evidence that the same method improves handwriting synthesis.
+
+### Penclone spacing experiment (hypothesis; not yet evaluated)
+
+- During profile building, measure the positive horizontal white space in shared ink-profile bands, normalised by x-height.
+  Weight bands inside the x-height more strongly than ascender/descender bands, and require at least three shared bands so an
+  isolated stroke intersection is not treated as an area estimate. The renderer solves for the same weighted mean after
+  choosing the glyph variants; its existing ink-distance guard still prevents unintended contacts. With too few shared bands,
+  retain the previous clearance-based fallback.
+- Learn a global profile target, then character-side shifts, then ordered-pair targets. Pair and side summaries require at
+  least three observations from two distinct word strings. Pair effects are shrunk toward the profile/side estimate by
+  `n/(n+8)`. These thresholds and weights are pilot assumptions, not results from the cited work.
+- Store only aggregate counts and measurements in the local profile; do not retain the words or raw strokes in spacing
+  statistics. Duplicate occurrences of the same word do not add independent context evidence.
+- The metric, side fallback, and shrinkage are implemented, but no controlled multi-writer or blinded writer evaluation has
+  established a quality gain. Keep A8 open until the global-area model is compared with the previous clearance model and the
+  pair/side model is compared with the global-area model on held-out writers.
 
 ## 8. Measure instead of guess
 

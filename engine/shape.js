@@ -28,16 +28,19 @@ export const SHAPE = {
 };
 
 // ink profile: leftmost / rightmost ink per horizontal band, used to space letters so that they never touch
-const NB = 30, BY0 = -1.1, BH = 0.05;
+const NB = 30, BY0 = -1.1, BH = 0.05, MIN_AREA_BANDS = 3;
 
 /**
  * @typedef {{ch: string, polys: number[][][], filled: boolean, w: number, W: number, L: (number|null)[], R: (number|null)[]}} Glyph
  * @typedef {{glyph: Glyph, x: number, join?: boolean}} Placed
  * @typedef {{text: string, placed: Placed[], charStart: number[], width: number, missing: string[], substituted: string[], key: string[],
- *   spacing: {clear: (number|undefined)[], joined: boolean[], separate?: number}}} Word
- * @typedef {{clearance?: number[], joins?: boolean, widthSd?: number, pressSd?: number, jitter?: number, wobble?: number, punctClearance?: number[], punct?: boolean, inspect?: boolean|{lo?: number, hi?: number}, continuation?: boolean,
+ *   spacing: {clear: (number|undefined)[], joined: boolean[], area?: boolean[], fallbackClear?: (number|undefined)[], separate?: number}}} Word
+ * @typedef {{clearance?: number[], areaClearance?: number[], pairAreaClearance?: Record<string, {n: number, quantiles: number[]}>,
+ *   areaAfter?: Record<string, {n: number, shift: number}>, areaBefore?: Record<string, {n: number, shift: number}>, areaCap?: number,
+ *   joins?: boolean, widthSd?: number, pressSd?: number, jitter?: number, wobble?: number, punctClearance?: number[], punct?: boolean, inspect?: boolean|{lo?: number, hi?: number}, continuation?: boolean,
  *   deck?: boolean, centreGaps?: boolean, separate?: number, clearanceScale?: number}} Style
  *   clearance: quantiles (em) of the white between neighbouring letters, measured from the writer (else a fixed minimum);
+ *   areaClearance / pairAreaClearance: quantiles (em) of weighted white area across shared ink bands;
  *   joins: join letters where the writer's variants were joined; widthSd / pressSd: pen width variation per letter / word;
  *   jitter: factor on every per-use shape variation (size, scale, rotation, shear, wobble), 1 = the values above; wobble: amplitude
  *   (em) of the two sine bends of every letter, default SHAPE.wobble (0);
@@ -213,10 +216,53 @@ function gapBetween(prev, g, clear = SHAPE.clear, minGap = SHAPE.minGap) {
   return mn === Infinity ? 0 : Math.max(minGap, clear - mn);
 }
 
+/** Box gap that makes the weighted mean white width across shared bands reach `target`. */
+function areaGapBetween(prev, g, target, minGap = WIDE_MIN_GAP) {
+  const bands = [];
+  for (let i = 0; i < NB; i++) {
+    if (prev.R[i] === null || g.L[i] === null) continue;
+    const y = BY0 + (i + 0.5) * BH;
+    bands.push({ gap: prev.W - prev.R[i] + g.L[i], weight: y >= -0.42 && y <= 0 ? 1 : 0.25 });
+  }
+  if (bands.length < MIN_AREA_BANDS) return undefined;
+  const totalWeight = bands.reduce((sum, b) => sum + b.weight, 0);
+  const mean = (offset) => bands.reduce((sum, b) => sum + Math.max(0, b.gap + offset) * b.weight, 0) / totalWeight;
+  let lo = minGap, hi = Math.max(lo, target - Math.min(...bands.map((b) => b.gap)));
+  for (let i = 0; i < 24; i++) {
+    const mid = (lo + hi) / 2;
+    if (mean(mid) < target) lo = mid;
+    else hi = mid;
+  }
+  return Math.max(hi, gapBetween(prev, g, SHAPE.clear, minGap));
+}
+
+function quantileAt(q, p) {
+  const t = p * (q.length - 1), i = Math.floor(t), f = t - i;
+  return q[i] + (q[Math.min(i + 1, q.length - 1)] - q[i]) * f;
+}
+
+/** Global area prior, adjusted by measured glyph sides and then by a supported ordered pair. */
+function areaQuantiles(left, right, style) {
+  const global = style.areaClearance;
+  if (!global?.length) return undefined;
+  const shifts = [];
+  for (const side of [style.areaAfter?.[left], style.areaBefore?.[right]]) {
+    if (side?.n > 0) shifts.push(side.shift * side.n / (side.n + 8));
+  }
+  const fallback = global.map((v) => v + (shifts.length ? shifts.reduce((a, b) => a + b, 0) / shifts.length : 0));
+  const pair = style.pairAreaClearance?.[`${left}>${right}`];
+  if (!pair) return fallback.map((v) => Math.min(v, style.areaCap ?? Infinity));
+  const weight = pair.n / (pair.n + 8);
+  return pair.quantiles.map((v, i) => {
+    const base = quantileAt(fallback, pair.quantiles.length > 1 ? i / (pair.quantiles.length - 1) : 0.5);
+    return Math.min(base + (v - base) * weight, style.areaCap ?? Infinity);
+  });
+}
+
 /**
  * Positions of glyphs placed one after another.
  * @param {Glyph[]} glyphs
- * @param {{clear?: number[], joined?: boolean[], separate?: number}} [o] separate: see below; clear: white between the ink of glyph i-1 and i (em) per glyph;
+ * @param {{clear?: (number|undefined)[], joined?: boolean[], area?: boolean[], fallbackClear?: (number|undefined)[], separate?: number}} [o] separate: see below; clear: target white gap for the ink of glyph i-1 and i (em) per glyph;
  *   joined: glyph i continues the exit stroke of glyph i-1 (its entry point is put on that exit point).
  */
 export function place(glyphs, o = {}) {
@@ -243,6 +289,9 @@ export function place(glyphs, o = {}) {
       if (o.joined?.[i] && p.jo !== undefined && g.ji !== undefined) {
         const e = p.polys[p.jo], s = g.polys[g.ji];
         x += e[e.length - 1][0] - s[0][0];
+      } else if (o.area?.[i]) {
+        const areaGap = areaGapBetween(p, g, o.clear?.[i] ?? 0, WIDE_MIN_GAP);
+        x += p.W + (areaGap ?? gapBetween(p, g, o.fallbackClear?.[i] ?? SHAPE.clear, WIDE_MIN_GAP));
       } else if (o.clear?.[i] !== undefined) {
         x += p.W + gapBetween(p, g, o.clear[i], WIDE_MIN_GAP);
       } else {
@@ -283,7 +332,9 @@ export function shapeWord(lib, text, o) {
   /** @type {Glyph[]} */ const glyphs = [];
   /** @type {(number|undefined)[]} */ const clear = [];
   /** @type {boolean[]} */ const joined = [];
-  let prevV = null, prevLetter = false;
+  /** @type {boolean[]} */ const area = [];
+  /** @type {(number|undefined)[]} */ const fallbackClear = [];
+  let prevV = null, prevLetter = false, prevChar = '';
   const charStart = [], missing = [], substituted = [];
   const chars = [...text];
   // letters only count for the position in the word (punctuation does not start or end a word)
@@ -339,12 +390,17 @@ export function shapeWord(lib, text, o) {
       // measured clearance is between centre lines; the ink profile includes the pen, so subtract one pen width
       const pq = st.punctClearance && (!letter || !prevLetter) ? st.punctClearance : st.clearance;
       const sampled = pq ? fromQuantiles(rs, pq) - penW : undefined;
-      clear.push(cont && prevV?.ng !== undefined ? prevV.ng - penW : sampled);
+      const continuationClear = cont && prevV?.ng !== undefined ? prevV.ng - penW : undefined;
+      const areaQ = letter && prevLetter && continuationClear === undefined ? areaQuantiles(prevChar, c, st) : undefined;
+      const areaSample = areaQ ? fromQuantiles(rs, areaQ) - penW : undefined;
+      clear.push(continuationClear ?? areaSample ?? sampled);
+      area.push(areaSample !== undefined);
+      fallbackClear.push(sampled);
       glyphs.push(g);
-      prevV = vs[vi]; prevLetter = letter;
+      prevV = vs[vi]; prevLetter = letter; prevChar = c;
     }
   });
-  const spacing = { clear, joined, separate: st.separate };
+  const spacing = { clear, joined, area, fallbackClear, separate: st.separate };
   const placed = place(glyphs, spacing);
   return { text, placed, charStart, width: wordWidth(placed), missing, substituted, key: o.key.map(String), spacing };
 }
@@ -367,6 +423,7 @@ export function splitWord(lib, word, at, o) {
   const tailText = chars.slice(at).join('');
   const cs = (from, to) => word.charStart.slice(from, to).map((g) => g - word.charStart[from]);
   const headStart = cs(0, at);
+  let addedHyphen = false;
   if (o.hyphen !== false && !/[-‐‑–]$/.test(headText)) {
     const res = resolve(lib, '-');
     if (res.kind !== 'missing') {
@@ -377,12 +434,23 @@ export function splitWord(lib, word, at, o) {
       headStart.push(headG.length);
       headG.push(prepare(c, vs[Math.floor(r() * vs.length)], r, { sz: 1, rot: 0 }, SHAPE.pen * press));
       headText += '-';
+      addedHyphen = true;
     }
   }
   const sp = word.spacing ?? { clear: [], joined: [] };
-  const headSp = { clear: sp.clear.slice(0, gi), joined: sp.joined.slice(0, gi), separate: sp.separate };
-  while (headSp.clear.length < headG.length) { headSp.clear.push(sp.clear[gi]); headSp.joined.push(false); }
-  const tailSp = { clear: [undefined, ...sp.clear.slice(gi + 1)], joined: [false, ...sp.joined.slice(gi + 1)], separate: sp.separate };
+  const headSp = {
+    clear: sp.clear.slice(0, gi), joined: sp.joined.slice(0, gi), area: sp.area?.slice(0, gi),
+    fallbackClear: sp.fallbackClear?.slice(0, gi), separate: sp.separate,
+  };
+  while (headSp.clear.length < headG.length) {
+    headSp.clear.push(addedHyphen ? sp.fallbackClear?.[gi] : sp.clear[gi]); headSp.joined.push(false);
+    headSp.area?.push(addedHyphen ? false : (sp.area?.[gi] ?? false)); headSp.fallbackClear?.push(sp.fallbackClear?.[gi]);
+  }
+  const tailSp = {
+    clear: [undefined, ...sp.clear.slice(gi + 1)], joined: [false, ...sp.joined.slice(gi + 1)],
+    area: [false, ...(sp.area?.slice(gi + 1) ?? [])],
+    fallbackClear: [undefined, ...(sp.fallbackClear?.slice(gi + 1) ?? [])], separate: sp.separate,
+  };
   const head = place(headG, headSp), tail = place(tailG, tailSp);
   return [
     { ...word, text: headText, placed: head, width: wordWidth(head), charStart: headStart, spacing: headSp },

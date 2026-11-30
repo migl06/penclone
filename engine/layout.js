@@ -35,6 +35,8 @@ export const LAYOUT = {
 export function measured(layoutJson) {
   if (!layoutJson) return {};
   const m = {};
+  const validQuantiles = (q) => Array.isArray(q) && q.length >= 2
+    && q.every((v, i) => Number.isFinite(v) && (!i || v >= q[i - 1]));
   if (layoutJson.x_height_pt) m.xHeight = layoutJson.x_height_pt * 25.4 / 72;
   const wg = layoutJson.word_gap;
   if (wg && wg.n >= 30) m.wordGap = { median: wg.median, q1: wg.q1, q3: wg.q3 };
@@ -52,6 +54,20 @@ export function measured(layoutJson) {
   const ls = layoutJson.letter_spacing;
   if (ls && ls.n >= 30 && ls.clearance?.quantiles) m.letterClearance = ls.clearance.quantiles;
   if (ls && ls.punct?.n >= 8 && ls.punct.quantiles) m.punctClearance = ls.punct.quantiles;
+  const area = ls?.area;
+  if (area?.n >= 30 && validQuantiles(area.quantiles)) m.letterAreaClearance = area.quantiles;
+  if (area?.by_pair) {
+    const pairs = Object.entries(area.by_pair).filter(([key, p]) =>
+      key.includes('>') && Number.isInteger(p?.n) && p.n >= 3 && Number.isInteger(p.contexts) && p.contexts >= 2
+      && validQuantiles(p.quantiles));
+    if (pairs.length) m.letterPairAreaClearance = Object.fromEntries(pairs);
+  }
+  for (const [source, target] of [['after', 'letterAreaAfter'], ['before', 'letterAreaBefore']]) {
+    if (!area?.[source]) continue;
+    const sides = Object.entries(area[source]).filter(([, s]) =>
+      Number.isInteger(s?.n) && s.n >= 3 && Number.isInteger(s.contexts) && s.contexts >= 2 && Number.isFinite(s.median));
+    if (sides.length) m[target] = Object.fromEntries(sides);
+  }
   return m;
 }
 
@@ -126,7 +142,11 @@ export function simplify(pts, eps) {
  * @param {import('./glyphs.js').Library} lib
  * @param {string} text
  * @param {Partial<typeof LAYOUT> & {seed?: string|number, hyphenator?: any, positions?: boolean,
- *   style?: import('./shape.js').Style, letterClearance?: number[], punctClearance?: number[], rerolls?: Record<string, number>, measuredSpacing?: boolean,
+ *   style?: import('./shape.js').Style, letterClearance?: number[], letterAreaClearance?: number[],
+ *   letterPairAreaClearance?: Record<string, {n: number, contexts: number, quantiles: number[]}>,
+ *   letterAreaAfter?: Record<string, {n: number, contexts: number, median: number}>,
+ *   letterAreaBefore?: Record<string, {n: number, contexts: number, median: number}>,
+ *   punctClearance?: number[], rerolls?: Record<string, number>, measuredSpacing?: boolean,
  *   paper?: string|import('./paper.js').Paper, grid?: number, penScale?: number, rules?: number[], maxPages?: number}} [options]
  *   paper: built-in name or scan template; rules: explicit baselines (one page, e.g. a worksheet field);
  *   maxPages: stop after this many pages and return the rest as `unplaced`.
@@ -156,6 +176,29 @@ export function layout(lib, text, options = {}) {
     if (style.clearanceScale) style.clearance = style.clearance.map((v) => v * style.clearanceScale);
     // pairs with a punctuation mark: the writer's own distribution for them (more white than between letters)
     if (style.punctClearance === undefined && o.punctClearance && style.punct !== false) style.punctClearance = o.punctClearance.map((v) => v * lib.xHeight);
+  }
+  if (style.areaClearance === undefined && o.letterAreaClearance && o.measuredSpacing !== false) {
+    const q = o.letterAreaClearance;
+    const scale = (style.clearanceScale || 1) * lib.xHeight;
+    /** @param {number[]} values @param {number} p */
+    const at = (values, p) => {
+      const t = p * (values.length - 1), i = Math.floor(t), f = t - i;
+      return values[i] + (values[Math.min(i + 1, values.length - 1)] - values[i]) * f;
+    };
+    const median = at(q, 0.5);
+    style.areaClearance = q.map((v) => v * scale);
+    style.areaAfter = Object.fromEntries(Object.entries(o.letterAreaAfter ?? {})
+      .filter(([, side]) => side.contexts >= 2 && side.n >= 3)
+      .map(([ch, side]) => [ch, { n: side.contexts, shift: (side.median - median) * scale }]));
+    style.areaBefore = Object.fromEntries(Object.entries(o.letterAreaBefore ?? {})
+      .filter(([, side]) => side.contexts >= 2 && side.n >= 3)
+      .map(([ch, side]) => [ch, { n: side.contexts, shift: (side.median - median) * scale }]));
+    style.pairAreaClearance = Object.fromEntries(Object.entries(o.letterPairAreaClearance ?? {})
+      .filter(([, pair]) => pair.n >= 3 && pair.contexts >= 2 && pair.quantiles.length >= 2)
+      .map(([key, pair]) => [key, { n: pair.contexts, quantiles: pair.quantiles.map((v) => v * scale) }]));
+    if (style.separate !== undefined) {
+      style.areaCap = q[Math.min(q.length - 1, Math.floor((q.length - 1) * 0.85))] * scale;
+    }
   }
   const missing = {}, substituted = {}, overflow = [];
   const seen = new Map();
