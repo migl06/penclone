@@ -73,6 +73,15 @@ penclone render notizen.txt -o notizen.xopp                                   # 
 penclone styles                                                               # alles, was es gibt
 ```
 
+Auf erkennbare Zeichen- und Seitenrandfehler prüfen, ohne eine Ausgabe zu speichern:
+
+```bash
+penclone check notizen.txt --json
+```
+
+Der lokale Hinweisbericht meldet fehlende oder ersetzte Zeichen, Zeilenüberlauf und Tinte außerhalb des Seitenrands. Er
+beurteilt weder Lesbarkeit noch Natürlichkeit; sieh dir die gerenderte Seite selbst an.
+
 Merken, was du meistens willst:
 
 ```bash

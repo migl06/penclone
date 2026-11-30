@@ -125,7 +125,7 @@ Read: search summaries and project pages only (not the formats' full specs).
 | Notability | `.note` was reverse engineered (binary plist) – shows it is possible per app, but each app needs its own work. | [Julia Evans 2018](https://jvns.ca/blog/2018/03/31/reverse-engineering-notability-format/) |
 | InkML | W3C Recommendation (2011) for exchanging digital ink between applications; basic unit is the trace. | [W3C InkML](https://www.w3.org/TR/2011/REC-InkML-20110920/) |
 | OneNote | Ink beta API (2017) returns and accepts ink as InkML (integer coordinates in himetric units). Status today not verified. | [Microsoft 365 dev blog](https://devblogs.microsoft.com/microsoft365dev/onenote-ink-beta-apis/) |
-| Xournal++ | `.xopp` = gzip-compressed XML, essentially the Xournal `.xoj` format; strokes stay editable. | [xournalpp](https://github.com/xournalpp/xournalpp) |
+| Xournal++ | `.xopp` = gzip-compressed XML; strokes stay editable. Native strokes support a `fill` opacity attribute (`-1` = none, `255` = opaque), which the native writer and reader preserve. penclone writes `fill="255"` for filled glyphs. | [Xournal++ Stroke.h](https://github.com/xournalpp/xournalpp/blob/master/src/core/model/Stroke.h), [SaveHandler.cpp](https://github.com/xournalpp/xournalpp/blob/master/src/core/control/xojfile/SaveHandler.cpp), [XmlParser.cpp](https://github.com/xournalpp/xournalpp/blob/master/src/core/control/xojfile/XmlParser.cpp) |
 | Excalidraw | Scenes are JSON; hand-drawn lines are `freedraw` elements with point lists, editable in the web app (also on iPad Safari). Not re-checked here. | [excalidraw](https://github.com/excalidraw/excalidraw) |
 
 ## 12. Public handwriting data for a first check of the rules (P5, stage 1)
@@ -196,3 +196,35 @@ Methods used, not re-read for this project (standard results): Liang's hyphenati
 by Com-put-er*, Stanford 1983) with the hyph-utf8 patterns `de-1996` (read: file header – MIT licence, version 2024-02-28,
 36,709 patterns); Ramer–Douglas–Peucker line simplification (Ramer 1972; Douglas & Peucker 1973), tolerance 0.02 mm; the
 Ornstein-Uhlenbeck process and Matheron's variogram estimator.
+
+## 14. Current alternatives and a positioning hypothesis (checked 2026-11-30)
+
+Read: current product pages, not an exhaustive competitor review or privacy audit. Features below are what the vendors
+currently describe; market demand and comparative output quality have not been independently measured.
+
+| Product | What its own product page says | What this means for penclone |
+|---|---|---|
+| [TypedHand](https://typedhand.com/) | A short paper/tablet template supplies the user's handwriting; it generates text and math in that hand and exports PDF or GoodNotes pages. | “Your own handwriting” and basic text-to-handwriting are not differentiators by themselves. |
+| [HandwritingTool](https://www.handwritingtool.com/) | A free browser converter exports PDF/images, offers handwriting styles and session-local custom TTF/OTF fonts, and has worksheet/education tools. It says text rendering happens in the browser. | Free browser use, PDF export, worksheets, and some local processing are not unique claims. |
+| penclone ([README](../README.md)) | The local CLI/MCP/Skill works from pen strokes, can place supplied text in fields on an existing worksheet PDF, and exports editable Xournal++, InkML, and Excalidraw output. Profiles stay on the user's computer. | A possible distinction is the combination of local automation, placement in an existing PDF, real-stroke profiles, and several editable ink formats—not any one feature alone. This is a product comparison, not proof competitors lack those features. |
+
+**Primary-use-case hypothesis:** focus first on tutors and teachers preparing worked examples or annotated answer-key PDFs.
+Their job is to put approved explanatory text into an existing worksheet, in their own print handwriting, then keep the ink
+editable. This is narrower than a general “make any text look handwritten” promise and fits the existing `fill` workflow.
+Do not market it as a way for students to disguise assessed work or to imitate someone else.
+
+**Positioning to test:** “A local digital-ink tool for educators: place your own handwriting into existing worksheet PDFs and
+keep the result editable.” This is not yet a proven unique selling point; competitors and user needs must be tested before
+adopting it as the project's definitive positioning.
+
+**Minimum workflow and proposed measures:** start from an existing worksheet PDF and teacher-approved text; specify answer
+fields; preview and correct fit/visible defects; export a PDF plus editable ink. The product still needs a user-facing visible
+quality check, lower-friction field setup, and broader writer/rater validation. A low-cost demand test is five short sessions
+with tutors or teachers using synthetic profiles and a synthetic worksheet. Proposed thresholds (assumptions, not evidence):
+at least four of five finish without maintainer help in 10 minutes, and at least three say they would reuse the workflow monthly.
+Collect only task completion time, errors, and stated intent—no real handwriting, student documents, or profile data.
+
+**Main unknowns:** whether educators need their own handwriting rather than ordinary typed answer keys; whether editable ink
+matters across target apps; the burden of manually specifying fields; generated legibility on varied profiles; and whether this
+narrow workflow is valuable enough to drive repeat use. Do not claim privacy or personal-handwriting generation as unique:
+the comparison already shows adjacent products with browser-local rendering or user handwriting profiles.

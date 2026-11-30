@@ -128,7 +128,7 @@ Gelesen: nur Suchzusammenfassungen und Projektseiten (nicht die vollständigen F
 | Notability | `.note` wurde nachgebaut (binäre plist) – geht also pro App, kostet aber jedes Mal eigene Arbeit. | [Julia Evans 2018](https://jvns.ca/blog/2018/03/31/reverse-engineering-notability-format/) |
 | InkML | W3C-Empfehlung (2011) zum Austausch digitaler Tinte zwischen Programmen. | [W3C InkML](https://www.w3.org/TR/2011/REC-InkML-20110920/) |
 | OneNote | Ink-API (Beta 2017) gibt Tinte als InkML aus und nimmt sie an. Heutiger Stand nicht geprüft. | [Microsoft-365-Dev-Blog](https://devblogs.microsoft.com/microsoft365dev/onenote-ink-beta-apis/) |
-| Xournal++ | `.xopp` = gzip-komprimiertes XML, im Kern das Xournal-`.xoj`-Format; Striche bleiben bearbeitbar. | [xournalpp](https://github.com/xournalpp/xournalpp) |
+| Xournal++ | `.xopp` = gzip-komprimiertes XML; Striche bleiben bearbeitbar. Native Striche haben ein `fill`-Attribut für die Füll-Deckkraft (`-1` = ungefüllt, `255` = deckend), das der native Schreiber und Leser erhalten. penclone schreibt für gefüllte Glyphen `fill="255"`. | [Xournal++ Stroke.h](https://github.com/xournalpp/xournalpp/blob/master/src/core/model/Stroke.h), [SaveHandler.cpp](https://github.com/xournalpp/xournalpp/blob/master/src/core/control/xojfile/SaveHandler.cpp), [XmlParser.cpp](https://github.com/xournalpp/xournalpp/blob/master/src/core/control/xojfile/XmlParser.cpp) |
 | Excalidraw | Szenen sind JSON; Freihandlinien sind `freedraw`-Elemente mit Punktlisten, im Web (auch Safari am iPad) bearbeitbar. Hier nicht neu geprüft. | [excalidraw](https://github.com/excalidraw/excalidraw) |
 
 ## 12. Öffentliche Handschriftdaten für einen ersten Test der Regeln (P5, Stufe 1)
@@ -202,3 +202,37 @@ Verwendete Verfahren, für dieses Projekt nicht neu gelesen (Standard): Liangs S
 by Com-put-er*, Stanford 1983) mit den hyph-utf8-Mustern `de-1996` (gelesen: Dateikopf – MIT-Lizenz, Version 28.02.2024,
 36.709 Muster); Linienvereinfachung nach Ramer–Douglas–Peucker (Ramer 1972; Douglas & Peucker 1973), Toleranz 0,02 mm;
 Ornstein-Uhlenbeck-Prozess und Matherons Variogramm-Schätzer.
+
+## 14. Aktuelle Alternativen und eine Positionierungshypothese (geprüft am 30.11.2026)
+
+Gelesen: aktuelle Produktseiten, kein vollständiger Wettbewerbsvergleich und keine Datenschutzprüfung. Die Tabelle gibt wieder,
+was die Anbieter selbst beschreiben; Nachfrage und vergleichende Ausgabequalität wurden nicht unabhängig gemessen.
+
+| Produkt | Aussage der eigenen Produktseite | Bedeutung für penclone |
+|---|---|---|
+| [TypedHand](https://typedhand.com/) | Eine kurze Papier-/Tablet-Vorlage liefert die eigene Handschrift; Text und Mathematik werden damit erzeugt und als PDF oder GoodNotes-Seite exportiert. | „Deine eigene Handschrift“ und einfache Text-zu-Handschrift-Erzeugung reichen allein nicht als Alleinstellungsmerkmal. |
+| [HandwritingTool](https://www.handwritingtool.com/) | Ein kostenloser Browser-Konverter exportiert PDF/Bilder, bietet Handschriftstile und nur für die Sitzung geladene TTF/OTF-Schriften sowie Werkzeuge für Arbeitsblätter und Bildung. Laut Anbieter bleibt die Textverarbeitung im Browser. | Kostenloser Browserzugang, PDF-Export, Arbeitsblätter und teilweise lokale Verarbeitung sind keine einzigartigen Versprechen. |
+| penclone ([README](../../README.de.md)) | CLI/MCP/Skill laufen lokal, nutzen echte Stiftbahnen, setzen vorgegebenen Text in Felder eines vorhandenen Arbeitsblatt-PDFs und exportieren bearbeitbare Dateien für Xournal++, InkML und Excalidraw. Profile bleiben auf dem Rechner. | Ein möglicher Unterschied ist die Kombination aus lokaler Automatisierung, Platzierung in vorhandenen PDFs, Profilen aus echten Stiftbahnen und mehreren bearbeitbaren Tintenformaten – nicht ein Einzelmerkmal. Das beweist nicht, dass Wettbewerber solche Funktionen nicht haben. |
+
+**Hypothese für den ersten Anwendungsfall:** Nachhilfelehrkräfte und Lehrkräfte erstellen Musterlösungen oder kommentierte
+Arbeitsblatt-PDFs. Ihre Aufgabe: freigegebene Erklärungen in ein vorhandenes Arbeitsblatt setzen, in der eigenen Druckschrift,
+und die Tinte anschließend bearbeitbar behalten. Das ist enger als das allgemeine Versprechen „beliebigen Text wie Handschrift
+aussehen lassen“ und passt zum bestehenden `fill`-Ablauf. Nicht als Möglichkeit vermarkten, bewertete Schülerarbeiten zu
+verschleiern oder eine andere Person nachzuahmen.
+
+**Positionierung zum Testen:** „Ein lokales Digital-Tinten-Werkzeug für Lehrkräfte: eigene Handschrift in vorhandene
+Arbeitsblatt-PDFs setzen und bearbeitbar behalten.“ Das ist noch kein belegtes Alleinstellungsmerkmal; Wettbewerber und
+Nutzerbedarf müssen geprüft werden, bevor dies die endgültige Positionierung des Projekts wird.
+
+**Minimaler Ablauf und vorgeschlagene Messwerte:** vorhandenes Arbeitsblatt-PDF und von der Lehrkraft freigegebener Text;
+Antwortfelder festlegen; Vorschau und sichtbare Fehler prüfen/korrigieren; PDF plus bearbeitbare Tinte exportieren. Es fehlen
+noch eine nutzerseitige Qualitätsprüfung, einfachere Feldeingabe und breitere Tests mit Schreibern und Bewertenden. Ein
+günstiger Nachfrage-Test: fünf kurze Sitzungen mit Lehr-/Nachhilfekräften und synthetischem Profil sowie Arbeitsblatt.
+Vorgeschlagene Schwellen (Annahmen, keine Belege): mindestens vier von fünf kommen in zehn Minuten ohne Hilfe der Maintainer
+zum Ergebnis, mindestens drei würden den Ablauf monatlich wiederverwenden. Nur Bearbeitungszeit, Fehler und geäußerte Absicht
+erheben – keine echte Handschrift, Schülerdokumente oder Profildaten.
+
+**Offene Fragen:** Brauchen Lehrkräfte wirklich ihre eigene Handschrift statt normaler Lösungsschlüssel? Ist bearbeitbare Tinte
+über Ziel-Apps hinweg wichtig? Wie aufwendig ist die manuelle Feldeingabe? Wie lesbar ist die Ausgabe bei unterschiedlichen
+Profilen? Ist der enge Ablauf wertvoll genug für wiederholte Nutzung? Datenschutz und persönliche Handschrift nicht als
+einzigartig bewerben: Der Vergleich zeigt bereits angrenzende Angebote mit lokaler Browser-Verarbeitung oder Nutzerprofilen.

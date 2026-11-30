@@ -64,6 +64,15 @@ words are fine, a few are off. Open the PNG (the MCP tool returns a preview) and
 - two words glued together, or one gap much wider than the others on the line;
 - a stroke that looks shaky or broken, a letter that is not the one in the text.
 
+For detectable glyph and layout warnings, the CLI can run a local advisory check:
+
+```bash
+penclone check notes.txt --json
+```
+
+It reports missing/substituted characters, line overflow, and ink beyond page edges. It does not judge legibility or naturalness;
+always inspect the page yourself.
+
 Collect the words and draw only those again, the rest of the page stays as it is:
 
 ```bash

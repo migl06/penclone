@@ -92,6 +92,16 @@ test('render with preferences, own parametric template and every format', async 
   assert.throws(() => C.setPreferences({ profile: 'demo', pen: 'kuli' }), /does not exist/);
 });
 
+test('local check reports advisory findings and does not keep its temporary render', async () => {
+  const r = await C.check({ text: 'Hallo §', profile: 'demo' });
+  assert.equal(r.pages, 1);
+  assert.equal(r.findings[0].type, 'missing-character');
+  assert.match(r.limitations, /does not judge legibility/);
+  assert.deepEqual((await C.check({ text: 'Hallo', profile: 'demo' })).findings, []);
+  await assert.rejects(C.check({ text: 'Hallo', profile: 'demo', out: join(HOME, 'unexpected.pdf') }), /temporary render/);
+  assert.equal(existsSync(join(HOME, 'unexpected.pdf')), false);
+});
+
 test('length and page options parse units and reject malformed input', async () => {
   assert.equal(C.mm(' 12,5 cm '), 125);
   assert.equal(C.mm('20 PT'), 20 * 25.4 / 72);
@@ -127,6 +137,14 @@ test('editable formats keep every stroke', () => {
   assert.equal((toInkML(doc).match(/<trace /g) || []).length, n);
   assert.equal(JSON.parse(toExcalidraw(doc)).elements.filter((e) => e.type === 'freedraw').length, n);
   assert.match(toSVG(doc, { pen: 'pencil' })[0], /filter="url\(#grain\)"/);
+});
+
+test('Xournal++ preserves filled glyph strokes', () => {
+  const lib = loadLibrary(glyphs());
+  const doc = structuredClone(layout(lib, 'abc', {}));
+  doc.pages[0].lines[0].strokes[0].filled = true;
+  const xml = toXournal(doc);
+  assert.equal((xml.match(/<stroke\b[^>]* fill="255"/g) || []).length, 1);
 });
 
 test('worksheet: text fitted into boxes, overflow reported', { skip: !hasPython && 'needs Python with numpy and pillow' }, async () => {
@@ -172,6 +190,33 @@ test('MCP server: handshake, tools, a call, errors', async () => {
   assert.equal(res[4].result.isError, true);
   assert.equal(res[5].error.code, -32601);
   assert.equal(Object.keys(res).length, 5);           // no answer to the notification
+});
+
+test('MCP server: invalid JSON values return Invalid Request and do not stop later lines', () => {
+  const p = spawnSync(process.execPath, [join(import.meta.dirname, '..', 'bin', 'penclone.js'), 'mcp'], {
+    env: process.env,
+    encoding: 'utf8',
+    input: [null, 42, true, 'not a request', {}, { jsonrpc: '2.0', id: 1, method: 'ping' }]
+      .map((msg) => JSON.stringify(msg)).join('\n') + '\n',
+  });
+  assert.equal(p.status, 0, p.stderr);
+  const responses = p.stdout.trim().split('\n').map((line) => JSON.parse(line));
+  for (const response of responses.slice(0, 5)) {
+    assert.equal(response.id, null);
+    assert.equal(response.error.code, -32600);
+  }
+  assert.deepEqual(responses[5], { jsonrpc: '2.0', id: 1, result: {} });
+});
+
+test('CLI check exposes findings as JSON', () => {
+  const r = spawnSync(process.execPath, [join(import.meta.dirname, '..', 'bin', 'penclone.js'), 'check', '--text', 'Hallo §', '--profile', 'demo', '--json'], {
+    env: process.env, encoding: 'utf8',
+  });
+  assert.equal(r.status, 0, r.stderr);
+  const report = JSON.parse(r.stdout);
+  assert.equal(report.findings[0].type, 'missing-character');
+  assert.equal(report.findings[0].page, 1);
+  assert.equal(report.findings[0].line, 1);
 });
 
 test('capture page: secret link, rejects bad uploads, imports a written character sheet', { skip: !hasPython && 'needs Python with numpy' }, async () => {

@@ -258,7 +258,7 @@ export function toXournal(doc, o = {}) {
     out.push('<layer>');
     for (const line of pg.lines) for (const s of line.strokes) {
       const pts = s.pts.length === 1 ? [s.pts[0], [s.pts[0][0] + 0.01, s.pts[0][1]]] : s.pts;
-      out.push(`<stroke tool="pen" color="${col}" width="${f2(s.w * PT)}">${pts.map((p) => `${f2(p[0] * PT)} ${f2(p[1] * PT)}`).join(' ')}</stroke>`);
+      out.push(`<stroke tool="pen" color="${col}" width="${f2(s.w * PT)}"${s.filled ? ' fill="255"' : ''}>${pts.map((p) => `${f2(p[0] * PT)} ${f2(p[1] * PT)}`).join(' ')}</stroke>`);
     }
     out.push('</layer>', '</page>');
   }

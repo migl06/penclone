@@ -21,8 +21,9 @@ letters reliably yet.
 > characters), layout with
 > German hyphenation and a line model measured from your samples, paper (lined, squared, dotted, German Lineaturen, your own
 > scanned paper), pens and an iPad look, worksheets, PDF / SVG / PNG and editable ink (Xournal++, InkML, Excalidraw), MCP server,
-> skill. Not yet: a user-facing legibility/quality check and npm release. Research evaluation with OCR, style metrics and
-> blind comparisons exists, but is limited; see [docs/paper/realism.md](docs/paper/realism.md). Details:
+> skill. `penclone check` reports missing/look-alike glyphs, line overflow, and ink beyond page edges locally. It does not judge
+> legibility or naturalness. Not yet: broader validation and npm release. Research evaluation with OCR, style metrics and blind
+> comparisons exists, but is limited; see [docs/paper/realism.md](docs/paper/realism.md). Details:
 > [docs/known-issues.md](docs/known-issues.md),
 > [docs/decisions.md](docs/decisions.md).
 
@@ -112,6 +113,7 @@ penclone render notes.txt -o notes.pdf                                     # you
 penclone render notes.txt --paper lin27 --pen fineliner -o notes.pdf       # German Lineatur 27, black fineliner
 penclone render notes.txt --output ipad --paper dotted -o notes.pdf        # digital ink like a notes app
 penclone render notes.txt -o notes.xopp                                    # editable strokes in Xournal++
+penclone check notes.txt --json                                            # local geometry/glyph warnings; no legibility score
 penclone template add block --profile me --from empty_page.jpg             # your own paper, measured from a scan
 penclone fill worksheet.pdf --fields fields.json -o filled.pdf             # answers fitted into boxes, report per field
 penclone prefs me output=paper paper=lined pen=ballpoint                   # remembered defaults

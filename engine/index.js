@@ -15,6 +15,7 @@ export { shapeWord, splitWord, place, SHAPE } from './shape.js';
 export { layout, measured, LAYOUT, PAGES } from './layout.js';
 export { compile as compileHyphenation, breakPoints, wordBreaks } from './hyphenate.js';
 export { toSVG, toPDF, toXournal, toInkML, toExcalidraw, INK } from './output.js';
+export { inspectDocument } from './quality.js';
 export { PAPERS, resolvePaper, writingArea, paperItems } from './paper.js';
 export { PENS, resolvePen, outline } from './pens.js';
 export { hash, prng, stream } from './rng.js';
