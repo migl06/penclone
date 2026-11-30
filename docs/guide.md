@@ -4,7 +4,7 @@ From zero to text in your own handwriting. Deutsch: [de/anleitung.md](de/anleitu
 
 ## 1. Install
 
-Until the npm beta is published, install the current GitHub version. It needs Node.js ≥ 20, Python 3 with `numpy scipy pillow`,
+Until the npm beta is published, install the current GitHub version. It needs Node.js 22, 24, or 26; Python 3 with `numpy scipy pillow`,
 and poppler (`pdftocairo`, `pdftoppm`). Poppler is used for scans and worksheets.
 
 ```bash

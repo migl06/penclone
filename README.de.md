@@ -60,7 +60,7 @@ Vollständige Liste mit Links und wie tief jede Quelle gelesen wurde: [docs/de/r
 
 ## Installieren
 
-Bis das npm-Beta-Paket veröffentlicht ist, installierst du die aktuelle GitHub-Version. Sie braucht Node.js ab Version 20,
+Bis das npm-Beta-Paket veröffentlicht ist, installierst du die aktuelle GitHub-Version. Sie braucht Node.js 22, 24 oder 26,
 Python 3 mit `numpy scipy pillow` und poppler (`pdftocairo`, `pdftoppm`). Scan- und Arbeitsblatt-Werkzeuge brauchen poppler;
 zum Anlegen, Importieren und Bauen eines Handschrift-Profils brauchst du die Python-Pakete. Das Rendern eines vorhandenen
 Profils läuft selbst in Node.js.

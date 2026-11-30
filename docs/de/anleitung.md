@@ -6,7 +6,7 @@ So kommst du von null zu Text in deiner eigenen Handschrift. English: [../guide.
 
 Bis das npm-Beta-Paket veröffentlicht ist, installierst du die aktuelle GitHub-Version. Du brauchst:
 
-- **Node.js** ab Version 20
+- **Node.js** Version 22, 24 oder 26
 - **Python 3** mit `numpy`, `scipy` und `pillow`
 - **poppler** (`pdftocairo`, `pdftoppm`)
 

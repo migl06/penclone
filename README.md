@@ -59,7 +59,7 @@ Full list with links and how deeply each source was read: [docs/research.md](doc
 
 ## Install
 
-Until the npm beta is published, install the current GitHub version. It needs Node.js ≥ 20, Python 3 with `numpy scipy pillow`,
+Until the npm beta is published, install the current GitHub version. It needs Node.js 22, 24, or 26; Python 3 with `numpy scipy pillow`,
 and poppler (`pdftocairo`, `pdftoppm`). The scan and worksheet tools need poppler; the core profile and rendering commands need
 the Python packages when creating, importing, or building a handwriting profile. Rendering an existing profile itself runs in
 Node.js.
