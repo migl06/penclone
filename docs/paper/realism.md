@@ -26,7 +26,7 @@ ordering of the effects holds but the remaining gap is larger (HWD 0.50 against 
 centre-line word gaps remove defects that the image measures do not see. A later version (Section 7.5) removes the
 defects the writer named (overlaps, wrong letters, stubs) at the price of worse image measures. More variation per use lowers repetition of
 identical letters towards the writer's own rate, at a cost in HWD. Generated writing remains distinguishable by a
-classifier. In a first informal test the writer named local defects that give the generated lines away (overlapping
+classifier, and in a valid forced-choice test the writer found the real line in 18 of 20 pairs (Section 7.7). In a first informal test the writer named local defects that give the generated lines away (overlapping
 letters, wrong punctuation, wrong letters, stubs, cut-off words). The image measures do not capture them.
 
 
@@ -377,7 +377,20 @@ but the generated words are still told apart in 68 % of the cases (the earlier B
 not the main remaining difference; candidates are the shapes themselves (the writer's running letters are more simplified and slanted than
 the careful ones from the alphabet sheet), which this change does not touch. The join rate is lower than before and than the writer's.
 The numbers of E3 are those of round 5, so the cache fix in the experiment code (the curated library was keyed by `id(t)`, which can come
-back for another job; now by fold and settings) did not change them. Not measured: how people judge F1.
+back for another job; now by fold and settings) did not change them. Not measured here: how people judge F1 (see 7.7).
+
+### 7.7 Forced-choice test of F1 with the writer
+
+The test of Section 7.4 was rebuilt (same sentence on both sides, random order, key kept outside the repository) and run for F1 with
+20 held-out sentences. The rater is the writer. **18 of 20 pairs were answered correctly (90 %; chance 50 %, two-sided binomial p < 0.001).**
+So F1 is not indistinguishable from the writer's hand for the writer. The two pairs that were answered wrongly were chosen with the generated
+line taken for the real one, both with the sentence containing digits or quotation marks.
+
+What gives the generated lines away was not asked; looking at six pairs next to each other the first author found: capitals and ascenders
+that are larger than the writer's, spacing and baseline that are more regular, fewer letters written into each other (the writer joins 7.9 %
+of the letter pairs, F1 2.8 %), comma and quotation marks of a different shape. This is a reading of a few pairs, not a measurement. The
+measured variation agrees with the impression: size CV 0.156 (writer 0.196), width CV 0.167 (0.226), baseline SD 0.154 (0.186), all 15 to
+26 % below the writer's (Table 6 and `research/results/migl06-round6.json`).
 
 ## 8 Discussion
 
@@ -408,7 +421,7 @@ their own sheets instead of IAM lines. (5) Cursive, which needs another segmenta
 
 ## 9 Limitations
 
-- **One human rater.** HWD, C2ST and TrOCR are models. There is no valid forced-choice result yet (Section 7.4), and the planned one has one rater, who is the writer.
+- **One human rater.** HWD, C2ST and TrOCR are models. The only valid forced-choice result (Section 7.7, 20 pairs, version F1) has one rater, who is the writer.
 - **One writer in depth.** Writer A is also the writer the system was built for, and the changes were found on this writer's
   data. The IAM replication uses a different protocol (no alphabet sheet) and writers selected for separate letters, which
   flatters the result.
