@@ -236,3 +236,53 @@ erheben – keine echte Handschrift, Schülerdokumente oder Profildaten.
 über Ziel-Apps hinweg wichtig? Wie aufwendig ist die manuelle Feldeingabe? Wie lesbar ist die Ausgabe bei unterschiedlichen
 Profilen? Ist der enge Ablauf wertvoll genug für wiederholte Nutzung? Datenschutz und persönliche Handschrift nicht als
 einzigartig bewerben: Der Vergleich zeigt bereits angrenzende Angebote mit lokaler Browser-Verarbeitung oder Nutzerprofilen.
+
+## 15. Prüfprotokoll mit mehreren Schreibern (Vorschlag, geprüft am 30.11.2026)
+
+Issue [#6](https://github.com/migl06/penclone/issues/6) bündelt zwei Fragen, für die getrennte Belege nötig sind:
+
+1. **Passen die allgemeinen Messregeln zu unterschiedlichen Schreibern?** `penclone validate` liefert aggregierte
+   Messwerte von Schreibern. Es bewertet nicht, ob die erzeugte Ausgabe der Handschrift ähnelt oder lesbar ist.
+2. **Verbessert eine Renderänderung die Ausgabe für unterschiedliche Schreiber?** Dafür braucht es zurückgehaltene
+   Schreibtexte, kontrollierte Rendervergleiche und menschliche Bewertungen. `validate`, `check`, HWD oder weitere
+   Zufalls-Seeds allein beantworten diese Frage nicht.
+
+Der in §14 vorgeschlagene Nachfrage-Test mit fünf Sitzungen kann Probleme beim Einstieg und Aufgabenfehler aufdecken. Er
+begründet keine Stichprobengröße für Aussagen zur Handschrift-Treue oder Nachfrage bei Lehrkräften allgemein. Faulkner
+fand in einer Usability-Studie, dass zufällig ausgewählte Gruppen von fünf Personen zwischen 55 % und 99 % der beobachteten
+Nutzbarkeitsprobleme fanden. Das ist eine Warnung davor, fünf Sitzungen als stabile Schätzung zu behandeln, keine
+universelle Formel zur Stichprobengröße ([Faulkner 2003](https://doi.org/10.3758/BF03195514)).
+
+### Vorgeschlagene Ausgabestudie
+
+- Freiwillige mit unterschiedlichen Druckschriften und einen getrennten Kreis Bewertender rekrutieren. Einschluss,
+  Sprache, Erfassungsmethode und Ausschlüsse vorab festlegen. Mit freigegebenem Material das Profil erstellen und andere
+  kurze Texte als zurückgehaltenen Test verwenden.
+- Den aktuellen Renderer jeweils mit **einer** klar definierten Änderung vergleichen. Text, Seitengröße, Layout und
+  Renderkonfiguration gleich halten; links/rechts zufällig anordnen und die Bedingungsnamen verbergen. Schreibende fragen,
+  welche Version ihrer eigenen Handschrift ähnlicher sieht; „keine Präferenz“ zulassen. Unabhängige Bewertende getrennt
+  den Text zur Lesbarkeitsmessung abschreiben und Natürlichkeit bewerten lassen. Diese Ergebnisse nicht zu einer Note
+  zusammenfassen.
+- Originalproben, Profile und Testbilder lokal und zugriffsgeschützt halten. Müssen andere Bewertende Bilder sehen, dafür
+  ausdrücklich einwilligen lassen und eine kontrollierte lokale Sitzung verwenden; nur genehmigte, nicht identifizierende
+  Summen veröffentlichen. Keine Proben in Issues, Pull Requests oder Repository-Historie ablegen.
+- Das Verfahren pilotieren, um Ausfälle und Variabilität zu schätzen. Danach die Zahl der Schreibenden anhand eines
+  vorab festgelegten relevanten Effekts und Teststärke-Ziels bestimmen. Es gibt keine belastbare universelle Grenze von
+  „fünf Schreibern“ oder „20 Paaren“. Wiederholte Texte, Seeds und Bewertungen vergrößern die Beobachtungszahl, nicht die
+  Zahl unabhängiger Schreibender.
+- Gepaarte Ergebnisse unter Berücksichtigung der Abhängigkeiten zwischen Schreiber, Text und Bewertenden analysieren
+  (zum Beispiel mit einem Mixed-Effects-Modell und gekreuzten Effekten, wenn die Zuordnung dies erlaubt). Anzahl der
+  Schreibenden und Bewertenden, abgeschlossene Vergleiche, Ausschlüsse, Unsicherheitsintervalle, Gleichstände sowie
+  Null- und negative Ergebnisse angeben. Die Zahl der Bewertungen nicht als Teilnehmerzahl ausgeben.
+
+Handschrifterzeugungs-Studien unterscheiden visuelle Natürlichkeit von Ähnlichkeit zu einer bestimmten schreibenden
+Person ([Haines et al. 2016](https://doi.org/10.1145/2886099)). Gekreuzte Effekte für Versuchspersonen und Aufgaben helfen,
+wiederholte Beobachtungen nicht fälschlich als unabhängig zu behandeln ([Baayen, Davidson & Bates 2008](https://doi.org/10.1016/j.jml.2007.12.005)).
+Für den Usability-Teil sollten konkrete Nutzende, Aufgaben und Kontext festgelegt und Effektivität, Effizienz sowie
+Zufriedenheit getrennt berichtet werden, gemäß [ISO 9241-11:2018](https://www.iso.org/standard/63500.html). Diese Quellen
+leiten das Studiendesign an, liefern aber weder penclone-Ergebnisse noch eine fertige Teilnehmerzahl.
+
+**Entscheidung:** `check` bleibt ein Hinweiswerkzeug; Treffer, übersehene Fehler und Fehlalarme je Defektklasse berichten.
+Ein unauffälliger Check beweist weder Lesbarkeit noch Natürlichkeit oder persönliche Stilähnlichkeit. Issue #6 erst
+schließen, wenn Rekrutierung, Datenschutz, Auswertung und Einschränkungen durch echte Studienergebnisse belegt sind;
+dieses Protokoll allein erfüllt die Kriterien nicht.
