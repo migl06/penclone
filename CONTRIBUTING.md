@@ -29,10 +29,11 @@ AI-assisted contributions must also follow the repository-wide issue and history
 4. Write **commit messages in English**, imperative mood, short subject line: `Fix colon spacing in bold text`. Do not add
    AI-assistant `Co-authored-by` trailers; CI rejects AI-attributed commits.
 5. Open a **pull request** against `main` and fill in the template.
-6. CI must pass before the change is merged, and a code owner must approve the pull request. The current code owner is
-   `@migl06`; this review requirement also applies to administrators. GitHub does not allow PR authors to approve their own
-   PRs. First-time contributors' CI runs may separately need maintainer approval (GitHub's default protection for public
-   repositories).
+6. CI must pass before merge, and a code owner must approve contributor pull requests. The current code owner is `@migl06`.
+   GitHub does not allow PR authors to approve their own PRs. Repository administrators may use the configured
+   pull-request-only bypass to merge maintainer-authored PRs after CI passes; external contributions still need a code-owner
+   approval. First-time contributors' CI runs may separately need maintainer approval (GitHub's default protection for
+   public repositories).
 
 ## Evidence policy
 
