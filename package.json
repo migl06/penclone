@@ -1,6 +1,6 @@
 {
   "name": "penclone",
-  "version": "0.1.0-beta.1",
+  "version": "0.1.0-beta.2",
   "mcpName": "io.github.migl06/penclone",
   "description": "Open-source text-to-handwriting generator for your own print handwriting and editable digital ink",
   "license": "MIT",

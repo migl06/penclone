@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-beta.2 — Project site & MCP Registry metadata
+
+- Add bilingual static project site (`https://migl06.github.io/penclone/` and `/de/`) and update package `homepage`.
+- Add `mcpName` in `package.json` and `server.json` manifest for the official MCP Registry.
+- Move the concise workflow and font/cursive/scan scope summary before the research table in both READMEs.
+
 ## 0.1.0-beta.1 — Beta preview
 
 First packaged beta preview of penclone.
