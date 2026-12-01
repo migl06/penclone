@@ -206,10 +206,15 @@ def letter_spacing(occ, sc, xh_em=XH_EM, samples=False):
             by_word.setdefault(o['word'], []).append(o)
     clear, joined, pairs, pclear = [], 0, 0, []
     punct_pairs = {}
+    punct_enclosures = {}
     area_gaps, area_pairs, area_after, area_before = [], {}, {}, {}
+    word_chars, word_lines, edge_gaps = {}, {}, {}
     for w, items in by_word.items():
         items = sorted(items, key=lambda o: o.get('ci', 0))
         context = ''.join(o['char'] for o in items)
+        word_chars[w] = [o['char'] for o in items]
+        word_lines[w] = (items[0].get('page'), items[0].get('line'))
+        edge_gaps[w] = {}
         prof = []
         for o in items:
             m, b = fits[o['line']]
@@ -246,6 +251,7 @@ def letter_spacing(occ, sc, xh_em=XH_EM, samples=False):
                     area_weight += weight
             if np.isfinite(best):
                 gap = best / xh_em
+                edge_gaps[w][a.get('ci', k)] = gap
                 if punct:
                     pclear.append(gap)
                     punct_pairs.setdefault((a['char'], b['char']), []).append((context, gap))
@@ -257,6 +263,35 @@ def letter_spacing(occ, sc, xh_em=XH_EM, samples=False):
                         area_pairs.setdefault((a['char'], b['char']), []).append((context, area_gap))
                         area_after.setdefault(a['char'], []).append((context, area_gap))
                         area_before.setdefault(b['char'], []).append((context, area_gap))
+
+    open_to_close = {'(': ')', '[': ']', '{': '}', '„': '“', '‚': '‘', '“': '”', '‘': '’', '"': '"', "'": "'"}
+    close_to_open = {close: opening for opening, close in open_to_close.items()}
+    words_by_line = {}
+    for word, line in word_lines.items():
+        words_by_line.setdefault(line, []).append(word)
+    for words in words_by_line.values():
+        words.sort(key=lambda word: word[1] if isinstance(word, tuple) and len(word) > 1 else str(word))
+        sequence = []
+        for word in words:
+            chars = word_chars[word]
+            letters = [i for i, char in enumerate(chars) if char.isalnum()]
+            if not letters:
+                continue
+            first, last = letters[0], letters[-1]
+            sequence.extend((char, word, i, i < first, i > last) for i, char in enumerate(chars))
+            sequence.append((' ', None, None, False, False))
+        stack = []
+        for i, (char, word, ci, before, after) in enumerate(sequence):
+            if before and char in open_to_close:
+                stack.append((char, word, ci, i))
+            if after and char in close_to_open and stack and stack[-1][0] == close_to_open[char]:
+                opening, open_word, open_ci, open_index = stack.pop()
+                open_gap = edge_gaps.get(open_word, {}).get(open_ci)
+                close_gap = edge_gaps.get(word, {}).get(ci - 1)
+                context = ''.join(item[0] for item in sequence[open_index + 1:i]).strip()
+                if open_gap is not None and close_gap is not None and context:
+                    punct_enclosures.setdefault((opening, char), []).append((context, open_gap, close_gap))
+
     v = np.array(clear)
     q = lambda p: round(float(np.percentile(v, p)), 4) if len(v) else None
     def context_group(values, quantiles=False):
@@ -293,7 +328,24 @@ def letter_spacing(occ, sc, xh_em=XH_EM, samples=False):
         f'{a}>{b}': stats for (a, b), values in sorted(punct_pairs.items())
         if (stats := context_group(values, quantiles=True)) is not None
     }
-    if len(pclear) >= 8 or punct_by_pair:
+    def enclosure_group(values):
+        contexts = len({context for context, _, _ in values})
+        if len(values) < 3 or contexts < 2:
+            return None
+        ordered = sorted(values, key=lambda value: value[1])
+        indices = np.rint(np.linspace(0, len(ordered) - 1, 11)).astype(int)
+        return {
+            'n': len(values),
+            'contexts': contexts,
+            'open': [round(ordered[i][1], 4) for i in indices],
+            'close': [round(ordered[i][2], 4) for i in indices],
+        }
+
+    punct_by_enclosure = {
+        f'{opening}>{closing}': stats for (opening, closing), values in sorted(punct_enclosures.items())
+        if (stats := enclosure_group(values)) is not None
+    }
+    if len(pclear) >= 8 or punct_by_pair or punct_by_enclosure:
         # Punctuation keeps a pooled clearance fallback plus ordered pairs when distinct word contexts support them.
         res['punct'] = {
             'n': len(pclear),
@@ -301,6 +353,7 @@ def letter_spacing(occ, sc, xh_em=XH_EM, samples=False):
             'quantiles': [round(float(x), 4) for x in np.percentile(pclear, np.linspace(0, 100, 11))]
                          if len(pclear) >= 8 else None,
             'by_pair': punct_by_pair,
+            'by_enclosure': punct_by_enclosure,
         }
     return (res, v) if samples else res
 

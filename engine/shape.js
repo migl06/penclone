@@ -30,6 +30,15 @@ export const SHAPE = {
 // ink profile: leftmost / rightmost ink per horizontal band, used to space letters so that they never touch
 const NB = 30, BY0 = -1.1, BH = 0.05, MIN_AREA_BANDS = 3;
 
+/** @type {Record<string, string>} */
+export const PUNCTUATION_OPEN_TO_CLOSE = Object.freeze({
+  '(': ')', '[': ']', '{': '}', '„': '“', '‚': '‘', '“': '”', '‘': '’', '"': '"', "'": "'",
+});
+/** @type {Record<string, string>} */
+export const PUNCTUATION_CLOSE_TO_OPEN = Object.freeze(
+  Object.fromEntries(Object.entries(PUNCTUATION_OPEN_TO_CLOSE).map(([open, close]) => [close, open])),
+);
+
 /**
  * @typedef {{ch: string, polys: number[][][], filled: boolean, w: number, W: number, L: (number|null)[], R: (number|null)[], pos?: string}} Glyph
  * @typedef {{glyph: Glyph, x: number, join?: boolean}} Placed
@@ -39,7 +48,9 @@ const NB = 30, BY0 = -1.1, BH = 0.05, MIN_AREA_BANDS = 3;
  *   glyphHeight?: Record<string, {n: number, range: [number, number]}>, pairHeight?: Record<string, {n: number, range: [number, number]}>,
  *   areaAfter?: Record<string, {n: number, shift: number}>, areaBefore?: Record<string, {n: number, shift: number}>, areaCap?: number,
  *   joins?: boolean, widthSd?: number, pressSd?: number, jitter?: number, wobble?: number, punctClearance?: number[],
- *   punctPairClearance?: Record<string, {n: number, quantiles: number[]}>, punct?: boolean, inspect?: boolean|{lo?: number, hi?: number}, continuation?: boolean,
+ *   punctPairClearance?: Record<string, {n: number, quantiles: number[]}>,
+ *   punctEnclosureClearance?: Record<string, {n: number, contexts: number, open: number[], close: number[]}>,
+ *   punct?: boolean, inspect?: boolean|{lo?: number, hi?: number}, continuation?: boolean,
  *   deck?: boolean, centreGaps?: boolean, separate?: number, clearanceScale?: number}} Style
  *   clearance: quantiles (em) of the white between neighbouring letters, measured from the writer (else a fixed minimum);
  *   areaClearance / pairAreaClearance: quantiles (em) of weighted white area across shared ink bands;
@@ -311,6 +322,36 @@ function punctuationQuantiles(left, right, style) {
 }
 
 /**
+ * @param {string} open
+ * @param {string} close
+ * @param {string|undefined} first
+ * @param {string|undefined} last
+ * @param {Style} style
+ * @param {() => number} random
+ * @returns {{open: number, close: number}|undefined}
+ * Sample both inner edges of a matched delimiter pair at the same profile quantile.
+ */
+export function punctuationEnclosureTargets(open, close, first, last, style, random) {
+  const pair = style.punctEnclosureClearance?.[`${open}>${close}`];
+  if (style.punct === false || !pair || pair.n < 3 || pair.contexts < 2
+    || !Array.isArray(pair.open) || !Array.isArray(pair.close)
+    || pair.open.length < 2 || pair.open.length !== pair.close.length
+    || !pair.open.every(Number.isFinite) || !pair.close.every(Number.isFinite)) return undefined;
+  const fallbackOpen = punctuationQuantiles(open, first, style);
+  const fallbackClose = punctuationQuantiles(last, close, style);
+  const weight = pair.n / (pair.n + 8);
+  /** @param {number[]} values @param {number[]|undefined} fallback */
+  const blend = (values, fallback) => values.map((value, i) => {
+    if (!fallback?.length) return value;
+    const base = quantileAt(fallback, i / (values.length - 1));
+    return base + (value - base) * weight;
+  });
+  const opening = blend(pair.open, fallbackOpen), closing = blend(pair.close, fallbackClose);
+  const u = random();
+  return { open: quantileAt(opening, u), close: quantileAt(closing, u) };
+}
+
+/**
  * Positions of glyphs placed one after another.
  * @param {Glyph[]} glyphs
  * @param {{clear?: (number|undefined)[], joined?: boolean[], area?: boolean[], fallbackClear?: (number|undefined)[], separate?: number}} [o] separate: see below; clear: target white gap for the ink of glyph i-1 and i (em) per glyph;
@@ -368,6 +409,7 @@ const wordWidth = (placed) => (placed.length ? placed[placed.length - 1].x + pla
  * @param {import('./glyphs.js').Library} lib
  * @param {string} text
  * @param {{seed: string|number, key: (string|number)[], bold?: boolean, positions?: boolean, style?: Style,
+ *   punctuationSpacing?: Record<number, number>,
  *   uses?: Map<string, number[]>}} o  uses: how often each variant was used so far in the document (style.deck)
  *        key names this word uniquely and stably, e.g. [text, n] for the n-th occurrence of the text in the document.
  * @returns {Word}
@@ -388,6 +430,30 @@ export function shapeWord(lib, text, o) {
   let prevV = null, prevLetter = false, prevChar = '';
   const charStart = [], missing = [], substituted = [];
   const chars = [...text];
+  const delimiters = [];
+  const enclosureStack = [];
+  const firstText = chars.findIndex((c) => /\p{L}|\p{N}/u.test(c));
+  const lastText = chars.findLastIndex((c) => /\p{L}|\p{N}/u.test(c));
+  if (firstText >= 0) {
+    for (let i = 0; i < chars.length; i++) {
+      if (i < firstText && PUNCTUATION_OPEN_TO_CLOSE[chars[i]]) enclosureStack.push([chars[i], i]);
+      if (i > lastText && PUNCTUATION_CLOSE_TO_OPEN[chars[i]]
+        && enclosureStack.at(-1)?.[0] === PUNCTUATION_CLOSE_TO_OPEN[chars[i]]) {
+        const [open, openIndex] = enclosureStack.pop();
+        delimiters.push([open, chars[i], openIndex, i]);
+      }
+    }
+  }
+  const pairedSpacing = { ...o.punctuationSpacing };
+  for (const [open, close, openIndex, closeIndex] of delimiters) {
+    const targets = punctuationEnclosureTargets(
+      open, close, chars[openIndex + 1], chars[closeIndex - 1], st,
+      stream(o.seed, 'punct-enclosure', ...o.key, openIndex, closeIndex),
+    );
+    if (!targets) continue;
+    pairedSpacing[openIndex + 1] = targets.open;
+    pairedSpacing[closeIndex] = targets.close;
+  }
   // Letter positions ignore surrounding punctuation; punctuation uses its actual position in the token.
   const letterIdx = chars.map((c, i) => (/\p{L}|\p{N}/u.test(c) ? i : -1)).filter((i) => i >= 0);
   const first = letterIdx[0], lastL = letterIdx[letterIdx.length - 1];
@@ -447,10 +513,11 @@ export function shapeWord(lib, text, o) {
       // measured clearance is between centre lines; the ink profile includes the pen, so subtract one pen width
       const pq = !letter || !prevLetter ? punctuationQuantiles(prevChar, c, st) : st.clearance;
       const sampled = pq ? fromQuantiles(rs, pq) - penW : undefined;
+      const pairedSample = pairedSpacing[i] === undefined ? sampled : pairedSpacing[i] - penW;
       const continuationClear = cont && prevV?.ng !== undefined ? prevV.ng - penW : undefined;
       const areaQ = letter && prevLetter && continuationClear === undefined ? areaQuantiles(prevChar, c, st) : undefined;
       const areaSample = areaQ ? fromQuantiles(rs, areaQ) - penW : undefined;
-      clear.push(continuationClear ?? areaSample ?? sampled);
+      clear.push(continuationClear ?? areaSample ?? pairedSample);
       area.push(areaSample !== undefined);
       fallbackClear.push(sampled);
       glyphs.push(g);

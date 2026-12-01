@@ -5,7 +5,9 @@
  * pipeline/measure_layout.py writes from the writer's own sample sheet v2; the fallbacks below are used only when a
  * profile has no such measurement and are marked as assumptions. */
 import { stream, gauss } from './rng.js';
-import { shapeWord, splitWord, SHAPE } from './shape.js';
+import {
+  PUNCTUATION_CLOSE_TO_OPEN, PUNCTUATION_OPEN_TO_CLOSE, punctuationEnclosureTargets, shapeWord, splitWord, SHAPE,
+} from './shape.js';
 import { wordBreaks } from './hyphenate.js';
 import { resolvePaper, writingArea } from './paper.js';
 
@@ -66,6 +68,12 @@ export function measured(layoutJson) {
     key.includes('>') && Number.isInteger(p?.n) && p.n >= 3 && Number.isInteger(p.contexts) && p.contexts >= 2
     && validQuantiles(p.quantiles));
   if (punctPairs.length) m.punctPairClearance = Object.fromEntries(punctPairs);
+  const enclosurePairs = Object.entries(ls?.punct?.by_enclosure ?? {}).filter(([key, pair]) =>
+    key.includes('>') && Number.isInteger(pair?.n) && pair.n >= 3
+    && Number.isInteger(pair.contexts) && pair.contexts >= 2
+    && Array.isArray(pair.open) && pair.open.length >= 2 && pair.open.every(Number.isFinite)
+    && Array.isArray(pair.close) && pair.close.length === pair.open.length && pair.close.every(Number.isFinite));
+  if (enclosurePairs.length) m.punctEnclosureClearance = Object.fromEntries(enclosurePairs);
   const area = ls?.area;
   if (area?.n >= 30 && validQuantiles(area.quantiles)) m.letterAreaClearance = area.quantiles;
   if (area?.by_pair) {
@@ -162,6 +170,7 @@ export function simplify(pts, eps) {
  *   letterAreaBefore?: Record<string, {n: number, contexts: number, median: number}>,
  *   wordGapTypes?: Record<string, number>,
  *   punctClearance?: number[], punctPairClearance?: Record<string, {n: number, contexts: number, quantiles: number[]}>,
+ *   punctEnclosureClearance?: Record<string, {n: number, contexts: number, open: number[], close: number[]}>,
  *   wordVerticalTypes?: Record<string, number>, rerolls?: Record<string, number>, measuredSpacing?: boolean,
  *   paper?: string|import('./paper.js').Paper, grid?: number, penScale?: number, rules?: number[], maxPages?: number}} [options]
  *   paper: built-in name or scan template; rules: explicit baselines (one page, e.g. a worksheet field);
@@ -215,25 +224,68 @@ export function layout(lib, text, options = {}) {
     if (style.separate !== undefined) {
       style.areaCap = q[Math.min(q.length - 1, Math.floor((q.length - 1) * 0.85))] * scale;
     }
-    if (style.punctPairClearance === undefined && o.punctPairClearance && o.measuredSpacing !== false) {
-      const scale = (style.clearanceScale || 1) * lib.xHeight;
+  }
+  if (o.measuredSpacing !== false && style.punct !== false) {
+    const scale = (style.clearanceScale || 1) * lib.xHeight;
+    if (style.punctPairClearance === undefined && o.punctPairClearance) {
       style.punctPairClearance = Object.fromEntries(Object.entries(o.punctPairClearance)
         .filter(([, pair]) => pair.n >= 3 && pair.contexts >= 2 && validQuantiles(pair.quantiles))
         .map(([key, pair]) => [key, { n: pair.n, quantiles: pair.quantiles.map((v) => v * scale) }]));
+    }
+    if (style.punctEnclosureClearance === undefined && o.punctEnclosureClearance) {
+      style.punctEnclosureClearance = Object.fromEntries(Object.entries(o.punctEnclosureClearance)
+        .filter(([, pair]) => pair.n >= 3 && pair.contexts >= 2
+          && Array.isArray(pair.open) && pair.open.length >= 2 && pair.open.every(Number.isFinite)
+          && Array.isArray(pair.close) && pair.close.length === pair.open.length && pair.close.every(Number.isFinite))
+        .map(([key, pair]) => [key, {
+          n: pair.n, contexts: pair.contexts,
+          open: pair.open.map((v) => v * scale), close: pair.close.map((v) => v * scale),
+        }]));
     }
   }
   const missing = {}, substituted = {}, overflow = [];
   const seen = new Map();
   const uses = style.deck ? new Map() : undefined;
-  const shape = (w) => {
+  const shape = (w, punctuationSpacing) => {
     const n = (seen.get(w) ?? 0) + 1;
     seen.set(w, n);
     // rerolls: words that were asked to be drawn again ('word' = every occurrence, 'word#2' = the second one); the count is how often
     const rr = o.rerolls?.[`${w}#${n}`] ?? o.rerolls?.[w] ?? 0;
-    const s = shapeWord(lib, w, { seed, key: rr ? [w, n, 'again', rr] : [w, n], positions: o.positions, style, uses });
+    const s = shapeWord(lib, w, {
+      seed, key: rr ? [w, n, 'again', rr] : [w, n], positions: o.positions, style, uses, punctuationSpacing,
+    });
     for (const c of s.missing) missing[c] = (missing[c] ?? 0) + 1;
     for (const c of s.substituted) substituted[c] = (substituted[c] ?? 0) + 1;
     return s;
+  };
+  /** @param {string[]} tokens @param {number} lineIndex @returns {Record<number, number>[]} */
+  const pairedSpacingFor = (tokens, lineIndex) => {
+    const spacing = tokens.map(() => ({}));
+    if (!style.punctEnclosureClearance) return spacing;
+    const stack = [];
+    tokens.forEach((token, tokenIndex) => {
+      const chars = [...token];
+      const letters = chars.map((char, i) => (/\p{L}|\p{N}/u.test(char) ? i : -1)).filter((i) => i >= 0);
+      if (!letters.length) return;
+      const first = letters[0], last = letters.at(-1);
+      chars.forEach((char, charIndex) => {
+        if (charIndex < first && PUNCTUATION_OPEN_TO_CLOSE[char]) stack.push({ char, tokenIndex, charIndex });
+        if (charIndex <= last || !PUNCTUATION_CLOSE_TO_OPEN[char]
+          || stack.at(-1)?.char !== PUNCTUATION_CLOSE_TO_OPEN[char]) return;
+        const opening = stack.pop();
+        const openChars = [...tokens[opening.tokenIndex]];
+        const innerOpening = openChars[opening.charIndex + 1], innerClosing = chars[charIndex - 1];
+        if (innerOpening === undefined || innerClosing === undefined) return;
+        const targets = punctuationEnclosureTargets(
+          opening.char, char, innerOpening, innerClosing, style,
+          stream(seed, 'punct-enclosure', lineIndex, opening.tokenIndex, opening.charIndex, tokenIndex, charIndex),
+        );
+        if (!targets) return;
+        spacing[opening.tokenIndex][opening.charIndex + 1] = targets.open;
+        spacing[tokenIndex][charIndex] = targets.close;
+      });
+    });
+    return spacing;
   };
   // measured word gaps are between the centre lines of the ink; glyph boxes include half a pen width on each side
   const penBox = style.centreGaps ? SHAPE.pen * k : 0;
@@ -258,10 +310,12 @@ export function layout(lib, text, options = {}) {
   // 1. break into lines: [{words: [{word, x}], empty}] with x in mm from the line start
   /** @type {{words: {word: any, x: number}[], overflow: string[]}[]} */
   const lines = [];
-  for (const src of text.replace(/\r\n?/g, '\n').split('\n')) {
+  for (const [lineIndex, src] of text.replace(/\r\n?/g, '\n').split('\n').entries()) {
     let cur = { words: [], overflow: [] }, x = 0;
     lines.push(cur);
-    const queue = src.split(/[ \t ]+/).filter(Boolean).map(shape);
+    const tokens = src.split(/[ \t ]+/).filter(Boolean);
+    const punctuationSpacing = pairedSpacingFor(tokens, lineIndex);
+    const queue = tokens.map((token, i) => shape(token, punctuationSpacing[i]));
     while (queue.length) {
       const w = /** @type {any} */ (queue.shift());
       const gap = cur.words.length ? gapOf(w, cur.words[cur.words.length - 1].word) : 0;

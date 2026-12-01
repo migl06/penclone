@@ -97,9 +97,12 @@ verbessert.
 - Für das Zeilenlayout werden einzelne Operatoren (Strich, Division, Multiplikation, Addition, Relation) getrennt klassifiziert.
   Gerichtete Wortabstandsverhältnisse und vertikale Operatorversätze werden erst ab drei Beobachtungen aus mindestens zwei
   Zeilen gelernt. Geordnete Satzzeichenabstände benötigen mindestens drei Beobachtungen aus zwei Wortkontexten. Der Renderer
-  verwendet nur gestützte Messungen; bei seltenen oder unbekannten Fällen bleiben gepoolte Abstands- und Grundlinien-Fallbacks.
-  Aus Sätzen ausgeschnittene Satzzeichen gelangen nur nach den bestehenden Struktur- und Erkennungstests in v3; ihr
-  Positionsmerkmal (Anfang/Mitte/Ende/einzeln) bleibt erhalten.
+  speichert bei zusammengehörigen Anführungs- und Klammerzeichen die beiden inneren Randabstände als gekoppelte Quantile.
+  Beide Seiten werden beim Rendern mit demselben Quantil gezogen, damit ihr gemessenes Verhältnis erhalten bleibt. Die
+  Paarwerte werden mit `n/(n+8)` zu den geordneten Satzzeichen-Paarwerten geschrumpft. Der Renderer verwendet nur gestützte
+  Messungen; bei seltenen oder unbekannten Fällen bleiben gepoolte Abstands- und Grundlinien-Fallbacks. Aus Sätzen
+  ausgeschnittene Satzzeichen gelangen nur nach den bestehenden Struktur- und Erkennungstests in v3; ihr Positionsmerkmal
+  (Anfang/Mitte/Ende/einzeln) bleibt erhalten.
 - Im lokalen Profil liegen nur aggregierte Anzahlen und Messwerte; Wörter und Rohstriche werden nicht in den Spacing-Statistiken
   gespeichert. Wiederholungen derselben Wortform gelten nicht als unabhängige Kontextbelege.
 - Messung, Seiten-Fallback und Shrinkage sind umgesetzt, aber ein kontrollierter Vergleich über mehrere Schreiber oder eine

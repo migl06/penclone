@@ -95,9 +95,12 @@ principle for type design, not evidence that the same method improves handwritin
   `n/(n+8)`. These thresholds and weights are pilot assumptions, not results from the cited work.
 - For line layout, classify standalone operators (dash, division, multiplication, addition, relation) separately, then learn
   directional token-gap ratios and operator vertical offsets from at least three observations across two lines. Ordered
-  punctuation clearance uses the same three-observation/two-word-context minimum. The renderer uses supported measurements
-  only; sparse or unseen cases retain the pooled gap/clearance and baseline fallbacks. Punctuation cut from sentences can
-  enter v3 only after the existing structural and recognition checks, with its initial/medial/final/single tag preserved.
+  punctuation clearance uses the same three-observation/two-word-context minimum. Matched delimiter pairs (quotes,
+  parentheses, brackets) retain paired quantiles for the two inner edges; the renderer draws both edges from the same
+  quantile so their measured relationship is preserved. Pair targets shrink toward their ordered punctuation-pair targets
+  by `n/(n+8)`. The renderer uses supported measurements only; sparse or unseen cases retain the pooled gap/clearance and
+  baseline fallbacks. Punctuation cut from sentences can enter v3 only after the existing structural and recognition checks,
+  with its initial/medial/final/single tag preserved.
 - Store only aggregate counts and measurements in the local profile; do not retain the words or raw strokes in spacing
   statistics. Duplicate occurrences of the same word do not add independent context evidence.
 - The metric, side fallback, and shrinkage are implemented, but no controlled multi-writer or blinded writer evaluation has
