@@ -99,6 +99,12 @@ penclone correction remove me c-...
 The correction records the exact word and reason in the local profile; it does not learn from previews or rerolls automatically.
 In MCP, use `save_correction` only after explicit confirmation, `list_corrections` to inspect, and `remove_correction` to undo.
 
+For a known-text sample, `penclone habit discover` can find recurring letter-pair or contextual-form candidates from
+occurrence evidence. Review them locally with `penclone habit list`, then `adopt` or `ignore` one finding. `disable` turns
+all habit review off profile-wide. MCP exposes the same aggregate review, adopt, ignore and disable operations; it never
+returns private crops, stroke coordinates or raw profile data. Tablet trajectory/lift evidence can classify an occurrence;
+a scan contact alone remains uncertain. Accepted habits are review decisions, not automatic rendering rules.
+
 Several handwritings (your neat and your everyday writing, or one profile for each person who uses penclone on this
 computer with their own writing): make one profile for each. One of them is
 active and is used without asking; it changes only when you say so:
