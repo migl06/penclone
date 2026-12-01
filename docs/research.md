@@ -228,6 +228,14 @@ ascender-height proxy. For `ß` or any other character with rejected or sparse e
 v1 shape and does not enlarge it from another lower-case character. v3 remains experimental until held-out text is compared
 and reviewed by the writer.
 
+For generation, v3 does not add a per-letter random rotation or shear: the old `jitter: 5` multiplied renderer defaults that
+were not measured from this writer. Instead, the profile build records robust top-height ranges for each character and word
+position, plus top-height differences for linked, accepted adjacent glyphs split by both positions. With at least five accepted
+examples, it trims values beyond 3.5 scaled MAD and stores the 5th–95th percentile interval; the engine prefers candidates
+inside the character range and, when supported, the observed pair interval. These cutoffs are engineering choices, and each
+constraint is skipped when there is no supported sample or candidate. Lin and Wan describe preserving
+relative character heights and applying a writer-wide slant after estimating glyph slant ([paper, §3](https://zhouchenlin.github.io/Publications/2007-PR-Handwriting_Synthesis.pdf)); the exact pair-conditioned filter is a penclone method that still needs writer review. At line level, isolated extreme slope estimates are also excluded with a median/MAD filter before the profile's mean and spread are saved.
+
 Methods used, not re-read for this project (standard results): Liang's hyphenation algorithm (F. M. Liang, *Word Hy-phen-a-tion
 by Com-put-er*, Stanford 1983) with the hyph-utf8 patterns `de-1996` (read: file header – MIT licence, version 2024-02-28,
 36,709 patterns); Ramer–Douglas–Peucker line simplification (Ramer 1972; Douglas & Peucker 1973), tolerance 0.02 mm; the

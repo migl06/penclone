@@ -52,6 +52,21 @@ def _mad(x):
     return float(np.median(np.abs(np.asarray(x) - np.median(x)))) * 1.4826
 
 
+def robust_range(values, floor, min_n=5):
+    """Trim gross outliers by median/MAD, then keep the observed central 90% range."""
+    values = np.asarray(values, dtype=float)
+    if len(values) < min_n:
+        return None
+    med, spread = float(np.median(values)), max(_mad(values), floor)
+    kept = values[np.abs(values - med) <= 3.5 * spread]
+    # Permit one rejected outlier once the raw sample met its minimum count.
+    if len(kept) < max(3, min_n - 1):
+        return None
+    lo, hi = np.percentile(kept, [5, 95])
+    return {'n': int(len(kept)), 'median': round(float(np.median(kept)), 4),
+            'range': [round(float(lo), 4), round(float(hi), 4)]}
+
+
 def check_sentence_variants(ch, vs, v1vs):
     """(accepted indices, {index: reason}) for the sentence variants `vs` of character `ch`."""
     ref = [measures(v) for v in v1vs]
@@ -73,11 +88,15 @@ def check_sentence_variants(ch, vs, v1vs):
     ok = [i for i in range(len(vs)) if i not in why]
     # outliers among the variants of the same character (needs some of them)
     if len(ok) >= 6:
-        for key, lim in (('top', 3.0), ('bottom', 3.0), ('w', 3.0), ('ink', 3.0)):
-            vals = [m[i][key] for i in ok]
-            md, sd = _med(vals), max(_mad(vals), 0.02)
-            for i in list(ok):
-                if abs(m[i][key] - md) / sd > lim + 0.5:
+        for key, lim in (('top', 3.0), ('bottom', 3.0), ('w', 3.0), ('ink', 3.0), ('slant', 3.5)):
+            vals = [(slant_deg(vs[i]) if key == 'slant' else m[i][key]) for i in ok]
+            measured = [(i, x) for i, x in zip(ok, vals) if x is not None]
+            if len(measured) < 6:
+                continue
+            md = _med([x for _, x in measured])
+            sd = max(_mad([x for _, x in measured]), 1.0 if key == 'slant' else 0.02)
+            for i, value in measured:
+                if abs(value - md) / sd > lim + 0.5:
                     why[i] = f'outlier in {key}'
                     ok.remove(i)
     return ok, why
@@ -248,7 +267,9 @@ def habit_factors(passing, v1):
             dr[ch] = a / b
         sa = [x for x in (slant_deg(v) for v in vs) if x is not None]
         if len(sa) >= 4:
-            sr[ch] = _med(sa)
+            angles = np.asarray(sa)
+            med, spread = float(np.median(angles)), max(_mad(angles), 1.0)
+            sr[ch] = _med(angles[np.abs(angles - med) <= 3.5 * spread])
 
     def shrink(table, clip):
         out = {}
@@ -358,6 +379,25 @@ def curate(v1, sent, morphs=12, spread=0.25, seed=0, threshold=MIN_RECOGNISED, r
             report['rejected'][ch] = {str(i): r for i, r in sorted(why.items())}
         trusted[ch] = [vs[i] for i in range(len(vs)) if i not in why]
         admitted[ch] = [_plain(v) for v in trusted[ch]] if use_sentence_shapes else []
+    # Learn ordered, position-specific top-height differences from adjacent
+    # sentence cuts that were both accepted. IDs link only actual sample pairs.
+    by_id = {v['id']: (ch, v) for ch, vs in trusted.items() for v in vs if v.get('id') is not None}
+    pair_values, top_values = {}, {}
+    for ch, vs in trusted.items():
+        for a in vs:
+            if a.get('pos'):
+                top_values.setdefault(f'{ch}@{a["pos"]}', []).append(measures(a)['top'])
+            target = by_id.get(a.get('nx'))
+            if target is None:
+                continue
+            nxt, b = target
+            key = f'{ch}>{nxt}@{a.get("pos", "?")}>{b.get("pos", "?")}'
+            pair_values.setdefault(key, []).append(measures(b)['top'] - measures(a)['top'])
+    top_model = {key: model for key, values in top_values.items()
+                 if (model := robust_range(values, 0.015, min_n=5)) is not None}
+    pair_model = {key: model for key, values in pair_values.items()
+                  if (model := robust_range(values, 0.03, min_n=5)) is not None}
+    report['render_model'] = {'version': 1, 'glyph_top': top_model, 'pair_top_delta': pair_model}
     # proportions in sentences: height above the baseline per character against sheet v1, shrunk towards the class mean
     ratio = {}
     for ch, vs in trusted.items():

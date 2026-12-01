@@ -235,6 +235,18 @@ kann. Bei `ß` und anderen Zeichen mit wenigen oder verworfenen Schnitten bleibt
 wird nicht anhand anderer Kleinbuchstaben vergrößert. v3 bleibt experimentell, bis ein zurückgehaltener Text verglichen und von
 der schreibenden Person geprüft wurde.
 
+Beim Schreiben fügt v3 keine zufällige Drehung oder Scherung pro Buchstabe mehr hinzu: Das frühere `jitter: 5` vervielfachte
+Renderer-Standardwerte, die für diese Schrift nicht gemessen waren. Stattdessen speichert der Profilaufbau robuste Höhenbereiche
+je Buchstabe und Wortposition sowie Höhenunterschiede zwischen verknüpften, geprüften Nachbarglyphen, getrennt nach beiden
+Positionen. Ab fünf geprüften Beispielen werden Werte jenseits von 3,5 skalierter MAD verworfen und das Intervall vom 5. bis
+95. Perzentil gespeichert; die Engine bevorzugt Kandidaten innerhalb des Zeichenbereichs und – wenn ausreichend belegt – des
+Paarbereichs. Diese Grenzwerte sind technische Entscheidungen. Ohne genügend Beispiele oder passende Kandidaten greift die
+Einschränkung nicht. Lin und Wan beschreiben den Erhalt relativer Zeichenhöhen und eine einheitliche Schräglage nach
+Messung der Glyphenneigung ([Arbeit, §3](https://zhouchenlin.github.io/Publications/2007-PR-Handwriting_Synthesis.pdf));
+der paar- und positionsabhängige Filter ist penclones eigener Ansatz und muss noch von der schreibenden Person geprüft werden.
+Einzelne extreme Schätzungen der Zeilenschräge werden ebenfalls per Median/MAD ausgeschlossen, bevor Mittelwert und Streuung
+im Profil gespeichert werden.
+
 Verwendete Verfahren, für dieses Projekt nicht neu gelesen (Standard): Liangs Silbentrennung (F. M. Liang, *Word Hy-phen-a-tion
 by Com-put-er*, Stanford 1983) mit den hyph-utf8-Mustern `de-1996` (gelesen: Dateikopf – MIT-Lizenz, Version 28.02.2024,
 36.709 Muster); Linienvereinfachung nach Ramer–Douglas–Peucker (Ramer 1972; Douglas & Peucker 1973), Toleranz 0,02 mm;
