@@ -8,6 +8,7 @@
  *
  * Node helpers for profiles and files live in node.js; the command line in bin/penclone.js. */
 import { layout } from './layout.js';
+export { replaceWord, undoWordEdit } from './editor.js';
 import { compile } from './hyphenate.js';
 
 export { loadLibrary, resolve } from './glyphs.js';

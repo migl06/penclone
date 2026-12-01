@@ -201,3 +201,25 @@ Für Agenten, die Befehle ausführen, gibt es den Skill `skill/penclone/`.
 - Freiwillig helfen: `penclone validate ich` gibt nur Zahlen aus (Proportionen, Abstände) und keine Striche. Die kannst du in ein
   Issue kopieren, um die allgemeinen Regeln zu prüfen.
 - penclone schreibt deine eigene Handschrift in Druckschrift (nicht Schreibschrift); Unterschriften leistest du weiter selbst.
+
+## 9. Experimentelle JavaScript-API: ein Wort ersetzen
+
+Die Engine kann ein Wort in einem frisch gerenderten, einzeiligen Dokument vor dem Export ersetzen:
+
+```js
+import { loadProfile } from 'penclone/node';
+import { render, replaceWord, undoWordEdit, toXournal } from 'penclone';
+
+const { lib, layout } = loadProfile('ich');
+const options = { ...layout, seed: 7 };
+const original = render(lib, 'Heute ein kurzer Text', options);
+const edit = replaceWord(original, lib, 1, 'neuer', options);
+const bearbeitbareTinte = toXournal(edit.document);
+const wiederhergestellt = undoWordEdit(edit); // exakt das ursprüngliche Dokument
+```
+
+Übergib dieselbe Glyphenbibliothek und dieselben Layoutoptionen wie beim ursprünglichen Rendern. Ersetzungen, die eine neue
+Zeile benötigen, nicht vor dem nächsten Wort Platz haben oder nicht unterstützte Zeichen verwenden, werden abgelehnt; das
+Quelldokument bleibt unverändert. Alle Striche außerhalb des Zielworts behalten ihre Koordinaten; das neue Wort besteht
+weiterhin aus Vektorstrichen. Dieser Prototyp bearbeitet nur das Dokument im Speicher: Er liest oder ändert keine gespeicherten
+Dateien, importiert keine Scans und bricht den umgebenden Text nicht neu um.

@@ -167,3 +167,24 @@ are off by default; with `preview: true`, the configured MCP host receives the i
 behavior. This does not establish that it is uploaded to a cloud service. Backup: `penclone profile export me me.zip`.
 To help: `penclone validate me` prints numbers only (proportions, gaps) that you may paste into an issue to check the
 general rules. penclone writes your own handwriting in print (not cursive); signatures you still write yourself.
+
+## 9. Experimental JavaScript API: replace one word
+
+The engine can replace a word in a newly rendered, single-line document before exporting it:
+
+```js
+import { loadProfile } from 'penclone/node';
+import { render, replaceWord, undoWordEdit, toXournal } from 'penclone';
+
+const { lib, layout } = loadProfile('me');
+const options = { ...layout, seed: 7 };
+const original = render(lib, 'Heute ein kurzer Text', options);
+const edit = replaceWord(original, lib, 1, 'neuer', options);
+const editableInk = toXournal(edit.document);
+const restored = undoWordEdit(edit); // the exact original document
+```
+
+Pass the same glyph library and layout options used for the original render. Replacements that need a new line, do not fit
+before the next word, or use unsupported characters are rejected without changing the source document. All non-target ink
+keeps its original coordinates; the replacement is still vector strokes. This prototype edits only the in-memory document:
+it does not read or modify saved files, import scans, or reflow surrounding text.
