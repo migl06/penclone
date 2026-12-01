@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  inspectDocument, loadLibrary, hyphenator, render, toSVG, toPDF, measured, shapeWord, splitWord, place, wordBreaks, resolve, LAYOUT,
+  inspectDocument, loadLibrary, hyphenator, render, toSVG, toPDF, toXournal, replaceWord, undoWordEdit, measured, shapeWord, splitWord, place, wordBreaks, resolve, LAYOUT,
 } from '../engine/index.js';
 import { inkGap } from '../engine/shape.js';
 import { simplify } from '../engine/layout.js';
@@ -65,6 +65,41 @@ test('editing a word leaves the other lines unchanged (randomness per position)'
   const s1 = shapeWord(lib, 'drei', { seed: 7, key: ['drei', 1] }), s2 = shapeWord(lib, 'drei', { seed: 7, key: ['drei', 1] });
   assert.deepEqual(s1, s2);
   assert.notDeepEqual(s1.placed, shapeWord(lib, 'drei', { seed: 7, key: ['drei', 2] }).placed);
+});
+
+test('word replacement preserves untouched ink and provides exact undo before editable export', () => {
+  const options = opts();
+  const original = render(lib, 'eins zwei drei', options);
+  const before = original.pages[0].lines[0];
+  assert.deepEqual(before.strokes, before.words.flatMap((word) => word.strokes));
+
+  const edit = replaceWord(original, lib, 1, 'ab', options);
+  const after = edit.document.pages[0].lines[0];
+  assert.equal(after.text, 'eins ab drei');
+  assert.strictEqual(after.words[0], before.words[0]);
+  assert.strictEqual(after.words[2], before.words[2]);
+  assert.deepEqual(after.words[0].strokes, before.words[0].strokes);
+  assert.deepEqual(after.words[2].strokes, before.words[2].strokes);
+  assert.equal((toXournal(edit.document).match(/<stroke /g) || []).length, after.strokes.length);
+  assert.strictEqual(undoWordEdit(edit), original);
+});
+
+test('word replacement rejects overflow and unsupported characters without changing the source', () => {
+  const options = opts();
+  const original = render(lib, 'eins zwei drei', options);
+  const snapshot = structuredClone(original);
+  assert.throws(() => replaceWord(original, lib, 1, 'x'.repeat(500), options), /does not fit/);
+  assert.throws(() => replaceWord(original, lib, 1, '@', options), /unsupported characters/);
+  assert.deepEqual(original, snapshot);
+});
+
+test('word replacement can preserve an unrelated missing-character finding', () => {
+  const options = opts();
+  const original = render(lib, 'eins @ drei', options);
+  const edit = replaceWord(original, lib, 2, 'ab', options);
+  assert.deepEqual(edit.document.missing, original.missing);
+  assert.strictEqual(edit.document.pages[0].lines[0].words[1], original.pages[0].lines[0].words[1]);
+  assert.equal(edit.document.pages[0].lines[0].text, 'eins @ ab');
 });
 
 test('text stays inside the margins and lines do not overlap', () => {
