@@ -56,14 +56,15 @@ pull request that the German part still needs updating.
 
 Merging or pushing to `main` runs CI but does not publish a package. To publish the current version, `migl06` must manually run
 the `checks` workflow from the Actions tab on `main` and set its `publish` input to `true`. The workflow runs checks first
-and publishes only if npm does not already have that version. Publishing uses npm provenance from GitHub Actions.
+and publishes only if npm does not already have that version. Afterward it creates the matching `v<version>` GitHub Release
+from that version's section in `CHANGELOG.md`; versions containing a prerelease suffix (such as `-beta.2`) are marked as
+pre-releases. If the npm version already exists, the workflow can still create a missing GitHub Release, and it skips a
+release that already exists. Publishing uses npm provenance from GitHub Actions.
 
-For the first publication only, npm cannot use trusted publishing until the package exists and its trusted publisher is
-configured. Create a short-lived granular npm token with publish permission and 2FA bypass, add it as the repository Actions
-secret `NPM_TOKEN`, then run the checks workflow as above. Because the package does not exist yet, npm may require access to
-all packages when creating this token; revoke it and delete the secret immediately after the first publish. Then configure
-Trusted Publishing on the npm package for GitHub user `migl06`, repository `penclone`, workflow file `ci.yml`, with direct
-publishing allowed. Future workflow runs use OIDC and no npm token. Never paste the token into an issue, pull request, or chat.
+The first publication used a temporary npm token because trusted publishing requires an existing package. That token must be
+revoked after bootstrap, and the repository secret removed. Before the next npm publication, configure Trusted Publishing
+on the npm package for GitHub user `migl06`, repository `penclone`, workflow file `ci.yml`, with direct publishing allowed.
+Future workflow runs use OIDC and need no npm token. Never paste a token into an issue, pull request, or chat.
 
 ## Code of conduct
 
