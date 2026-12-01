@@ -1,28 +1,28 @@
 # penclone
 
-**Turn text into your own handwriting – rendered from your real pen strokes.**
-German first (ä ö ü ß, „quotes“, hyphenation), English too. One tool with three ways in: a **command line**, an **MCP server**
-for AI apps (Claude, ChatGPT, Cursor, …) and an **Agent Skill** – each can do the whole workflow.
+**Type a note. Get it back in your own print handwriting as editable pen strokes.**
+
+For personal print handwriting, made from your own pen strokes. German and English. Runs locally on your computer.
 
 [Deutsch](README.de.md) · [User guide](docs/guide.md) · [Accessibility](ACCESSIBILITY.md)
 
-penclone takes a few pages of your handwriting (vector strokes from a tablet, or experimentally a scan of its sample sheet),
-turns every character into a set of glyph variants and writes new text with them. Unlike handwriting fonts, the same letter never looks exactly the same twice:
-variants are picked at random, the baseline drifts like yours, stroke width varies, and letters are spaced by their actual ink so
-they never touch.
+penclone turns your sample sentences into reusable letter shapes, then writes typed text with those shapes. Unlike a font
+converter, it uses your own print handwriting and exports editable strokes as well as PDFs and images. It is designed for
+personal notes, cards and worksheet answers; it does not support joined cursive.
 
 Typical uses: study notes, letters and cards, answers on worksheets, mockups.
 
-**For print handwriting.** penclone is made for handwriting in print: letters written one by one, a few of them joined. It
-is not made for cursive (joined-up script, where the pen stays on the paper for whole words); such writing cannot be cut into
-letters reliably yet.
+**Set up my handwriting locally:** start with [installation](#install), then create a profile and write the guided sample
+sentences. No account is needed. Your handwriting samples stay on your computer.
 
-> **Status: beta, in active development; early but usable.** Working: handwriting profiles, sample sheets (full or only missing
-> characters), layout with
+> **Beta: penclone 0.1.0-beta.1** · [Release notes](https://github.com/migl06/penclone/releases/tag/v0.1.0-beta.1) · [See the current limits](docs/known-issues.md).
+> The beta is usable for early testing. It needs your own sample sheet and local setup; generated writing can still differ
+> visibly from your handwriting, and broader validation is still open. Working: handwriting profiles, sample sheets (full or only
+> missing characters), layout with
 > German hyphenation and a line model measured from your samples, paper (lined, squared, dotted, German Lineaturen, your own
 > scanned paper), pens and an iPad look, worksheets, PDF / SVG / PNG and editable ink (Xournal++, InkML, Excalidraw), MCP server,
 > skill. `penclone check` reports missing/look-alike glyphs, line overflow, and ink beyond page edges locally. It does not judge
-> legibility or naturalness. Not yet: broader validation and npm release. Research evaluation with OCR, style metrics and blind
+> legibility or naturalness. The npm beta is published; broader validation is still open. Research evaluation with OCR, style metrics and blind
 > comparisons exists, but is limited; see [docs/paper/realism.md](docs/paper/realism.md). Details:
 > [docs/known-issues.md](docs/known-issues.md),
 > [docs/decisions.md](docs/decisions.md).

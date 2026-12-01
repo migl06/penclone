@@ -1,29 +1,29 @@
 # penclone
 
-**Text in deiner eigenen Handschrift – erzeugt aus deinen echten Stiftstrichen.**
-Deutsch zuerst (ä ö ü ß, „Anführungszeichen“, Silbentrennung), Englisch auch. Ein Werkzeug mit drei Zugängen: **Kommandozeile**,
-**MCP-Server** für KI-Apps (Claude, ChatGPT, Cursor, …) und **Agent Skill** – jeder kann den ganzen Ablauf.
+**Tippe eine Notiz. Du bekommst sie in deiner Druckschrift als bearbeitbare Stiftstriche zurück.**
+
+Für deine persönliche Druckschrift, erzeugt aus deinen eigenen Stiftstrichen. Deutsch und Englisch. Läuft lokal auf deinem Rechner.
 
 [English](README.md) · [Anleitung](docs/de/anleitung.md) · [Barrierefreiheit](ACCESSIBILITY.md)
 
-penclone nimmt ein paar Seiten deiner Handschrift (Vektor-Striche vom Tablet oder experimentell einen Scan des Probeblatts),
-macht aus jedem Zeichen mehrere Varianten und schreibt damit neuen Text. Anders als bei Handschrift-Schriftarten sieht derselbe Buchstabe nie zweimal gleich aus:
-Varianten werden zufällig gewählt, die Grundlinie wandert wie bei dir, die Strichbreite variiert, und Buchstaben werden nach ihrer
-tatsächlichen Tinte gesetzt, damit sie sich nie berühren.
+penclone macht aus deinen Probensätzen wiederverwendbare Buchstabenformen und schreibt damit getippten Text. Anders als ein
+Schrift-Konverter verwendet es deine eigene Druckschrift und exportiert bearbeitbare Stiftstriche sowie PDFs und Bilder. Es ist
+für persönliche Notizen, Karten und Arbeitsblatt-Antworten gedacht; verbundene Schreibschrift wird nicht unterstützt.
 
 Gedacht für: Lernzettel, Briefe und Karten, Antworten auf Arbeitsblättern, Mockups.
 
-**Für Druckschrift.** penclone ist für Handschrift in Druckschrift gemacht: Buchstaben einzeln geschrieben, einige davon
-verbunden. Für Schreibschrift (verbundene Schrift, bei der der Stift ganze Wörter lang auf dem Papier bleibt) ist es nicht
-gedacht. Solche Schrift lässt sich noch nicht zuverlässig in Buchstaben zerlegen.
+**Eigene Handschrift lokal einrichten:** Starte mit der [Installation](#installieren), erstelle ein Profil und schreibe die
+vorgegebenen Probensätze. Ein Konto ist nicht nötig. Deine Handschrift-Proben bleiben auf deinem Rechner.
 
-> **Stand: Beta, in aktiver Entwicklung, aber schon benutzbar.** Funktioniert: Handschrift-Profile, Probeblätter (ganz oder
-> nur fehlende Zeichen), Layout mit
+> **Beta: penclone 0.1.0-beta.1** · [Versionshinweise](https://github.com/migl06/penclone/releases/tag/v0.1.0-beta.1) · [Aktuelle Grenzen](docs/de/bekannte-probleme.md).
+> Die Beta eignet sich für erste Tests. Du brauchst ein eigenes Probeblatt und eine lokale Einrichtung; die erzeugte Schrift
+> kann sichtbar von deiner Handschrift abweichen, und eine breitere Validierung steht noch aus. Funktioniert: Handschrift-Profile,
+> Probeblätter (ganz oder nur fehlende Zeichen), Layout mit
 > deutscher Silbentrennung und einem aus deinen Proben gemessenen Zeilenmodell, Papier (liniert, kariert, punktiert, deutsche
 > Lineaturen, dein eigenes eingescanntes Papier), Stifte und iPad-Look, Arbeitsblätter, PDF / SVG / PNG und bearbeitbare Tinte
 > (Xournal++, InkML, Excalidraw), MCP-Server, Skill. `penclone check` meldet lokal fehlende oder ersetzte Zeichen, Zeilenüberlauf
-> und Tinte außerhalb der Seite. Es beurteilt weder Lesbarkeit noch Natürlichkeit. Noch nicht: breitere Validierung und
-> npm-Veröffentlichung. OCR-, Stil- und Blindtests gibt es bereits als Forschungsauswertung, aber mit begrenzter Aussagekraft;
+> und Tinte außerhalb der Seite. Es beurteilt weder Lesbarkeit noch Natürlichkeit. Die npm-Beta ist veröffentlicht; eine
+> breitere Validierung steht noch aus. OCR-, Stil- und Blindtests gibt es bereits als Forschungsauswertung, aber mit begrenzter Aussagekraft;
 > siehe [docs/paper/realism.md](docs/paper/realism.md). Details:
 > [docs/de/bekannte-probleme.md](docs/de/bekannte-probleme.md), [docs/de/entscheidungen.md](docs/de/entscheidungen.md).
 
