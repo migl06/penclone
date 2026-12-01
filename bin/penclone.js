@@ -28,6 +28,7 @@ Handwriting:
   penclone capture NAME [--chars C]         write the sample sheet in the browser of a tablet with a pen (time, pressure, tilt)
   penclone profile create|list|show|build|export|import|override|block ...   manage profiles
   penclone correction list|add|remove ...  inspect, save with confirmation, or remove a correction
+  penclone habit list|discover|adopt|ignore|enable|disable ...  review and control handwriting habits
   penclone use [NAME]                       switch the active handwriting (stays until switched again); no NAME: show
   penclone report NAME [--sheet out.png]    quality report of the glyphs
   penclone validate NAME                    anonymous numbers to help check the general rules (nothing is sent)
@@ -257,6 +258,18 @@ const commands = {
     }
     if (sub === 'remove' && rest[0] && rest[1]) return console.log(JSON.stringify(C.removeCorrection({ profile: rest[0], id: rest[1] }), null, 1));
     console.log('usage: penclone correction list PROFILE | add PROFILE WORD --why REASON --confirm [--occurrence N] [--rerolls N] | remove PROFILE ID');
+  },
+  async habit(argv) {
+    const [sub, ...rest] = argv;
+    if (sub === 'list' && rest[0]) return console.log(JSON.stringify(C.listHabits({ profile: rest[0] }), null, 1));
+    if (sub === 'discover' && rest[0] && rest[1] && rest[2]) {
+      return console.log(JSON.stringify(C.discoverHabits({ profile: rest[0], text: rest[1], occurrences: rest[2] }), null, 1));
+    }
+    if (sub === 'adopt' && rest[0] && rest[1]) return console.log(JSON.stringify(C.decideHabit({ profile: rest[0], id: rest[1], decision: 'adopt' }), null, 1));
+    if (sub === 'ignore' && rest[0] && rest[1]) return console.log(JSON.stringify(C.decideHabit({ profile: rest[0], id: rest[1], decision: 'ignore' }), null, 1));
+    if (sub === 'disable' && rest[0]) return console.log(JSON.stringify(C.setHabitsEnabled({ profile: rest[0], enabled: false }), null, 1));
+    if (sub === 'enable' && rest[0]) return console.log(JSON.stringify(C.setHabitsEnabled({ profile: rest[0], enabled: true }), null, 1));
+    console.log('usage: penclone habit list PROFILE | discover PROFILE TEXT_FILE OCCURRENCES_JSON | adopt PROFILE ID | ignore PROFILE ID | enable PROFILE | disable PROFILE');
   },
   async profile(argv) { C.python('pipeline/profiles.py', argv, { inherit: true }); },
   async use(argv) {
