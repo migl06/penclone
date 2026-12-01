@@ -402,5 +402,5 @@ outputs: pdf · svg · png · xopp · excalidraw · inkml
 | **P3** ✓ | Paper (built-in + own scans) + pens + iPad style; worksheets; CLI, MCP server and skill with full parity | done: [§14](#14-paper-pens-worksheets-mcp-server-and-skill-p3); open: detect-fields, highlighter, ink model |
 | P4 | Measure: OCR error rate (German TrOCR), HWD, blind test | parameters justified |
 | P5 | **Validate the general rules with other writers**, privacy-preserving: `penclone validate` computes only anonymous statistics (no strokes, no images) that volunteers post in an issue | stage 1 (IAM-OnDB) done; tool + issue form done; collecting answers open |
-| P6 | **Packaging and user guide**: one npm package (CLI + MCP server; pipeline ported to TypeScript or shipped via pipx so users need no manual Python setup) + end-user guide (EN/DE) | guide done ([guide.md](guide.md)); install from GitHub with one command; open: npm release, Python without manual setup |
+| P6 | **Packaging and user guide**: one npm package (CLI + MCP server; pipeline ported to TypeScript or shipped via pipx so users need no manual Python setup) + end-user guide (EN/DE) | beta `0.1.0-beta.1` and guide published; Python setup remains manual, so this roadmap item is still open |
 | later | English language pack, OpenType export | – |

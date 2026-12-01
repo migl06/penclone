@@ -4,14 +4,14 @@ So kommst du von null zu Text in deiner eigenen Handschrift. English: [../guide.
 
 ## 1. Installieren
 
-Bis das npm-Beta-Paket veröffentlicht ist, installierst du die aktuelle GitHub-Version. Du brauchst:
+Installiere die veröffentlichte npm-Beta. Du brauchst:
 
 - **Node.js** Version 22, 24 oder 26
 - **Python 3** mit `numpy`, `scipy` und `pillow`
 - **poppler** (`pdftocairo`, `pdftoppm`)
 
 ```bash
-npm install -g --allow-git=all github:migl06/penclone
+npm install -g penclone@beta
 python3 -m venv "$HOME/.venvs/penclone"
 "$HOME/.venvs/penclone/bin/python" -m pip install numpy scipy pillow
 export PYTHON="$HOME/.venvs/penclone/bin/python"
@@ -19,11 +19,9 @@ sudo apt install poppler-utils                  # macOS: brew install poppler
 penclone status
 ```
 
-Der Installationsbefehl erlaubt Git-Abhängigkeiten ausdrücklich für diesen Aufruf.
-[npm 12 sperrt sie sonst standardmäßig](https://docs.npmjs.com/cli/using-npm/config/#allow-git).
-Damit penclone die Umgebung auch in künftigen Terminals verwendet, übernimm die Einstellung `PYTHON` in deine Shell-Startdatei.
-Die GitHub-Installation verwendet den aktuellen Standard-Branch des Repositorys und ist keine auf eine Version festgelegte
-Veröffentlichung. `penclone report` braucht zusätzlich `matplotlib`
+Der Tag `beta` verweist auf die aktuelle Beta. Für diese Version kannst du fest `npm install -g penclone@0.1.0-beta.1` verwenden.
+Damit penclone die Umgebung auch in künftigen Terminals verwendet, übernimm `PYTHON` in deine Shell-Startdatei.
+`penclone report` braucht zusätzlich `matplotlib`
 (`"$HOME/.venvs/penclone/bin/python" -m pip install matplotlib`).
 Windows gehört derzeit nicht zum dokumentierten Installations- und Prüfpfad.
 

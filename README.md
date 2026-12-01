@@ -2,7 +2,8 @@
 
 **Type a note. Get it back in your own print handwriting as editable pen strokes.**
 
-For personal print handwriting, made from your own pen strokes. German and English. Runs locally on your computer.
+penclone is an open-source, local text-to-handwriting and handwriting-synthesis tool. It turns your own pen strokes into
+personal print handwriting and editable digital ink. German and English are supported.
 
 [Deutsch](README.de.md) · [User guide](docs/guide.md) · [Accessibility](ACCESSIBILITY.md)
 
@@ -59,13 +60,12 @@ Full list with links and how deeply each source was read: [docs/research.md](doc
 
 ## Install
 
-Until the npm beta is published, install the current GitHub version. It needs Node.js 22, 24, or 26; Python 3 with `numpy scipy pillow`,
-and poppler (`pdftocairo`, `pdftoppm`). The scan and worksheet tools need poppler; the core profile and rendering commands need
-the Python packages when creating, importing, or building a handwriting profile. Rendering an existing profile itself runs in
-Node.js.
+Install the published npm beta with Node.js 22, 24, or 26. Creating profiles and importing samples also need Python 3 with
+`numpy scipy pillow`; scan and worksheet tools additionally need poppler (`pdftocairo`, `pdftoppm`). Rendering an existing
+profile itself runs in Node.js.
 
 ```bash
-npm install -g --allow-git=all github:migl06/penclone
+npm install -g penclone@beta
 python3 -m venv "$HOME/.venvs/penclone"
 "$HOME/.venvs/penclone/bin/python" -m pip install numpy scipy pillow
 export PYTHON="$HOME/.venvs/penclone/bin/python"
@@ -73,13 +73,12 @@ sudo apt install poppler-utils              # macOS: brew install poppler
 penclone status                             # first step after installation
 ```
 
-The install command explicitly opts in to Git dependencies for this command.
-[npm 12 disables them by default](https://docs.npmjs.com/cli/using-npm/config/#allow-git).
+The `beta` tag follows the current beta; to pin this release, use `npm install -g penclone@0.1.0-beta.1`.
 Keep the `PYTHON` setting in your shell startup file so penclone uses this environment in future terminals.
 
 For `penclone report`, also install `matplotlib` with
-`"$HOME/.venvs/penclone/bin/python" -m pip install matplotlib`. The GitHub install tracks the repository's default branch;
-it is not a version-pinned release. Windows is not currently covered by the documented install and validation path.
+`"$HOME/.venvs/penclone/bin/python" -m pip install matplotlib`. Windows is not currently covered by the documented install
+and validation path.
 
 ## Three ways to use it
 
@@ -210,8 +209,18 @@ call its writing and worksheet tools. penclone itself is not an AI model.
 **Which languages and writing styles does it support?** German-first, with English too. It is designed for print handwriting,
 not cursive.
 
-**Is penclone ready for production?** It is beta software in active development. The npm beta release is being prepared; for
-now, install from GitHub. Some glyph sets and quality evaluations remain experimental.
+**Is penclone ready for production?** penclone is open-source beta software, currently released as `0.1.0-beta.1` on npm.
+It is for early testing; broader validation is still open, and some glyph sets remain experimental. See the
+[release notes](https://github.com/migl06/penclone/releases/tag/v0.1.0-beta.1) and [known limitations](docs/known-issues.md).
+
+**Does penclone create a handwriting font?** No. It renders text from a profile built from your own pen strokes. Its outputs
+are page documents and editable digital ink, not an installable font.
+
+**Is penclone free?** The source code is available under the MIT license. The CLI and MCP server are distributed in the
+`penclone` npm package.
+
+**How do I install the beta?** Run `npm install -g penclone@beta`, then follow the [quickstart](docs/guide.md). Python and
+Poppler are needed for profile creation, sample import, scans and worksheet tools; rendering an existing profile needs Node.js.
 
 **Are handwriting samples uploaded?** No. Samples and profiles stay on your computer and are not sent by penclone. MCP
 page previews and glyph contact sheets are not returned by default; if explicitly requested, the configured MCP host
