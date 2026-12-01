@@ -1,3 +1,6 @@
+import tempfile
+from pathlib import Path
+
 import sys
 import json
 
@@ -54,3 +57,30 @@ def test_contextual_form_requires_comparison_examples():
     contextual = [f for f in findings if f['kind'] == 'contextual_form']
     assert contextual
     assert all(f['comparison_n'] >= 2 and f['comparison_contexts'] >= 2 for f in contextual)
+
+
+def test_profile_capture_maps_known_text_to_occurrences():
+    import profile_habits as ph
+
+    with tempfile.TemporaryDirectory() as td:
+        source = Path(td) / 'samples' / 'sample-v2'
+        source.mkdir(parents=True)
+        lines = []
+        pages = {1: []}
+        for li in range(6):
+            baseline = 100 + li * 30
+            lines.append({
+                'page': 1, 'text': 'er', 'x0': 10, 'x1': 200,
+                'top': baseline - 20, 'baseline': baseline,
+            })
+            for ci in range(2):
+                x = 30 + ci * 30
+                pages[1].append([[float(x), float(baseline - 10)], [float(x), float(baseline)]])
+        manifest = {'page_pt': [595.28, 841.89], 'row_height_pt': 20, 'lines': lines}
+        (source / 'sheet.json').write_text(json.dumps(manifest), encoding='utf-8')
+        (source / 'written.json').write_text(json.dumps({
+            'format': 'penclone-capture', 'pages': {str(p): s for p, s in pages.items()},
+        }), encoding='utf-8')
+
+        report = ph.profile_report(td)
+        assert report['pairs'] >= 6

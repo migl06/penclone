@@ -99,8 +99,10 @@ penclone correction remove me c-...
 The correction records the exact word and reason in the local profile; it does not learn from previews or rerolls automatically.
 In MCP, use `save_correction` only after explicit confirmation, `list_corrections` to inspect, and `remove_correction` to undo.
 
-For a known-text sample, `penclone habit discover` can find recurring letter-pair or contextual-form candidates from
-occurrence evidence. Review them locally with `penclone habit list`, then `adopt` or `ignore` one finding. `disable` turns
+For a profile with a known-text `sample-v2` source, `penclone habit discover PROFILE` maps the expected text to local
+occurrences and finds recurring letter-pair or contextual-form candidates. Separate local `TEXT_FILE OCCURRENCES_JSON`
+arguments remain available for other occurrence sources. Review findings with `penclone habit list`, then `adopt` or
+`ignore` one finding. `disable` turns
 all habit review off profile-wide. MCP exposes the same aggregate review, adopt, ignore and disable operations; it never
 returns private crops, stroke coordinates or raw profile data. Tablet trajectory/lift evidence can classify an occurrence;
 a scan contact alone remains uncertain. Accepted habits are review decisions, not automatic rendering rules.
