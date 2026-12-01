@@ -80,6 +80,11 @@ penclone render notizen.txt -o notizen.xopp                                   # 
 penclone styles                                                               # alles, was es gibt
 ```
 
+penclone rendert den Text, den du bereitstellst; es formuliert Wörter, Rechtschreibung oder Satzzeichen nicht neu. Wenn du
+eine bestimmte Formulierung oder einen bestimmten Satzzeichenstil willst, ändere den Auftrag für die texterzeugende KI oder
+den erzeugten Text, bevor du ihn an penclone weitergibst. penclone bietet keine Steuerung für absichtliche Rechtschreib-
+oder Satzzeichenfehler und kann Zeichen oder Layouts, die das Profil nicht unterstützt, nicht exakt bewahren.
+
 Auf erkennbare Zeichen- und Seitenrandfehler prüfen, ohne eine Ausgabe zu speichern:
 
 ```bash
