@@ -102,7 +102,9 @@ function pickVariant(variants, pos, r, avoid, join, uses) {
   let pool = variants.map((v, i) => i);
   if (pos) {
     const same = pool.filter((i) => variants[i].pos === pos);
-    if (same.length >= 2) pool = same;
+    // One writer-observed form is still stronger evidence than any generic
+    // form when it was written in this exact word position.
+    if (same.length) pool = same;
   }
   if (join !== undefined) {
     const want = !!join;

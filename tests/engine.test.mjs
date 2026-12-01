@@ -56,6 +56,17 @@ test('same seed, same output; other seed, other output', () => {
   assert.notEqual(a, toSVG(render(lib, t, opts({ seed: 8 })))[0]);
 });
 
+test('one writer-observed position variant outranks untagged fallback forms', () => {
+  const tagged = syntheticGlyphs();
+  const finalN = structuredClone(tagged.n[0]);
+  finalN.pos = 'final';
+  finalN.s = finalN.s.map((stroke) => stroke.map(([x, y]) => [x, y * 0.5]));
+  tagged.n = [...tagged.n, finalN];
+  const shaped = shapeWord(loadLibrary(tagged), 'an', { seed: 7, key: ['an', 1], style: { jitter: 0, pressSd: 0, widthSd: 0 } });
+  const n = shaped.placed[1].glyph;
+  assert.ok(-Math.min(...n.polys.flatMap((p) => p.map(([, y]) => y))) < 0.3);
+});
+
 test('editing a word leaves the other lines unchanged (randomness per position)', () => {
   const a = render(lib, 'eins zwei drei\nvier fünf sechs', opts());
   const b = render(lib, 'eins zwo drei\nvier fünf sechs', opts());
