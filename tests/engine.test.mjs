@@ -181,20 +181,39 @@ test('SVG: one document per page, a few paths per line (not one per letter)', ()
 test('measured layout from a profile overrides the assumptions', () => {
   const m = measured({
     x_height_pt: 6.6, word_gap: { n: 100, median: 1.5, q1: 1.2, q3: 1.8 }, baseline_offset: { n: 30, median: 0.25 },
+    word_gap_types: {
+      'num>op:divide': { n: 3, contexts: 2, ratio: 0.3 },
+      'op:divide>num': { n: 3, contexts: 1, ratio: 0.4 },
+    },
+    word_vertical_types: {
+      'op:dash': { n: 3, contexts: 2, median: 0.18 },
+      'op:divide': { n: 3, contexts: 1, median: 0.3 },
+    },
     line_slope_deg: { n: 30, mean: -0.1, sd: 0.2 }, drift: { model: 'exponential', drift_sd: 0.15, range: 4.2 },
-    letter_spacing: { n: 100, area: {
-      n: 40, quantiles: Array(21).fill(0.3),
-      by_pair: {
-        'k>l': { n: 5, contexts: 4, quantiles: [0.2, 0.4] },
-        'a>b': { n: 2, contexts: 1, quantiles: [0.3, 0.5] },
+    letter_spacing: {
+      n: 100,
+      punct: {
+        n: 10, quantiles: Array(11).fill(0.6),
+        by_pair: { '?>„': { n: 5, contexts: 4, quantiles: Array(11).fill(0.8) } },
       },
-      after: { k: { n: 5, contexts: 4, median: 0.35 } },
-      before: { l: { n: 5, contexts: 4, median: 0.25 } },
-    } },
+      area: {
+        n: 40, quantiles: Array(21).fill(0.3),
+        by_pair: {
+          'k>l': { n: 5, contexts: 4, quantiles: [0.2, 0.4] },
+          'a>b': { n: 2, contexts: 1, quantiles: [0.3, 0.5] },
+        },
+        after: { k: { n: 5, contexts: 4, median: 0.35 } },
+        before: { l: { n: 5, contexts: 4, median: 0.25 } },
+      },
+    },
   });
   assert.ok(Math.abs(m.xHeight - 6.6 * 25.4 / 72) < 1e-9);
   assert.deepEqual(m.wordGap, { median: 1.5, q1: 1.2, q3: 1.8 });
+  assert.ok(Math.abs(m.wordGapTypes['num>op:divide'] - 0.7375) < 1e-12);
+  assert.equal(m.wordGapTypes['op:divide>num'], undefined);
+  assert.deepEqual(m.wordVerticalTypes, { 'op:dash': 0.18 });
   assert.deepEqual(m.drift, { sd: 0.15, range: 4.2 });
+  assert.deepEqual(m.punctPairClearance['?>„'], { n: 5, contexts: 4, quantiles: Array(11).fill(0.8) });
   assert.deepEqual(m.letterAreaClearance, Array(21).fill(0.3));
   assert.deepEqual(m.letterPairAreaClearance, { 'k>l': { n: 5, contexts: 4, quantiles: [0.2, 0.4] } });
   assert.deepEqual(m.letterAreaAfter, { k: { n: 5, contexts: 4, median: 0.35 } });
@@ -236,6 +255,65 @@ test('render applies area spacing, shrinks pair estimates, and ignores unsupport
   assert.ok(secondLetterX(paired) > secondLetterX(pooled) + 0.15,
     'supported pair spacing is blended with the profile-wide spacing');
   assert.equal(secondLetterX(unsupported), secondLetterX(pooled), 'unsupported pair spacing uses the pooled fallback');
+});
+
+test('operator word gaps use directional measurements and their measured vertical offset', () => {
+  const operatorLib = loadLibrary({
+    '8': [{ adv: 0.5, s: [[[0, 0], [0.2, -0.4], [0.4, 0]]] }],
+    '-': [{ adv: 0.35, s: [[[0, -0.2], [0.35, -0.2]]] }],
+    '2': [{ adv: 0.5, s: [[[0, -0.4], [0.4, 0]]] }],
+  });
+  const common = {
+    seed: 7, page: [100, 100], margin: [0, 0, 0, 0], rules: [50], xHeight: 1, lineSpacing: 8,
+    lineStartSd: 0, slopeDeg: { mean: 0, sd: 0 }, drift: { sd: 0, range: 1 }, baselineOffset: 0,
+    hyphenate: false, simplify: 0, wordGap: { median: 1, q1: 1, q3: 1 },
+  };
+  const ordinary = render(operatorLib, '8 - 2', common).pages[0].lines[0].strokes;
+  const measured = render(operatorLib, '8 - 2', {
+    ...common, wordGapTypes: { 'num>op:dash': 0.4 }, wordVerticalTypes: { 'op:dash': 0.2 },
+  }).pages[0].lines[0].strokes;
+  assert.ok(measured[1].pts[0][0] < ordinary[1].pts[0][0] - 0.3, 'measured number/operator gaps tighten the tokens');
+  assert.ok(measured[1].pts[0][1] < ordinary[1].pts[0][1] - 0.1, 'a measured dash offset moves the symbol vertically');
+
+  const taggedLib = loadLibrary({
+    '8': [{ adv: 0.5, s: [[[0, 0], [0.2, -0.4], [0.4, 0]]] }],
+    '-': [{ adv: 0.35, s: [[[0, -0.2], [0.35, -0.2]]], pos: 'single' }],
+    '2': [{ adv: 0.5, s: [[[0, -0.4], [0.4, 0]]] }],
+  });
+  const taggedBase = render(taggedLib, '8 - 2', common).pages[0].lines[0].strokes[1].pts;
+  const taggedMeasured = render(taggedLib, '8 - 2', {
+    ...common, wordVerticalTypes: { 'op:dash': 0.2 },
+  }).pages[0].lines[0].strokes[1].pts;
+  assert.deepEqual(taggedMeasured, taggedBase, 'a sentence-positioned operator is not shifted a second time');
+});
+
+test('punctuation variants use boundary positions and ordered pair clearance', () => {
+  const punctuationLib = loadLibrary({
+    a: [{ adv: 0.5, s: [[[0, 0], [0.4, -0.4]]] }],
+    '?': [
+      { adv: 0.35, s: [[[0, -0.15], [0.25, 0]]], pos: 'medial' },
+      { adv: 0.35, s: [[[0, -0.4], [0.25, 0]]], pos: 'final' },
+    ],
+    '„': [
+      { adv: 0.2, s: [[[0, -0.05], [0.1, 0]]], pos: 'initial' },
+      { adv: 0.2, s: [[[0, -0.35], [0.1, -0.25]]], pos: 'final' },
+    ],
+  });
+  const style = { jitter: 0, widthSd: 0, pressSd: 0, punctClearance: Array(11).fill(0.1) };
+  const start = shapeWord(punctuationLib, '„a', { seed: 3, key: ['start'], style });
+  const end = shapeWord(punctuationLib, 'a„', { seed: 3, key: ['end'], style });
+  const top = (word, i) => Math.min(...word.placed[i].glyph.polys.flatMap((stroke) => stroke.map(([, y]) => y)));
+  assert.ok(top(start, 0) > top(end, 1), 'opening and closing punctuation choose their own observed position variants');
+
+  const pooled = shapeWord(punctuationLib, 'a?„', { seed: 3, key: ['pair'], style });
+  const paired = shapeWord(punctuationLib, 'a?„', {
+    seed: 3, key: ['pair'], style: {
+      ...style, punctPairClearance: { '?>„': { n: 20, quantiles: Array(11).fill(0.9) } },
+    },
+  });
+  assert.ok(top(pooled, 1) > -0.25, 'a question mark before a closing quote uses its medial variant');
+  assert.ok(paired.spacing.clear[2] > pooled.spacing.clear[2] + 0.3,
+    'supported ordered punctuation clearance replaces the pooled target conservatively');
 });
 
 test('word splits preserve measured area spacing only within each piece', () => {

@@ -31,13 +31,14 @@ export const SHAPE = {
 const NB = 30, BY0 = -1.1, BH = 0.05, MIN_AREA_BANDS = 3;
 
 /**
- * @typedef {{ch: string, polys: number[][][], filled: boolean, w: number, W: number, L: (number|null)[], R: (number|null)[]}} Glyph
+ * @typedef {{ch: string, polys: number[][][], filled: boolean, w: number, W: number, L: (number|null)[], R: (number|null)[], pos?: string}} Glyph
  * @typedef {{glyph: Glyph, x: number, join?: boolean}} Placed
  * @typedef {{text: string, placed: Placed[], charStart: number[], width: number, missing: string[], substituted: string[], key: string[],
  *   spacing: {clear: (number|undefined)[], joined: boolean[], area?: boolean[], fallbackClear?: (number|undefined)[], separate?: number}}} Word
  * @typedef {{clearance?: number[], areaClearance?: number[], pairAreaClearance?: Record<string, {n: number, quantiles: number[]}>,
  *   areaAfter?: Record<string, {n: number, shift: number}>, areaBefore?: Record<string, {n: number, shift: number}>, areaCap?: number,
- *   joins?: boolean, widthSd?: number, pressSd?: number, jitter?: number, wobble?: number, punctClearance?: number[], punct?: boolean, inspect?: boolean|{lo?: number, hi?: number}, continuation?: boolean,
+ *   joins?: boolean, widthSd?: number, pressSd?: number, jitter?: number, wobble?: number, punctClearance?: number[],
+ *   punctPairClearance?: Record<string, {n: number, quantiles: number[]}>, punct?: boolean, inspect?: boolean|{lo?: number, hi?: number}, continuation?: boolean,
  *   deck?: boolean, centreGaps?: boolean, separate?: number, clearanceScale?: number}} Style
  *   clearance: quantiles (em) of the white between neighbouring letters, measured from the writer (else a fixed minimum);
  *   areaClearance / pairAreaClearance: quantiles (em) of weighted white area across shared ink bands;
@@ -102,7 +103,7 @@ function pickVariant(variants, pos, r, avoid, join, uses) {
   let pool = variants.map((v, i) => i);
   if (pos) {
     const same = pool.filter((i) => variants[i].pos === pos);
-    if (same.length >= 2) pool = same;
+    if (same.length) pool = same;
   }
   if (join !== undefined) {
     const want = !!join;
@@ -259,6 +260,19 @@ function areaQuantiles(left, right, style) {
   });
 }
 
+/** Punctuation pairs use ordered profile evidence shrunk toward the pooled punctuation or letter clearance. */
+function punctuationQuantiles(left, right, style) {
+  const fallback = style.punctClearance?.length ? style.punctClearance : style.clearance;
+  const pair = style.punctPairClearance?.[`${left}>${right}`];
+  if (!pair?.quantiles?.length) return fallback;
+  if (!fallback?.length) return pair.quantiles;
+  const weight = pair.n / (pair.n + 8);
+  return pair.quantiles.map((v, i) => {
+    const base = quantileAt(fallback, pair.quantiles.length > 1 ? i / (pair.quantiles.length - 1) : 0.5);
+    return base + (v - base) * weight;
+  });
+}
+
 /**
  * Positions of glyphs placed one after another.
  * @param {Glyph[]} glyphs
@@ -337,9 +351,11 @@ export function shapeWord(lib, text, o) {
   let prevV = null, prevLetter = false, prevChar = '';
   const charStart = [], missing = [], substituted = [];
   const chars = [...text];
-  // letters only count for the position in the word (punctuation does not start or end a word)
+  // Letter positions ignore surrounding punctuation; punctuation uses its actual position in the token.
   const letterIdx = chars.map((c, i) => (/\p{L}|\p{N}/u.test(c) ? i : -1)).filter((i) => i >= 0);
   const first = letterIdx[0], lastL = letterIdx[letterIdx.length - 1];
+  const punctuationPosition = (i) => chars.length === 1
+    ? 'single' : i === 0 ? 'initial' : i === chars.length - 1 ? 'final' : 'medial';
   chars.forEach((ch, i) => {
     charStart.push(glyphs.length);
     const res = resolve(lib, ch);
@@ -347,8 +363,10 @@ export function shapeWord(lib, text, o) {
     if (res.kind !== 'exact') substituted.push(ch);
     for (const c of res.draw) {
       const vs = /** @type {import('./glyphs.js').Variant[]} */ (lib.chars.get(c));
-      const pos = o.positions === false ? undefined
-        : first === lastL && i === first ? 'single' : i === first ? 'initial' : i === lastL ? 'final' : 'medial';
+      const sourceLetter = /\p{L}|\p{N}/u.test(ch);
+      const pos = o.positions === false ? undefined : sourceLetter
+        ? first === lastL && i === first ? 'single' : i === first ? 'initial' : i === lastL ? 'final' : 'medial'
+        : punctuationPosition(i);
       const letter = /\p{L}|\p{N}/u.test(c);
       const exit = st.joins && prevV && prevLetter && letter ? joinPoint(prevV, 'out') : null;
       // continuation: the previous letter's source word went on with this very character -> take that occurrence
@@ -380,6 +398,7 @@ export function shapeWord(lib, text, o) {
         g = best.g;
         Object.assign(walk, best.w);
       }
+      if (o.positions !== false && vs[vi].pos === pos) g.pos = pos;
       let jn = cont ? prevV?.jo !== undefined && vs[vi].ji !== undefined && !!st.joins : !!exit && vs[vi].ji !== undefined;
       if (jn) {
         // a join that would have to bridge a large height difference looks drawn, not written: lift the pen instead
@@ -388,7 +407,7 @@ export function shapeWord(lib, text, o) {
       }
       joined.push(jn);
       // measured clearance is between centre lines; the ink profile includes the pen, so subtract one pen width
-      const pq = st.punctClearance && (!letter || !prevLetter) ? st.punctClearance : st.clearance;
+      const pq = !letter || !prevLetter ? punctuationQuantiles(prevChar, c, st) : st.clearance;
       const sampled = pq ? fromQuantiles(rs, pq) - penW : undefined;
       const continuationClear = cont && prevV?.ng !== undefined ? prevV.ng - penW : undefined;
       const areaQ = letter && prevLetter && continuationClear === undefined ? areaQuantiles(prevChar, c, st) : undefined;

@@ -1,4 +1,4 @@
-"""glyph_qa: stubs and extra parts are rejected, sheet-v1 shapes are kept, blends are made, punctuation stays sheet-v1 only.
+"""glyph_qa: stubs and extra parts are rejected; sentence punctuation is off by default and opt-in after quality checks.
 Synthetic glyphs only (no real handwriting in the repository)."""
 import os
 import sys
@@ -44,6 +44,16 @@ def test_curate_keeps_v1_shapes_and_adds_blends_but_no_punctuation_from_sentence
     assert len(lib['n']) == 3 + 5                       # three letters from sheet v1 and five blends
     assert lib[','] == [Q._plain(v) for v in V1[',']]    # punctuation: sheet v1 only, untouched
     assert all('ji' not in v and 'pos' not in v for v in lib['n'])
+
+
+def test_curate_admits_only_quality_checked_position_tagged_punctuation_when_enabled():
+    sentence_comma = {'adv': 0.1, 's': [stroke([(0, -0.02), (0, 0.12)])], 'pos': 'final'}
+    sent = {',': [sentence_comma]}
+    recogniser = type('R', (), {'score': lambda self, c, v: 1.0})()
+    lib, rep = Q.curate(V1, sent, morphs=0, recogniser=recogniser, use_punctuation_shapes=True)
+    assert lib[','][0] == Q._plain(V1[','][0])
+    assert lib[','][1]['pos'] == 'final'
+    assert rep['admitted'][','] == 1
 
 
 def wide(v, f):

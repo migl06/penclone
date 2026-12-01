@@ -7,7 +7,8 @@ cut so that it looks like another one. A wrong letter in the output is worse tha
 
   * every sentence variant has to pass structural checks (no stub, no extra part, plausible size against the other variants
     of the same character and against sheet v1) before it may be used;
-  * characters without enough passing variants, and all punctuation and symbols, come from sheet v1 only;
+  * characters without enough passing variants come from sheet v1 only; punctuation is sheet-v1 only unless its
+    explicitly enabled sentence variants pass the same structural and recognition checks;
   * the sheet-v1 letters are scaled to the proportions the writer shows in sentences (a capital K against the x-height,
     the height of an ascender, ...), so that both sources fit together.
 
@@ -315,16 +316,18 @@ def morph(a, b, t, max_dist=0.12):
     return {'adv': (1 - t) * a['adv'] + t * b['adv'], 's': out}
 
 
-def _plain(v):
-    """A copy without links to neighbours or position tags: such a variant is used wherever its character is needed."""
+def _plain(v, positional=False):
+    """Copy a glyph without neighbour links; optionally keep its positional tag."""
     w = {'adv': v['adv'], 's': copy.deepcopy(v['s'])}
     if v.get('f'):
         w['f'] = True
+    if positional and v.get('pos'):
+        w['pos'] = v['pos']
     return w
 
 
 def curate(v1, sent, morphs=12, spread=0.25, seed=0, threshold=MIN_RECOGNISED, recogniser=None, use_sentence_shapes=False, proportions=None,
-           habits=False, slant=False):
+           habits=False, slant=False, use_punctuation_shapes=False):
     """Combine sheet-v1 glyphs `v1` and sentence glyphs `sent` into one library, see the module docstring.
 
     By default the shapes come from sheet v1 only (use_sentence_shapes=False): inspected by eye, even the sentence letters
@@ -332,7 +335,8 @@ def curate(v1, sent, morphs=12, spread=0.25, seed=0, threshold=MIN_RECOGNISED, r
     by construction. The sentences still set the scale. With use_sentence_shapes=True, a sentence variant is used only if it passes the structural checks, is not tied to its neighbours by a join, and is
     recognised as its character from the writer's own separately written letters. The library holds, per character:
     the sheet-v1 letters (scaled to the writer's proportions in sentences), the admitted sentence letters, and `morphs`
-    blends between pairs of those (new but never foreign shapes). Punctuation and symbols are sheet-v1 only.
+    blends between pairs of those (new but never foreign shapes). Punctuation sentence shapes are opt-in and retain
+    their initial/medial/final/single position tags after passing the same quality checks.
 
     spread: how far from the middle a blend may lie (0.25: between 0.25 and 0.75 of the way from one letter to the other;
     above 0.5 slightly beyond the two letters).
@@ -350,7 +354,8 @@ def curate(v1, sent, morphs=12, spread=0.25, seed=0, threshold=MIN_RECOGNISED, r
     report = {'rejected': {}, 'admitted': {}, 'scale': {}, 'morphs': {}, 'v1_stubs': []}
     passing, admitted = {}, {}
     for ch, vs in sent.items():
-        if ch not in LETTER_RE or ch not in v1:
+        punctuation = ch not in LETTER_RE
+        if (punctuation and not use_punctuation_shapes) or ch not in v1:
             continue
         ok, why = check_sentence_variants(ch, vs, v1[ch])
         passing[ch] = [vs[i] for i in ok]
@@ -364,11 +369,12 @@ def curate(v1, sent, morphs=12, spread=0.25, seed=0, threshold=MIN_RECOGNISED, r
                 why[i] = 'not recognised as the character'
         if why:
             report['rejected'][ch] = {str(i): r for i, r in sorted(why.items())}
-        admitted[ch] = [_plain(vs[i]) for i in range(len(vs)) if i not in why] if use_sentence_shapes else []
+        include_shapes = use_punctuation_shapes if punctuation else use_sentence_shapes
+        admitted[ch] = [_plain(vs[i], positional=punctuation) for i in range(len(vs)) if i not in why] if include_shapes else []
     # proportions in sentences: height above the baseline per character against sheet v1, shrunk towards the class mean
     ratio = {}
     for ch, vs in passing.items():
-        if len(vs) >= 4:
+        if ch in LETTER_RE and len(vs) >= 4:
             a = _med([measures(v)['top'] for v in vs])
             b = _med([measures(v)['top'] for v in v1[ch]])
             if a > 0.05 and b > 0.05:

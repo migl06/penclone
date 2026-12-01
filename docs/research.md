@@ -93,6 +93,11 @@ principle for type design, not evidence that the same method improves handwritin
 - Learn a global profile target, then character-side shifts, then ordered-pair targets. Pair and side summaries require at
   least three observations from two distinct word strings. Pair effects are shrunk toward the profile/side estimate by
   `n/(n+8)`. These thresholds and weights are pilot assumptions, not results from the cited work.
+- For line layout, classify standalone operators (dash, division, multiplication, addition, relation) separately, then learn
+  directional token-gap ratios and operator vertical offsets from at least three observations across two lines. Ordered
+  punctuation clearance uses the same three-observation/two-word-context minimum. The renderer uses supported measurements
+  only; sparse or unseen cases retain the pooled gap/clearance and baseline fallbacks. Punctuation cut from sentences can
+  enter v3 only after the existing structural and recognition checks, with its initial/medial/final/single tag preserved.
 - Store only aggregate counts and measurements in the local profile; do not retain the words or raw strokes in spacing
   statistics. Duplicate occurrences of the same word do not add independent context evidence.
 - The metric, side fallback, and shrinkage are implemented, but no controlled multi-writer or blinded writer evaluation has
@@ -102,7 +107,8 @@ principle for type design, not evidence that the same method improves handwritin
   area using CharLoc contour annotations. It uses the engine's own placement function; the report contains aggregate offsets
   only. CharLoc is English, mixes block and cursive writers, and is restricted by its archive README to non-commercial
   research. The pilot measures reproduction of original horizontal offsets, not human preference, German handwriting, or
-  word spacing; it does not by itself close A8.
+  word spacing or punctuation/operator placement; it does not by itself close A8. The new token and punctuation measures are
+  also engineering hypotheses until writer-held-out and human evaluation is completed.
 
 ### CharLoc pilot (2026-12-01; preliminary)
 

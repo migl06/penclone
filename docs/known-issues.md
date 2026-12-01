@@ -14,7 +14,7 @@ German version: [de/bekannte-probleme.md](de/bekannte-probleme.md).
 | A5 | Single letters can end up smaller than the x-height. | Same cause as A3. | open – sample sheet v2 |
 | A6 | A variant can look like another letter (e.g. a k with a loop reads as h). | – | **fixed** – R5 (thresholds still an assumption) |
 | A7 | Tiny pen-down strokes were turned into visible dots. | Dot replacement applied to every small stroke. | **fixed** – R1 |
-| A8 | Uneven gaps inside words. | Minimum ink distance ignores the shape of the white space between letters. | open – area-based spacing implemented; preliminary mixed-style CharLoc pilot did not beat clearance; writer-held-out, print-only, and human evaluation pending |
+| A8 | Uneven gaps and misplaced punctuation/operators. | Pooled clearance and word-gap defaults ignore ordered glyph pairs and symbol baselines. | open – measured letter/punctuation pairs and operator contexts implemented; preliminary mixed-style CharLoc pilot did not beat clearance; writer-held-out, print-only, and human evaluation pending |
 
 ## B. Naturalness
 

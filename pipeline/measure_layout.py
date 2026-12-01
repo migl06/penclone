@@ -72,20 +72,49 @@ def fit_variogram(h, g, max_lag=20.0, bin_w=0.5):
 
 
 def token_kind(t):
-    """'sym' (no letter or digit: a currency sign, +, =, a lone dash ...), 'num' (digits, no letters) or 'word'."""
+    """Classify tokens without retaining their text in profile measurements."""
+    operators = {
+        '-': 'op:dash', '−': 'op:dash', '–': 'op:dash', '—': 'op:dash',
+        '/': 'op:divide', '÷': 'op:divide',
+        '*': 'op:multiply', '×': 'op:multiply',
+        '+': 'op:add', '=': 'op:relation', '<': 'op:relation', '>': 'op:relation',
+        '≤': 'op:relation', '≥': 'op:relation', '≠': 'op:relation',
+    }
+    if t in operators:
+        return operators[t]
     if not re.search(r'\w', t):
         return 'sym'
     return 'num' if re.search(r'\d', t) and not re.search(r'[^\W\d_]', t) else 'word'
 
 
 def gap_types(typed, word_gaps):
-    """Word gap by the kind of the neighbours against the gap between two words: {'num>sym': {'n': 14, 'ratio': 0.61}, ...} for
-    kinds with at least 8 gaps (the writer sets numbers and symbols closer to their neighbours than words to each other)."""
-    base = np.median(typed.get(('word', 'word'), word_gaps)) if word_gaps else None
+    """Summarise supported directional word-gap classes using line ids as independent contexts."""
+    word_word = [gap for _, gap in typed.get(('word', 'word'), [])]
+    base = np.median(word_word or word_gaps) if word_word or word_gaps else None
     out = {}
     for (a, b), v in typed.items():
-        if (a, b) != ('word', 'word') and len(v) >= 8 and base:
-            out[f'{a}>{b}'] = {'n': len(v), 'median': round(float(np.median(v)), 3), 'ratio': round(float(np.median(v) / base), 3)}
+        gaps = [gap for _, gap in v]
+        contexts = len({line for line, _ in v})
+        if (a, b) != ('word', 'word') and len(gaps) >= 3 and contexts >= 2 and base:
+            out[f'{a}>{b}'] = {
+                'n': len(gaps), 'contexts': contexts,
+                'median': round(float(np.median(gaps)), 3),
+                'ratio': round(float(np.median(gaps) / base), 3),
+            }
+    return out
+
+
+def vertical_types(typed):
+    """Summarise operator baseline offsets relative to adjacent words or numbers."""
+    out = {}
+    for kind, values in typed.items():
+        offsets = [offset for _, offset in values]
+        contexts = len({line for line, _ in values})
+        if len(offsets) >= 3 and contexts >= 2:
+            out[kind] = {
+                'n': len(offsets), 'contexts': contexts,
+                'median': round(float(np.median(offsets)), 3),
+            }
     return out
 
 
@@ -152,7 +181,8 @@ def measure(pages_strokes, manifest, xh_pt):
     for li, ln in enumerate(manifest['lines']):
         by_page.setdefault(ln['page'], []).append(ln)
     word_gaps, letter_gaps, offsets, slopes, resid_sd, pairs_h, pairs_g = [], [], [], [], [], [], []
-    typed = {}                                             # word gaps by kind of the two neighbours: ('word'|'num'|'sym', ...)
+    typed = {}                                             # word gaps by token-kind pair; each row retains only a line id and a gap
+    typed_vertical = {}                                    # operator bottom offsets relative to adjacent words/numbers
     lines_used = {'words': 0, 'baseline': 0, 'total': 0}
     for page, lines in by_page.items():
         st = pages_strokes.get(page)
@@ -161,16 +191,18 @@ def measure(pages_strokes, manifest, xh_pt):
         per = assign_lines(st, lines, row_h)
         for ln, idx in zip(lines, per.values()):
             lines_used['total'] += 1
+            line_context = lines_used['total']
             if len(idx) < 6:
                 continue
             n_words = len(ln['text'].split())
             box = lambda ids: (min(st[i][:, 0].min() for i in ids), max(st[i][:, 0].max() for i in ids))
             groups = split_words(st, idx, n_words)
             if groups is not None and n_words > 1:
-                wb = sorted(box(g) for g in groups)
+                ordered_groups = sorted(groups, key=lambda g: box(g)[0])
+                wb = [box(g) for g in ordered_groups]
                 wg = [wb[k + 1][0] - wb[k][1] for k in range(len(wb) - 1)]
                 inner = []
-                for g in groups:
+                for g in ordered_groups:
                     cb = sorted(box(c) for c in xclusters(st, g, pad=0.0))
                     inner += [cb[k + 1][0] - cb[k][1] for k in range(len(cb) - 1)]
                 words = ln['text'].split()
@@ -179,7 +211,18 @@ def measure(pages_strokes, manifest, xh_pt):
                 if per_letter and all(0.5 <= p / med_pl <= 2 for p in per_letter):
                     word_gaps += [g / xh_pt for g in wg]
                     for k, g in enumerate(wg):
-                        typed.setdefault((token_kind(words[k]), token_kind(words[k + 1])), []).append(g / xh_pt)
+                        typed.setdefault((token_kind(words[k]), token_kind(words[k + 1])), []).append((line_context, g / xh_pt))
+                    bottoms = [
+                        (ln['baseline'] - max(st[i][:, 1].max() for i in group)) / xh_pt
+                        for group in ordered_groups
+                    ]
+                    for k, word in enumerate(words):
+                        kind = token_kind(word)
+                        if not kind.startswith('op:'):
+                            continue
+                        for neighbour in (k - 1, k + 1):
+                            if 0 <= neighbour < len(words) and token_kind(words[neighbour]) in ('word', 'num'):
+                                typed_vertical.setdefault(kind, []).append((line_context, bottoms[k] - bottoms[neighbour]))
                     letter_gaps += [g / xh_pt for g in inner]
                     lines_used['words'] += 1
             cl = [c for c in xclusters(st, idx, pad=0.0)
@@ -211,6 +254,7 @@ def measure(pages_strokes, manifest, xh_pt):
         'lines': lines_used,
         'word_gap': summary(word_gaps),
         'word_gap_types': gap_types(typed, word_gaps),
+        'word_vertical_types': vertical_types(typed_vertical),
         'letter_gap': summary(letter_gaps),
         'baseline_offset': summary(offsets),
         'line_slope_deg': summary(slopes),

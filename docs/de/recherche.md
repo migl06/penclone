@@ -94,6 +94,12 @@ verbessert.
 - Zuerst wird ein globaler Profilwert gelernt, danach Korrekturen für Buchstabenseiten und geordnete Paare. Paar- und
   Seitenwerte benötigen mindestens drei Beobachtungen aus zwei unterschiedlichen Wortformen. Paareffekte werden mit
   `n/(n+8)` zum Profil-/Seitenwert geschrumpft. Diese Schwellen und Gewichte sind Pilotannahmen, keine Ergebnisse der Quelle.
+- Für das Zeilenlayout werden einzelne Operatoren (Strich, Division, Multiplikation, Addition, Relation) getrennt klassifiziert.
+  Gerichtete Wortabstandsverhältnisse und vertikale Operatorversätze werden erst ab drei Beobachtungen aus mindestens zwei
+  Zeilen gelernt. Geordnete Satzzeichenabstände benötigen mindestens drei Beobachtungen aus zwei Wortkontexten. Der Renderer
+  verwendet nur gestützte Messungen; bei seltenen oder unbekannten Fällen bleiben gepoolte Abstands- und Grundlinien-Fallbacks.
+  Aus Sätzen ausgeschnittene Satzzeichen gelangen nur nach den bestehenden Struktur- und Erkennungstests in v3; ihr
+  Positionsmerkmal (Anfang/Mitte/Ende/einzeln) bleibt erhalten.
 - Im lokalen Profil liegen nur aggregierte Anzahlen und Messwerte; Wörter und Rohstriche werden nicht in den Spacing-Statistiken
   gespeichert. Wiederholungen derselben Wortform gelten nicht als unabhängige Kontextbelege.
 - Messung, Seiten-Fallback und Shrinkage sind umgesetzt, aber ein kontrollierter Vergleich über mehrere Schreiber oder eine
@@ -103,7 +109,8 @@ verbessert.
   Wortformen aus CharLoc-Konturen. Die Engine selbst berechnet die Platzierung; der Bericht enthält nur aggregierte Abstände.
   CharLoc enthält englische Druck- und Schreibschrift und ist laut Archiv-README nur für nicht-kommerzielle Forschung
   freigegeben. Der Pilot misst die Reproduktion horizontaler Zeichenpositionen, nicht menschliche Natürlichkeitsurteile,
-  deutsche Handschrift oder Wortabstände; er schließt A8 nicht.
+  deutsche Handschrift, Wortabstände oder Satzzeichen-/Operatorpositionen; er schließt A8 nicht. Auch die neuen Token- und
+  Satzzeichenmessungen sind technische Hypothesen, bis Tests mit zurückgehaltenen Schreibern und menschliche Bewertungen vorliegen.
 
 ### CharLoc-Pilot (2026-12-01; vorläufig)
 

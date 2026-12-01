@@ -192,7 +192,7 @@ def pair_clearances(occ, sc):
 
 
 def letter_spacing(occ, sc, xh_em=XH_EM, samples=False):
-    """How the writer spaces neighbouring letters inside a word, from aligned occurrences (strokes in pt).
+    """How the writer spaces neighbouring characters inside a word, from aligned occurrences (strokes in pt).
 
     clearance: the smallest horizontal distance between the centre lines of two neighbouring letters, over bands of equal
     height (and the bands next to them), used by the renderer as a collision guard; in x-heights. `area` measures positive
@@ -205,6 +205,7 @@ def letter_spacing(occ, sc, xh_em=XH_EM, samples=False):
         if o.get('word') is not None:
             by_word.setdefault(o['word'], []).append(o)
     clear, joined, pairs, pclear = [], 0, 0, []
+    punct_pairs = {}
     area_gaps, area_pairs, area_after, area_before = [], {}, {}, {}
     for w, items in by_word.items():
         items = sorted(items, key=lambda o: o.get('ci', 0))
@@ -247,6 +248,7 @@ def letter_spacing(occ, sc, xh_em=XH_EM, samples=False):
                 gap = best / xh_em
                 if punct:
                     pclear.append(gap)
+                    punct_pairs.setdefault((a['char'], b['char']), []).append((context, gap))
                 else:
                     clear.append(gap)
                     if area_bands >= MIN_AREA_BANDS and area_weight:
@@ -257,7 +259,7 @@ def letter_spacing(occ, sc, xh_em=XH_EM, samples=False):
                         area_before.setdefault(b['char'], []).append((context, area_gap))
     v = np.array(clear)
     q = lambda p: round(float(np.percentile(v, p)), 4) if len(v) else None
-    def area_group(values, quantiles=False):
+    def context_group(values, quantiles=False):
         samples = np.array([gap for _, gap in values])
         contexts = len({context for context, _ in values})
         if len(samples) < 3 or contexts < 2:
@@ -275,11 +277,11 @@ def letter_spacing(occ, sc, xh_em=XH_EM, samples=False):
         'quantiles': [round(float(x), 4) for x in np.percentile(area_values, np.linspace(0, 100, 21))]
                      if len(area_values) >= 20 else None,
         'by_pair': {f'{a}>{b}': stats for (a, b), values in sorted(area_pairs.items())
-                    if (stats := area_group(values, quantiles=True)) is not None},
+                    if (stats := context_group(values, quantiles=True)) is not None},
         'after': {ch: stats for ch, values in sorted(area_after.items())
-                  if (stats := area_group(values)) is not None},
+                  if (stats := context_group(values)) is not None},
         'before': {ch: stats for ch, values in sorted(area_before.items())
-                   if (stats := area_group(values)) is not None},
+                   if (stats := context_group(values)) is not None},
     }
     res = {'unit': 'x-height', 'n': int(len(v)), 'pairs': pairs, 'join_rate': round(joined / pairs, 4) if pairs else None,
             'clearance': {'median': q(50), 'q1': q(25), 'q3': q(75), 'p05': q(5), 'p95': q(95),
@@ -287,10 +289,19 @@ def letter_spacing(occ, sc, xh_em=XH_EM, samples=False):
                           'sd': round(float(v.std()), 4) if len(v) else None,
                           'quantiles': [round(float(x), 4) for x in np.percentile(v, np.linspace(0, 100, 21))] if len(v) >= 20 else None}}
     res['area'] = area
-    if len(pclear) >= 8:
-        # pairs with a punctuation mark (comma, colon, quote, ...): the writer leaves more white before them than between letters
-        res['punct'] = {'n': len(pclear), 'median': round(float(np.median(pclear)), 4),
-                        'quantiles': [round(float(x), 4) for x in np.percentile(pclear, np.linspace(0, 100, 11))]}
+    punct_by_pair = {
+        f'{a}>{b}': stats for (a, b), values in sorted(punct_pairs.items())
+        if (stats := context_group(values, quantiles=True)) is not None
+    }
+    if len(pclear) >= 8 or punct_by_pair:
+        # Punctuation keeps a pooled clearance fallback plus ordered pairs when distinct word contexts support them.
+        res['punct'] = {
+            'n': len(pclear),
+            'median': round(float(np.median(pclear)), 4) if pclear else None,
+            'quantiles': [round(float(x), 4) for x in np.percentile(pclear, np.linspace(0, 100, 11))]
+                         if len(pclear) >= 8 else None,
+            'by_pair': punct_by_pair,
+        }
     return (res, v) if samples else res
 
 
