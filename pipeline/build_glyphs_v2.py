@@ -208,13 +208,14 @@ def letter_spacing(occ, sc, xh_em=XH_EM, samples=False):
     punct_pairs = {}
     punct_enclosures = {}
     area_gaps, area_pairs, area_after, area_before = [], {}, {}, {}
-    word_chars, word_lines, edge_gaps = {}, {}, {}
+    word_chars, word_lines, edge_gaps, word_dimensions = {}, {}, {}, {}
     for w, items in by_word.items():
         items = sorted(items, key=lambda o: o.get('ci', 0))
         context = ''.join(o['char'] for o in items)
         word_chars[w] = [o['char'] for o in items]
         word_lines[w] = (items[0].get('page'), items[0].get('line'))
         edge_gaps[w] = {}
+        word_dimensions[w] = {}
         prof = []
         for o in items:
             m, b = fits[o['line']]
@@ -222,6 +223,12 @@ def letter_spacing(occ, sc, xh_em=XH_EM, samples=False):
             ys = m * a[:, 0].mean() + b
             S = [np.stack([s[:, 0] * sc, (s[:, 1] - ys) * sc], 1) for s in o['strokes']]
             prof.append(ink_profile(S))
+            points = np.concatenate(S)
+            word_dimensions[w][o.get('ci', len(prof) - 1)] = {
+                'top': float(-points[:, 1].min() / xh_em),
+                'bottom': float(points[:, 1].max() / xh_em),
+                'width': float((points[:, 0].max() - points[:, 0].min()) / xh_em),
+            }
         for k in range(len(items) - 1):
             a, b = items[k], items[k + 1]
             if b.get('ci', k + 1) != a.get('ci', k) + 1:
@@ -289,8 +296,11 @@ def letter_spacing(occ, sc, xh_em=XH_EM, samples=False):
                 open_gap = edge_gaps.get(open_word, {}).get(open_ci)
                 close_gap = edge_gaps.get(word, {}).get(ci - 1)
                 context = ''.join(item[0] for item in sequence[open_index + 1:i]).strip()
-                if open_gap is not None and close_gap is not None and context:
-                    punct_enclosures.setdefault((opening, char), []).append((context, open_gap, close_gap))
+                open_dimensions = word_dimensions.get(open_word, {}).get(open_ci)
+                close_dimensions = word_dimensions.get(word, {}).get(ci)
+                if open_gap is not None and close_gap is not None and context and open_dimensions and close_dimensions:
+                    punct_enclosures.setdefault((opening, char), []).append(
+                        (context, open_gap, close_gap, open_dimensions, close_dimensions))
 
     v = np.array(clear)
     q = lambda p: round(float(np.percentile(v, p)), 4) if len(v) else None
@@ -329,16 +339,54 @@ def letter_spacing(occ, sc, xh_em=XH_EM, samples=False):
         if (stats := context_group(values, quantiles=True)) is not None
     }
     def enclosure_group(values):
-        contexts = len({context for context, _, _ in values})
+        contexts = len({context for context, *_ in values})
         if len(values) < 3 or contexts < 2:
             return None
         ordered = sorted(values, key=lambda value: value[1])
         indices = np.rint(np.linspace(0, len(ordered) - 1, 11)).astype(int)
+        metrics = ('openTop', 'closeTop', 'openBottom', 'closeBottom', 'openWidth', 'closeWidth')
+        def metric(value, key):
+            _, _, _, opening, closing = value
+            return {
+                'openTop': opening['top'], 'closeTop': closing['top'],
+                'openBottom': opening['bottom'], 'closeBottom': closing['bottom'],
+                'openWidth': opening['width'], 'closeWidth': closing['width'],
+            }[key]
+
+        samples = {
+            key: [metric(ordered[i], key) for i in indices]
+            for key in metrics
+        }
+        deltas = {
+            'topDelta': [c - o for o, c in zip(samples['openTop'], samples['closeTop'])],
+            'bottomDelta': [c - o for o, c in zip(samples['openBottom'], samples['closeBottom'])],
+            'heightDelta': [
+                (ct + cb) - (ot + ob)
+                for ot, ct, ob, cb in zip(
+                    samples['openTop'], samples['closeTop'], samples['openBottom'], samples['closeBottom'])
+            ],
+            'widthDelta': [c - o for o, c in zip(samples['openWidth'], samples['closeWidth'])],
+        }
+        ranges = {}
+        for key in (*metrics, *deltas):
+            values_for_metric = [metric(value, key) for value in values] if key in metrics else [
+                ({'topDelta': v[4]['top'] - v[3]['top'],
+                  'bottomDelta': v[4]['bottom'] - v[3]['bottom'],
+                  'heightDelta': (v[4]['top'] + v[4]['bottom']) - (v[3]['top'] + v[3]['bottom']),
+                  'widthDelta': v[4]['width'] - v[3]['width']}[key])
+                for v in values
+            ]
+            ranges[key] = [round(float(x), 4) for x in np.percentile(values_for_metric, [5, 95])]
         return {
             'n': len(values),
             'contexts': contexts,
             'open': [round(ordered[i][1], 4) for i in indices],
             'close': [round(ordered[i][2], 4) for i in indices],
+            'form': {
+                **{key: [round(float(x), 4) for x in values] for key, values in samples.items()},
+                **{key: [round(float(x), 4) for x in values] for key, values in deltas.items()},
+                'ranges': ranges,
+            },
         }
 
     punct_by_enclosure = {

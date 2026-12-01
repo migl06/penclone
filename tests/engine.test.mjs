@@ -269,6 +269,20 @@ test('SVG: one document per page, a few paths per line (not one per letter)', ()
 });
 
 test('measured layout from a profile overrides the assumptions', () => {
+  const form = {
+    openTop: Array(11).fill(0.3), closeTop: Array(11).fill(0.5),
+    openBottom: Array(11).fill(0.05), closeBottom: Array(11).fill(0.02),
+    openWidth: Array(11).fill(0.07), closeWidth: Array(11).fill(0.1),
+    topDelta: Array(11).fill(0.2), bottomDelta: Array(11).fill(-0.03),
+    heightDelta: Array(11).fill(0.17), widthDelta: Array(11).fill(0.03),
+    ranges: {
+      openTop: [0.25, 0.35], closeTop: [0.45, 0.55],
+      openBottom: [0.03, 0.07], closeBottom: [0.01, 0.04],
+      openWidth: [0.06, 0.08], closeWidth: [0.09, 0.11],
+      topDelta: [0.1, 0.3], bottomDelta: [-0.06, 0],
+      heightDelta: [0.04, 0.3], widthDelta: [0.01, 0.05],
+    },
+  };
   const m = measured({
     x_height_pt: 6.6, word_gap: { n: 100, median: 1.5, q1: 1.2, q3: 1.8 }, baseline_offset: { n: 30, median: 0.25 },
     word_gap_types: {
@@ -285,7 +299,7 @@ test('measured layout from a profile overrides the assumptions', () => {
       punct: {
         n: 10, quantiles: Array(11).fill(0.6),
         by_pair: { '?>„': { n: 5, contexts: 4, quantiles: Array(11).fill(0.8) } },
-        by_enclosure: { '„>“': { n: 5, contexts: 4, open: Array(11).fill(0.25), close: Array(11).fill(0.35) } },
+        by_enclosure: { '„>“': { n: 5, contexts: 4, open: Array(11).fill(0.25), close: Array(11).fill(0.35), form } },
       },
       area: {
         n: 40, quantiles: Array(21).fill(0.3),
@@ -306,7 +320,7 @@ test('measured layout from a profile overrides the assumptions', () => {
   assert.deepEqual(m.drift, { sd: 0.15, range: 4.2 });
   assert.deepEqual(m.punctPairClearance['?>„'], { n: 5, contexts: 4, quantiles: Array(11).fill(0.8) });
   assert.deepEqual(m.punctEnclosureClearance['„>“'], {
-    n: 5, contexts: 4, open: Array(11).fill(0.25), close: Array(11).fill(0.35),
+    n: 5, contexts: 4, open: Array(11).fill(0.25), close: Array(11).fill(0.35), form,
   });
   assert.deepEqual(measured({
     letter_spacing: {
@@ -317,6 +331,19 @@ test('measured layout from a profile overrides the assumptions', () => {
   }).punctEnclosureClearance, {
     '(>)': { n: 3, contexts: 2, open: [0.1, 0.2], close: [0.3, 0.4] },
   }, 'punctuation pair evidence loads without area-spacing measurements');
+  const invalidForm = measured({
+    letter_spacing: {
+      punct: {
+        by_enclosure: {
+          '(>)': {
+            n: 3, contexts: 2, open: [0.1, 0.2], close: [0.3, 0.4],
+            form: { ...form, openTop: [Number.NaN] },
+          },
+        },
+      },
+    },
+  }).punctEnclosureClearance['(>)'];
+  assert.equal(invalidForm.form, undefined, 'malformed pair geometry is ignored while its valid gaps remain usable');
   assert.deepEqual(m.letterAreaClearance, Array(21).fill(0.3));
   assert.deepEqual(m.letterPairAreaClearance, { 'k>l': { n: 5, contexts: 4, quantiles: [0.2, 0.4] } });
   assert.deepEqual(m.letterAreaAfter, { k: { n: 5, contexts: 4, median: 0.35 } });
@@ -447,10 +474,56 @@ test('matched delimiters use a shared sample for both measured inner gaps', () =
   }).spacing.clear, 'sparse delimiter evidence keeps the existing punctuation fallback');
 });
 
+test('matched delimiters select glyph variants by paired measured dimensions', () => {
+  const enclosureLib = loadLibrary({
+    '(': [
+      { adv: 0.2, s: [[[0.05, 0], [0.05, -0.2]]] },
+      { adv: 0.2, s: [[[0.05, 0], [0.05, -0.6]]] },
+    ],
+    ')': [
+      { adv: 0.2, s: [[[0.05, 0], [0.05, -0.2]]] },
+      { adv: 0.2, s: [[[0.05, 0], [0.05, -0.6]]] },
+    ],
+    a: [{ adv: 0.3, s: [[[0.05, 0], [0.05, -0.42]]] }],
+    b: [{ adv: 0.3, s: [[[0.05, 0], [0.05, -0.42]]] }],
+  });
+  const form = {
+    openTop: Array(11).fill(0.2), closeTop: Array(11).fill(0.6),
+    openBottom: Array(11).fill(0), closeBottom: Array(11).fill(0),
+    openWidth: Array(11).fill(0), closeWidth: Array(11).fill(0),
+    topDelta: Array(11).fill(0.4), bottomDelta: Array(11).fill(0),
+    heightDelta: Array(11).fill(0.4), widthDelta: Array(11).fill(0),
+    ranges: {
+      openTop: [0.19, 0.21], closeTop: [0.59, 0.61],
+      openBottom: [0, 0], closeBottom: [0, 0], openWidth: [0, 0], closeWidth: [0, 0],
+      topDelta: [0.39, 0.41], bottomDelta: [0, 0],
+      heightDelta: [0.39, 0.41], widthDelta: [0, 0],
+    },
+  };
+  const word = shapeWord(enclosureLib, '(ab)', {
+    seed: 1, key: ['pair'],
+    style: {
+      jitter: 0, widthSd: 0, pressSd: 0, punctClearance: Array(11).fill(0.25),
+      punctEnclosureClearance: {
+        '(>)': { n: 20, contexts: 10, open: Array(11).fill(0.1), close: Array(11).fill(0.1), form },
+      },
+    },
+  });
+  const top = (glyph) => -Math.min(...glyph.polys.flatMap((stroke) => stroke.map(([, y]) => y)));
+  assert.ok(Math.abs(top(word.placed[0].glyph) - 0.2) < 1e-9);
+  assert.ok(Math.abs(top(word.placed[3].glyph) - 0.6) < 1e-9);
+});
+
 test('layout keeps matched punctuation spacing paired across word boundaries', () => {
   const enclosureLib = loadLibrary({
-    '„': [{ adv: 0.2, s: [[[0.05, 0], [0.05, -0.3]]] }],
-    '“': [{ adv: 0.2, s: [[[0.05, 0], [0.05, -0.3]]] }],
+    '„': [
+      { adv: 0.2, s: [[[0.05, 0], [0.05, -0.2]]] },
+      { adv: 0.2, s: [[[0.05, 0], [0.05, -0.6]]] },
+    ],
+    '“': [
+      { adv: 0.2, s: [[[0.05, 0], [0.05, -0.2]]] },
+      { adv: 0.2, s: [[[0.05, 0], [0.05, -0.6]]] },
+    ],
     a: [{ adv: 0.3, s: [[[0.05, 0], [0.05, -0.42]]] }],
     b: [{ adv: 0.3, s: [[[0.05, 0], [0.05, -0.42]]] }],
     c: [{ adv: 0.3, s: [[[0.05, 0], [0.05, -0.42]]] }],
@@ -460,6 +533,19 @@ test('layout keeps matched punctuation spacing paired across word boundaries', (
     n: 20, contexts: 10,
     open: Array.from({ length: 11 }, (_, i) => 0.1 + i * 0.02),
     close: Array.from({ length: 11 }, (_, i) => 0.3 - i * 0.02),
+  };
+  const xh = enclosureLib.xHeight;
+  const q = (value) => Array(11).fill(value / xh);
+  pair.form = {
+    openTop: q(0.2), closeTop: q(0.6),
+    openBottom: q(0), closeBottom: q(0), openWidth: q(0), closeWidth: q(0),
+    topDelta: q(0.4), bottomDelta: q(0), heightDelta: q(0.4), widthDelta: q(0),
+    ranges: {
+      openTop: [0.19 / xh, 0.21 / xh], closeTop: [0.59 / xh, 0.61 / xh],
+      openBottom: [0, 0], closeBottom: [0, 0], openWidth: [0, 0], closeWidth: [0, 0],
+      topDelta: [0.39 / xh, 0.41 / xh], bottomDelta: [0, 0],
+      heightDelta: [0.39 / xh, 0.41 / xh], widthDelta: [0, 0],
+    },
   };
   const common = {
     seed: 7, page: [100, 100], margin: [0, 0, 0, 0], rules: [50], xHeight: 1, lineSpacing: 8,
@@ -480,6 +566,10 @@ test('layout keeps matched punctuation spacing paired across word boundaries', (
   const first = gaps(1), second = gaps(2);
   assert.ok(Math.abs(first[0] + first[1] - second[0] - second[1]) < 1e-8,
     'the opening and closing edges share one sampled enclosure target across tokens');
+  const words = render(enclosureLib, '„ab cd“', { ...common, seed: 3 }).pages[0].lines[0].words;
+  const height = (stroke) => Math.max(...stroke.pts.map(([, y]) => y)) - Math.min(...stroke.pts.map(([, y]) => y));
+  assert.ok(height(words[1].strokes[2]) > height(words[0].strokes[0]) * 2.5,
+    'the paired shape sample reaches both delimiters even when they are in separate tokens');
 });
 
 test('word splits preserve measured area spacing only within each piece', () => {

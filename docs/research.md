@@ -96,11 +96,15 @@ principle for type design, not evidence that the same method improves handwritin
 - For line layout, classify standalone operators (dash, division, multiplication, addition, relation) separately, then learn
   directional token-gap ratios and operator vertical offsets from at least three observations across two lines. Ordered
   punctuation clearance uses the same three-observation/two-word-context minimum. Matched delimiter pairs (quotes,
-  parentheses, brackets) retain paired quantiles for the two inner edges; the renderer draws both edges from the same
-  quantile so their measured relationship is preserved. Pair targets shrink toward their ordered punctuation-pair targets
-  by `n/(n+8)`. The renderer uses supported measurements only; sparse or unseen cases retain the pooled gap/clearance and
-  baseline fallbacks. Punctuation cut from sentences can enter v3 only after the existing structural and recognition checks,
-  with its initial/medial/final/single tag preserved.
+  parentheses, brackets) retain paired quantiles for both inner edges and baseline-relative top/bottom extents and widths.
+  Robust 5th–95th percentile ranges also summarize the pairwise differences in top, bottom, total height, and width.
+  Rendering samples both glyph variants and both inner edges from one paired profile point, then chooses the closest
+  available variant combination. These paired shape measurements are x-height-normalized; sparse or unseen pairs keep the
+  existing variant and spacing fallbacks. The percentile cutoff and nearest-combination score are implementation
+  assumptions, not evidence of improved visual quality. Spacing targets shrink toward their ordered punctuation-pair targets by
+  `n/(n+8)`. The renderer uses supported measurements only; sparse or unseen spacing cases retain the pooled
+  gap/clearance and baseline fallbacks. Punctuation cut from sentences can enter v3 only after the existing structural and
+  recognition checks, with its initial/medial/final/single tag preserved.
 - Store only aggregate counts and measurements in the local profile; do not retain the words or raw strokes in spacing
   statistics. Duplicate occurrences of the same word do not add independent context evidence.
 - The metric, side fallback, and shrinkage are implemented, but no controlled multi-writer or blinded writer evaluation has

@@ -39,6 +39,13 @@ export const PUNCTUATION_CLOSE_TO_OPEN = Object.freeze(
   Object.fromEntries(Object.entries(PUNCTUATION_OPEN_TO_CLOSE).map(([open, close]) => [close, open])),
 );
 
+/** @typedef {{openTop: number[], closeTop: number[], openBottom: number[], closeBottom: number[],
+ *   openWidth: number[], closeWidth: number[], topDelta: number[], bottomDelta: number[],
+ *   heightDelta: number[], widthDelta: number[], ranges: Record<string, [number, number]>}} EnclosureFormProfile */
+/** @typedef {{open: {top: number, bottom: number, width: number}, close: {top: number, bottom: number, width: number},
+ *   ranges: Record<string, [number, number]>, openChar?: string, closeChar?: string, openPos?: string, closePos?: string,
+ *   selected?: {openIndex: number, closeIndex: number, score: number}}} EnclosureFormTarget */
+
 /**
  * @typedef {{ch: string, polys: number[][][], filled: boolean, w: number, W: number, L: (number|null)[], R: (number|null)[], pos?: string}} Glyph
  * @typedef {{glyph: Glyph, x: number, join?: boolean}} Placed
@@ -49,7 +56,8 @@ export const PUNCTUATION_CLOSE_TO_OPEN = Object.freeze(
  *   areaAfter?: Record<string, {n: number, shift: number}>, areaBefore?: Record<string, {n: number, shift: number}>, areaCap?: number,
  *   joins?: boolean, widthSd?: number, pressSd?: number, jitter?: number, wobble?: number, punctClearance?: number[],
  *   punctPairClearance?: Record<string, {n: number, quantiles: number[]}>,
- *   punctEnclosureClearance?: Record<string, {n: number, contexts: number, open: number[], close: number[]}>,
+ *   punctEnclosureClearance?: Record<string, {n: number, contexts: number, open: number[], close: number[],
+ *     form?: EnclosureFormProfile}>,
  *   punct?: boolean, inspect?: boolean|{lo?: number, hi?: number}, continuation?: boolean,
  *   deck?: boolean, centreGaps?: boolean, separate?: number, clearanceScale?: number}} Style
  *   clearance: quantiles (em) of the white between neighbouring letters, measured from the writer (else a fixed minimum);
@@ -328,8 +336,8 @@ function punctuationQuantiles(left, right, style) {
  * @param {string|undefined} last
  * @param {Style} style
  * @param {() => number} random
- * @returns {{open: number, close: number}|undefined}
- * Sample both inner edges of a matched delimiter pair at the same profile quantile.
+ * @returns {{open: number, close: number, form?: EnclosureFormTarget}|undefined}
+ * Sample both inner edges and paired glyph dimensions at the same profile quantile.
  */
 export function punctuationEnclosureTargets(open, close, first, last, style, random) {
   const pair = style.punctEnclosureClearance?.[`${open}>${close}`];
@@ -348,7 +356,109 @@ export function punctuationEnclosureTargets(open, close, first, last, style, ran
   });
   const opening = blend(pair.open, fallbackOpen), closing = blend(pair.close, fallbackClose);
   const u = random();
-  return { open: quantileAt(opening, u), close: quantileAt(closing, u) };
+  let form;
+  const formKeys = [
+    'openTop', 'closeTop', 'openBottom', 'closeBottom', 'openWidth', 'closeWidth',
+    'topDelta', 'bottomDelta', 'heightDelta', 'widthDelta',
+  ];
+  if (pair.form && formKeys.every((key) => Array.isArray(pair.form[key])
+    && pair.form[key].length === pair.open.length && pair.form[key].every(Number.isFinite))
+    && pair.form.ranges && formKeys.every((key) => Array.isArray(pair.form.ranges[key])
+      && pair.form.ranges[key].length === 2 && pair.form.ranges[key].every(Number.isFinite))) {
+    form = {
+      open: {
+        top: quantileAt(pair.form.openTop, u),
+        bottom: quantileAt(pair.form.openBottom, u),
+        width: quantileAt(pair.form.openWidth, u),
+      },
+      close: {
+        top: quantileAt(pair.form.closeTop, u),
+        bottom: quantileAt(pair.form.closeBottom, u),
+        width: quantileAt(pair.form.closeWidth, u),
+      },
+      ranges: pair.form.ranges,
+    };
+  }
+  return { open: quantileAt(opening, u), close: quantileAt(closing, u), ...(form ? { form } : {}) };
+}
+
+const sourceDimensions = (variant) => {
+  const points = variant.s.flat();
+  const xs = points.map((point) => point[0]), ys = points.map((point) => point[1]);
+  return {
+    top: -Math.min(...ys),
+    bottom: Math.max(...ys),
+    width: Math.max(...xs) - Math.min(...xs),
+  };
+};
+
+const rangeScale = (range) => Math.max(range[1] - range[0], 0.025);
+
+function enclosurePairScore(opening, closing, form) {
+  const a = sourceDimensions(opening), b = sourceDimensions(closing);
+  const target = form;
+  const scalar = [
+    ['openTop', a.top, target.open.top], ['closeTop', b.top, target.close.top],
+    ['openBottom', a.bottom, target.open.bottom], ['closeBottom', b.bottom, target.close.bottom],
+    ['openWidth', a.width, target.open.width], ['closeWidth', b.width, target.close.width],
+  ];
+  let score = 0;
+  for (const [key, actual, wanted] of scalar) {
+    score += ((actual - wanted) / rangeScale(target.ranges[key])) ** 2;
+  }
+  const deltas = [
+    ['topDelta', b.top - a.top, target.close.top - target.open.top],
+    ['bottomDelta', b.bottom - a.bottom, target.close.bottom - target.open.bottom],
+    ['heightDelta', b.top + b.bottom - a.top - a.bottom,
+      target.close.top + target.close.bottom - target.open.top - target.open.bottom],
+    ['widthDelta', b.width - a.width, target.close.width - target.open.width],
+  ];
+  for (const [key, actual, wanted] of deltas) {
+    const scale = rangeScale(target.ranges[key]);
+    score += 2 * ((actual - wanted) / scale) ** 2;
+    const [lo, hi] = target.ranges[key];
+    const outside = actual < lo ? lo - actual : actual > hi ? actual - hi : 0;
+    score += 2 * (outside / scale) ** 2;
+  }
+  return score;
+}
+
+function variantCandidates(lib, char, pos, uses) {
+  const resolved = resolve(lib, char);
+  if (resolved.kind !== 'exact' || resolved.draw.length !== 1 || resolved.draw[0] !== char) return null;
+  const variants = /** @type {import('./glyphs.js').Variant[]} */ (lib.chars.get(char));
+  if (!variants?.length) return null;
+  let indices = variants.map((_, i) => i);
+  if (pos) {
+    const same = indices.filter((i) => variants[i].pos === pos);
+    if (same.length) indices = same;
+  }
+  const counts = uses?.get(char);
+  if (counts && indices.length > 1) {
+    const minimum = Math.min(...indices.map((i) => counts[i] ?? 0));
+    indices = indices.filter((i) => (counts[i] ?? 0) === minimum);
+  }
+  return { variants, indices };
+}
+
+function chooseEnclosureVariantPair(lib, pair, openPos, closePos, r, uses) {
+  const opening = variantCandidates(lib, pair.openChar, openPos, uses);
+  const closing = variantCandidates(lib, pair.closeChar, closePos, uses);
+  if (!opening || !closing) return undefined;
+  const candidates = [];
+  for (const openIndex of opening.indices) for (const closeIndex of closing.indices) {
+    candidates.push({
+      openIndex, closeIndex,
+      score: enclosurePairScore(opening.variants[openIndex], closing.variants[closeIndex], pair),
+    });
+  }
+  const minimumUsage = uses ? Math.min(...candidates.map(({ openIndex, closeIndex }) =>
+    (uses.get(pair.openChar)?.[openIndex] ?? 0) + (uses.get(pair.closeChar)?.[closeIndex] ?? 0))) : 0;
+  const balanced = candidates.filter(({ openIndex, closeIndex }) => !uses
+    || (uses.get(pair.openChar)?.[openIndex] ?? 0) + (uses.get(pair.closeChar)?.[closeIndex] ?? 0) === minimumUsage);
+  const best = Math.min(...balanced.map((candidate) => candidate.score));
+  const tied = balanced.filter((candidate) => candidate.score <= best + 1e-9);
+  return tied[Math.floor(r() * tied.length)];
 }
 
 /**
@@ -410,6 +520,7 @@ const wordWidth = (placed) => (placed.length ? placed[placed.length - 1].x + pla
  * @param {string} text
  * @param {{seed: string|number, key: (string|number)[], bold?: boolean, positions?: boolean, style?: Style,
  *   punctuationSpacing?: Record<number, number>,
+ *   punctuationFormTargets?: Record<number, {pair: EnclosureFormTarget, side: 'open'|'close'}>,
  *   uses?: Map<string, number[]>}} o  uses: how often each variant was used so far in the document (style.deck)
  *        key names this word uniquely and stably, e.g. [text, n] for the n-th occurrence of the text in the document.
  * @returns {Word}
@@ -432,6 +543,8 @@ export function shapeWord(lib, text, o) {
   const chars = [...text];
   const delimiters = [];
   const enclosureStack = [];
+  const punctuationPosition = (i) => chars.length === 1
+    ? 'single' : i === 0 ? 'initial' : i === chars.length - 1 ? 'final' : 'medial';
   const firstText = chars.findIndex((c) => /\p{L}|\p{N}/u.test(c));
   const lastText = chars.findLastIndex((c) => /\p{L}|\p{N}/u.test(c));
   if (firstText >= 0) {
@@ -445,7 +558,10 @@ export function shapeWord(lib, text, o) {
     }
   }
   const pairedSpacing = { ...o.punctuationSpacing };
+  const pairedForms = { ...o.punctuationFormTargets };
   for (const [open, close, openIndex, closeIndex] of delimiters) {
+    if (pairedForms[openIndex] || pairedForms[closeIndex]
+      || pairedSpacing[openIndex + 1] !== undefined || pairedSpacing[closeIndex] !== undefined) continue;
     const targets = punctuationEnclosureTargets(
       open, close, chars[openIndex + 1], chars[closeIndex - 1], st,
       stream(o.seed, 'punct-enclosure', ...o.key, openIndex, closeIndex),
@@ -453,12 +569,21 @@ export function shapeWord(lib, text, o) {
     if (!targets) continue;
     pairedSpacing[openIndex + 1] = targets.open;
     pairedSpacing[closeIndex] = targets.close;
+    if (targets.form) {
+      const pair = {
+        ...targets.form,
+        openChar: open,
+        closeChar: close,
+        openPos: punctuationPosition(openIndex),
+        closePos: punctuationPosition(closeIndex),
+      };
+      pairedForms[openIndex] = { pair, side: 'open' };
+      pairedForms[closeIndex] = { pair, side: 'close' };
+    }
   }
   // Letter positions ignore surrounding punctuation; punctuation uses its actual position in the token.
   const letterIdx = chars.map((c, i) => (/\p{L}|\p{N}/u.test(c) ? i : -1)).filter((i) => i >= 0);
   const first = letterIdx[0], lastL = letterIdx[letterIdx.length - 1];
-  const punctuationPosition = (i) => chars.length === 1
-    ? 'single' : i === 0 ? 'initial' : i === chars.length - 1 ? 'final' : 'medial';
   chars.forEach((ch, i) => {
     charStart.push(glyphs.length);
     const res = resolve(lib, ch);
@@ -477,8 +602,24 @@ export function shapeWord(lib, text, o) {
       const cont = !!link && link.c === c && link.i !== last[c];
       let used;
       if (o.uses) { used = o.uses.get(c); if (!used) { used = []; o.uses.set(c, used); } }
-      const vi = cont && link ? link.i : pickVariant(vs, pos, r, last[c], st.joins ? (exit ?? false) : undefined,
-        used, prevV, prevChar, c, st.glyphHeight, st.pairHeight);
+      let pairedVariant;
+      const formTarget = pairedForms[i];
+      if (formTarget?.pair?.selected) {
+        pairedVariant = formTarget.pair.selected[formTarget.side === 'open' ? 'openIndex' : 'closeIndex'];
+      } else if (formTarget?.side === 'open' && formTarget.pair?.open && formTarget.pair?.close) {
+        const selected = chooseEnclosureVariantPair(
+          lib, formTarget.pair, formTarget.pair.openPos, formTarget.pair.closePos,
+          stream(o.seed, 'punct-enclosure-form', ...o.key, i), o.uses,
+        );
+        if (selected) {
+          formTarget.pair.selected = selected;
+          pairedVariant = selected.openIndex;
+        }
+      }
+      const vi = cont && link ? link.i : pairedVariant !== undefined
+        ? pairedVariant
+        : pickVariant(vs, pos, r, last[c], st.joins ? (exit ?? false) : undefined,
+          used, prevV, prevChar, c, st.glyphHeight, st.pairHeight);
       last[c] = vi;
       if (used) used[vi] = (used[vi] ?? 0) + 1;
       // inspect: a letter whose size lands too far from its character's typical size (a capital as small as a lower-case letter,

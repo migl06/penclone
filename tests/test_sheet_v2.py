@@ -166,16 +166,30 @@ def pair_spacing_measurement():
             ((line, 1), 1, '“', x + 20 * XH + close_gap * XH),
         ]
         for word, ci, char, xpos in chars:
+            if char == '„':
+                top, bottom, width = (0.55 + 0.1 * i) * XH, (0.01 * i) * XH, (0.02 + 0.01 * i) * XH
+            elif char == '“':
+                top, bottom, width = (0.95 - 0.08 * i) * XH, (0.02 + 0.015 * i) * XH, (0.06 - 0.008 * i) * XH
+            else:
+                top, bottom, width = XH, 0.0, 0.0
             occ.append({
                 'char': char, 'page': 0, 'line': line, 'baseline': 0.0, 'word': word, 'ci': ci,
-                'strokes': [np.array([[xpos, -XH], [xpos, 0.0]], float)],
+                'strokes': [np.array([[xpos, -top], [xpos + width, 0.0], [xpos + width, bottom]], float)],
             })
     enclosure = letter_spacing(occ, sc=0.42 / XH, xh_em=0.42)['punct']['by_enclosure']['„>“']
     assert enclosure['n'] == 4 and enclosure['contexts'] == 4
     assert enclosure['open'][0] < enclosure['open'][-1]
     assert enclosure['close'][0] > enclosure['close'][-1], 'opener and closer retain their measured relationship'
-    assert set(enclosure) == {'n', 'contexts', 'open', 'close'}, 'only aggregate measurements are serialized'
-    print('optical pair spacing: aggregate area and side stats measured - OK')
+    form = enclosure['form']
+    assert form['openTop'][0] < form['openTop'][-1]
+    assert form['closeTop'][0] > form['closeTop'][-1], 'paired form samples keep their observed relationship'
+    assert form['ranges']['heightDelta'][0] < form['ranges']['heightDelta'][1]
+    assert set(form) == {
+        'openTop', 'closeTop', 'openBottom', 'closeBottom', 'openWidth', 'closeWidth',
+        'topDelta', 'bottomDelta', 'heightDelta', 'widthDelta', 'ranges',
+    }
+    assert set(enclosure) == {'n', 'contexts', 'open', 'close', 'form'}, 'only aggregate measurements are serialized'
+    print('optical pair spacing and glyph-form stats measured - OK')
 
 
 def contextual_token_measurements():
