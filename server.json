@@ -1,0 +1,29 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.migl06/penclone",
+  "description": "Turn text into your own print handwriting and editable digital ink from your pen strokes.",
+  "repository": {
+    "url": "https://github.com/migl06/penclone",
+    "source": "github"
+  },
+  "websiteUrl": "https://migl06.github.io/penclone/",
+  "version": "0.1.0-beta.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "penclone",
+      "version": "0.1.0-beta.1",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp",
+          "isRequired": true,
+          "description": "Start penclone in MCP stdio server mode"
+        }
+      ]
+    }
+  ]
+}
