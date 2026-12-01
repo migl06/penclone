@@ -53,6 +53,21 @@ def _mad(x):
     return float(np.median(np.abs(np.asarray(x) - np.median(x)))) * 1.4826
 
 
+def robust_range(values, floor, min_n=5):
+    """Trim gross outliers by median/MAD, then keep the observed central 90% range."""
+    values = np.asarray(values, dtype=float)
+    if len(values) < min_n:
+        return None
+    med, spread = float(np.median(values)), max(_mad(values), floor)
+    kept = values[np.abs(values - med) <= 3.5 * spread]
+    # Permit one rejected outlier once the raw sample met its minimum count.
+    if len(kept) < max(3, min_n - 1):
+        return None
+    lo, hi = np.percentile(kept, [5, 95])
+    return {'n': int(len(kept)), 'median': round(float(np.median(kept)), 4),
+            'range': [round(float(lo), 4), round(float(hi), 4)]}
+
+
 def check_sentence_variants(ch, vs, v1vs):
     """(accepted indices, {index: reason}) for the sentence variants `vs` of character `ch`."""
     ref = [measures(v) for v in v1vs]
@@ -74,11 +89,15 @@ def check_sentence_variants(ch, vs, v1vs):
     ok = [i for i in range(len(vs)) if i not in why]
     # outliers among the variants of the same character (needs some of them)
     if len(ok) >= 6:
-        for key, lim in (('top', 3.0), ('bottom', 3.0), ('w', 3.0), ('ink', 3.0)):
-            vals = [m[i][key] for i in ok]
-            md, sd = _med(vals), max(_mad(vals), 0.02)
-            for i in list(ok):
-                if abs(m[i][key] - md) / sd > lim + 0.5:
+        for key, lim in (('top', 3.0), ('bottom', 3.0), ('w', 3.0), ('ink', 3.0), ('slant', 3.5)):
+            vals = [(slant_deg(vs[i]) if key == 'slant' else m[i][key]) for i in ok]
+            measured = [(i, x) for i, x in zip(ok, vals) if x is not None]
+            if len(measured) < 6:
+                continue
+            md = _med([x for _, x in measured])
+            sd = max(_mad([x for _, x in measured]), 1.0 if key == 'slant' else 0.02)
+            for i, value in measured:
+                if abs(value - md) / sd > lim + 0.5:
                     why[i] = f'outlier in {key}'
                     ok.remove(i)
     return ok, why
@@ -159,7 +178,11 @@ class Recogniser:
 
 
 def class_of(ch):
-    if ch in 'bdfhkl':
+    # f varies across writers and can occupy both x-height and ascender space;
+    # it needs its own cuts rather than either pooled height.
+    if ch == 'f':
+        return 'all-zone'
+    if ch in 'bdhkl':
         return 'ascender'
     if ch in 'gjpqy':
         return 'descender'
@@ -245,39 +268,20 @@ def habit_factors(passing, v1):
             dr[ch] = a / b
         sa = [x for x in (slant_deg(v) for v in vs) if x is not None]
         if len(sa) >= 4:
-            sr[ch] = _med(sa)
-
-    def shrink_add(table, clip):
-        """The same shrinkage for the writer's slant in degrees: towards the median of its class, else of all letters."""
-        by_class = {}
-        for ch, r in table.items():
-            by_class.setdefault(class_of(ch), []).append(r)
-        everyone = _med(list(table.values()))
-        cls = {c: _med(rs) if len(rs) >= 3 else everyone for c, rs in by_class.items()}
-        out = {}
-        for ch in v1:
-            if ch not in LETTER_RE:
-                continue
-            fc = cls.get(class_of(ch), everyone)
-            n = cnt.get(ch, 0) if ch in table else 0
-            out[ch] = float(np.clip((n * table[ch] + HABIT_PRIOR * fc) / (n + HABIT_PRIOR) if ch in table else fc, *clip))
-        return out
+            angles = np.asarray(sa)
+            med, spread = float(np.median(angles)), max(_mad(angles), 1.0)
+            sr[ch] = _med(angles[np.abs(angles - med) <= 3.5 * spread])
 
     def shrink(table, clip):
-        by_class = {}
-        for ch, r in table.items():
-            by_class.setdefault(class_of(ch), []).append(r)
-        everyone = _med(list(table.values())) if len(table) >= 3 else 1.0
-        cls = {c: _med(rs) if len(rs) >= 3 else everyone for c, rs in by_class.items()}
         out = {}
-        for ch in v1:
-            if ch not in LETTER_RE:
-                continue
-            fc = cls.get(class_of(ch), everyone)
-            n = cnt.get(ch, 0) if ch in table else 0
-            out[ch] = float(np.clip((n * table[ch] + HABIT_PRIOR * fc) / (n + HABIT_PRIOR) if ch in table else fc, *clip))
+        # If this character has no reliable sentence measurements, keep its
+        # separately written size. Do not copy another character's habit.
+        for ch in table:
+            n = cnt.get(ch, 0)
+            out[ch] = float(np.clip((n * table[ch] + HABIT_PRIOR) / (n + HABIT_PRIOR), *clip))
         return out
-    return {'fx': shrink(wr, WIDTH_CLIP), 'fd': shrink(dr, DEPTH_CLIP), 'sh': shrink_add(sr, SHEAR_CLIP) if len(sr) >= 3 else {}, 'n': cnt}
+    return {'fx': shrink(wr, WIDTH_CLIP), 'fd': shrink(dr, DEPTH_CLIP),
+            'sh': {ch: float(np.clip(v, *SHEAR_CLIP)) for ch, v in sr.items() if cnt.get(ch, 0) >= 4}, 'n': cnt}
 
 
 def _resample(s, n=32):
@@ -294,6 +298,10 @@ def _resample(s, n=32):
 def morph(a, b, t, max_dist=0.12):
     """A glyph between the variants `a` and `b` of one character (None if they do not have the same structure).
     Strokes are matched by position (either direction), resampled and blended point by point."""
+    # Position is observed evidence too: never blend an initial form with a
+    # medial/final form and then lose the distinction.
+    if a.get('pos') != b.get('pos'):
+        return None
     A, B = _arr(a), _arr(b)
     if len(A) != len(B) or any(len(x) < 2 for x in A + B):
         return None
@@ -313,16 +321,19 @@ def morph(a, b, t, max_dist=0.12):
             return None
         free.remove(best[1])
         out.append(((1 - t) * ra + t * best[2]).tolist())
-    return {'adv': (1 - t) * a['adv'] + t * b['adv'], 's': out}
+    result = {'adv': (1 - t) * a['adv'] + t * b['adv'], 's': out}
+    if a.get('pos') is not None:
+        result['pos'] = a['pos']
+    return result
 
 
-def _plain(v, positional=False):
-    """Copy a glyph without neighbour links; optionally keep its positional tag."""
+def _plain(v):
+    """Copy geometry and keep observed word position; discard neighbour links."""
     w = {'adv': v['adv'], 's': copy.deepcopy(v['s'])}
+    if v.get('pos') is not None:
+        w['pos'] = v['pos']
     if v.get('f'):
         w['f'] = True
-    if positional and v.get('pos'):
-        w['pos'] = v['pos']
     return w
 
 
@@ -352,7 +363,7 @@ def curate(v1, sent, morphs=12, spread=0.25, seed=0, threshold=MIN_RECOGNISED, r
     rng = np.random.default_rng(seed)
     R = recogniser or Recogniser(v1)
     report = {'rejected': {}, 'admitted': {}, 'scale': {}, 'morphs': {}, 'v1_stubs': []}
-    passing, admitted = {}, {}
+    passing, trusted, admitted = {}, {}, {}
     for ch, vs in sent.items():
         punctuation = ch not in LETTER_RE
         if (punctuation and not use_punctuation_shapes) or ch not in v1:
@@ -369,11 +380,31 @@ def curate(v1, sent, morphs=12, spread=0.25, seed=0, threshold=MIN_RECOGNISED, r
                 why[i] = 'not recognised as the character'
         if why:
             report['rejected'][ch] = {str(i): r for i, r in sorted(why.items())}
+        trusted[ch] = [vs[i] for i in range(len(vs)) if i not in why]
         include_shapes = use_punctuation_shapes if punctuation else use_sentence_shapes
-        admitted[ch] = [_plain(vs[i], positional=punctuation) for i in range(len(vs)) if i not in why] if include_shapes else []
+        admitted[ch] = [_plain(vs[i]) for i in range(len(vs)) if i not in why] if include_shapes else []
+    # Learn ordered, position-specific top-height differences from adjacent
+    # sentence cuts that were both accepted. IDs link only actual sample pairs.
+    by_id = {v['id']: (ch, v) for ch, vs in trusted.items() for v in vs if v.get('id') is not None}
+    pair_values, top_values = {}, {}
+    for ch, vs in trusted.items():
+        for a in vs:
+            if a.get('pos'):
+                top_values.setdefault(f'{ch}@{a["pos"]}', []).append(measures(a)['top'])
+            target = by_id.get(a.get('nx'))
+            if target is None:
+                continue
+            nxt, b = target
+            key = f'{ch}>{nxt}@{a.get("pos", "?")}>{b.get("pos", "?")}'
+            pair_values.setdefault(key, []).append(measures(b)['top'] - measures(a)['top'])
+    top_model = {key: model for key, values in top_values.items()
+                 if (model := robust_range(values, 0.015, min_n=5)) is not None}
+    pair_model = {key: model for key, values in pair_values.items()
+                  if (model := robust_range(values, 0.03, min_n=5)) is not None}
+    report['render_model'] = {'version': 1, 'glyph_top': top_model, 'pair_top_delta': pair_model}
     # proportions in sentences: height above the baseline per character against sheet v1, shrunk towards the class mean
     ratio = {}
-    for ch, vs in passing.items():
+    for ch, vs in trusted.items():
         if ch in LETTER_RE and len(vs) >= 4:
             a = _med([measures(v)['top'] for v in vs])
             b = _med([measures(v)['top'] for v in v1[ch]])
@@ -382,7 +413,9 @@ def curate(v1, sent, morphs=12, spread=0.25, seed=0, threshold=MIN_RECOGNISED, r
     by_class = {}
     for ch, (r, n) in ratio.items():
         by_class.setdefault(class_of(ch), []).append(r)
-    class_f = {c: _med(rs) for c, rs in by_class.items() if len(rs) >= 3}
+    # Height is character-specific evidence. A broad lower-case class would
+    # incorrectly enlarge rare characters (for example ß) from unrelated cuts.
+    class_f = {}
     if proportions:
         # the proportions measured over all sentence letters beat the ratios of single characters
         def v1_top(chars):
@@ -394,16 +427,16 @@ def curate(v1, sent, morphs=12, spread=0.25, seed=0, threshold=MIN_RECOGNISED, r
             have = v1_top(chars)
             if target and have:
                 class_f[cls] = target / have
-    H = habit_factors(passing, v1) if habits else None
+    H = habit_factors(trusted, v1) if habits else None
     snap, digits, brackets = {}, None, {}
     if habits:
         # digits: too few cuts per digit for a ratio of their own (2 to 4), but together about 20: the writer's digits in running
         # text against the digits of the alphabet sheet, pooled over all digits (height above the baseline and width)
         rt, rw = [], []
         for ch in '0123456789':
-            if ch in v1 and passing.get(ch):
+            if ch in v1 and trusted.get(ch):
                 bt, bw = _med([measures(v)['top'] for v in v1[ch]]), _med([measures(v)['w'] for v in v1[ch]])
-                for v in passing[ch]:
+                for v in trusted[ch]:
                     m = measures(v)
                     if bt > 0.05 and bw > 0.05:
                         rt.append(m['top'] / bt)
@@ -414,7 +447,7 @@ def curate(v1, sent, morphs=12, spread=0.25, seed=0, threshold=MIN_RECOGNISED, r
         # Target extents (em): top = ascender height, bottom = depth of the writer's own bracket if one was cut (assumption otherwise)
         asc = (proportions or {}).get('ascender_height_em')
         depth = 0.09
-        for v in passing.get('(', []) + passing.get(')', []):
+        for v in trusted.get('(', []) + trusted.get(')', []):
             depth = max(measures(v)['bottom'], 0.05)
         for ch in '()[]':
             if ch in v1 and asc:
@@ -427,7 +460,7 @@ def curate(v1, sent, morphs=12, spread=0.25, seed=0, threshold=MIN_RECOGNISED, r
             if ch not in LETTER_RE or ch == 't' or cl not in ('capital', 'ascender'):
                 continue
             tgt = (proportions or {}).get('capital_height_em' if cl == 'capital' else 'ascender_height_em')
-            vs = [v for v in passing.get(ch, []) if v.get('ji') is None and v.get('jo') is None]
+            vs = [v for v in trusted.get(ch, []) if v.get('ji') is None and v.get('jo') is None]
             own = _med([measures(v)['top'] for v in v1[ch]])
             if not tgt or own < 0.05:
                 continue
@@ -455,7 +488,8 @@ def curate(v1, sent, morphs=12, spread=0.25, seed=0, threshold=MIN_RECOGNISED, r
             report['scale'][ch] = round(f, 3)
         fx = fd = None
         if habits and ch in LETTER_RE:
-            fx, fd = H['fx'][ch], H['fd'][ch] if ch in 'bdfghjklpqyßt' else None
+            fx = H['fx'].get(ch, 1.0)
+            fd = H['fd'].get(ch, 1.0) if ch in 'bdfghjklpqyßt' else None
             if digits and ch in '0123456789':
                 fx = digits['fx']
             report['habits'][ch] = {'width': round(fx, 3), 'depth': None if fd is None else round(fd, 3)}
@@ -480,7 +514,16 @@ def curate(v1, sent, morphs=12, spread=0.25, seed=0, threshold=MIN_RECOGNISED, r
             made, tries = [], 0
             while len(made) < morphs and tries < morphs * 8:
                 tries += 1
-                i, j = rng.choice(len(pool), 2, replace=False)
+                # Blend only variants with the same observed word position.
+                # Untagged sheet variants may blend with each other.
+                groups = {}
+                for i, v in enumerate(pool):
+                    groups.setdefault(v.get('pos'), []).append(i)
+                eligible = [g for g in groups.values() if len(g) >= 2]
+                if not eligible:
+                    break
+                group = eligible[int(rng.integers(len(eligible)))]
+                i, j = rng.choice(group, 2, replace=False)
                 m = morph(pool[i], pool[j], float(rng.uniform(0.5 - spread, 0.5 + spread)))
                 if m is not None:
                     made.append(m)

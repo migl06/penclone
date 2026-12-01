@@ -57,8 +57,14 @@ test('auto keeps v1 as the default when experimental glyph sets are present', ()
   for (const file of ['glyphs.json', 'glyphs-v2.json', 'glyphs-v3.json']) {
     writeFileSync(join(d, file), JSON.stringify(glyphs()));
   }
+  writeFileSync(join(d, 'report-v3.json'), JSON.stringify({ render_model: {
+    glyph_top: { 'e@medial': { n: 8, range: [0.3, 0.4] } },
+    pair_top_delta: { 'e>n@medial>final': { n: 8, range: [0.1, 0.2] } },
+  } }));
   assert.equal(loadProfile('demo').glyphSet, 'v1');
   assert.deepEqual(loadProfile('demo', { glyphSet: 'v3' }).glyphFiles, ['glyphs-v3.json']);
+  assert.equal(loadProfile('demo', { glyphSet: 'v3' }).renderModel.pair_top_delta['e>n@medial>final'].n, 8);
+  assert.equal(loadProfile('demo', { glyphSet: 'v3' }).renderModel.glyph_top['e@medial'].n, 8);
   assert.deepEqual(C.listProfiles()[0].glyphs, ['glyphs.json', 'glyphs-v2.json', 'glyphs-v3.json']);
 });
 

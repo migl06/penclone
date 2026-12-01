@@ -42,6 +42,18 @@ def summary(v, nd=3):
             'mean': round(float(v.mean()), nd), 'sd': round(float(v.std()), nd)}
 
 
+def robust_summary(v, nd=3):
+    """Trim gross line-slope outliers with median/MAD before measuring line variation."""
+    a = np.asarray(v, float)
+    if len(a) >= 5:
+        med = float(np.median(a))
+        mad = float(np.median(np.abs(a - med))) * 1.4826
+        keep = np.abs(a - med) <= 3.5 * mad if mad > 1e-8 else np.isclose(a, med)
+        if keep.sum() >= 3:
+            a = a[keep]
+    return summary(a, nd)
+
+
 def fit_variogram(h, g, max_lag=20.0, bin_w=0.5):
     """Fit gamma(h) = nugget + sill * (1 - exp(-h / range)) to binned semivariances (weighted by pair counts)."""
     k = h <= max_lag
@@ -257,7 +269,7 @@ def measure(pages_strokes, manifest, xh_pt):
         'word_vertical_types': vertical_types(typed_vertical),
         'letter_gap': summary(letter_gaps),
         'baseline_offset': summary(offsets),
-        'line_slope_deg': summary(slopes),
+        'line_slope_deg': robust_summary(slopes),
         'baseline_residual_sd': summary(resid_sd),
         'drift': vario,
     }

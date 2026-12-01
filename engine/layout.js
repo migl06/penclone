@@ -143,7 +143,9 @@ export function simplify(pts, eps) {
 
 /**
  * @typedef {{pts: number[][], w: number, filled: boolean}} Stroke
- * @typedef {{strokes: Stroke[], rule: number, text: string, overflow?: string[]}} Line
+ * @typedef {{text: string, x: number, advance: number, strokes: Stroke[], missing: string[], substituted: string[]}} WordInk
+ * @typedef {{strokes: Stroke[], rule: number, text: string, words: WordInk[], startX: number, availableWidth: number,
+ *   overflow?: string[]}} Line
  * @typedef {{width: number, height: number, lines: Line[], paper?: import('./paper.js').Paper, top?: number}} Page
  * @typedef {{pages: Page[], missing: Record<string, number>, substituted: Record<string, number>, overflow: string[],
  *   xHeight: number, lineSpacing: number, unplaced: string[]}} Document
@@ -309,10 +311,11 @@ export function layout(lib, text, options = {}) {
     const slope = Math.tan((o.slopeDeg.mean + gauss(r) * o.slopeDeg.sd) * Math.PI / 180);
     const drift = driftFn(r, o.drift, maxW / xh);
     const base = rule - o.baselineOffset * xh;
-    /** @type {Stroke[]} */ const raw = [];
+    /** @type {WordInk[]} */ const words = [];
     for (const { word, x } of ln.words) {
       const positionTagged = word.placed.some(({ glyph }) => typeof glyph.pos === 'string');
       const verticalOffset = positionTagged ? 0 : o.wordVerticalTypes?.[kind(word.text)] ?? 0;
+      /** @type {Stroke[]} */ const raw = [];
       /** @type {Stroke|null} */ let exit = null;      // the previous letter's stroke that runs on into the next letter
       for (const { glyph, x: gx, join } of word.placed) {
         const gl = x + gx * k;
@@ -332,9 +335,25 @@ export function layout(lib, text, options = {}) {
         });
         exit = myExit;
       }
+      const strokes = raw.map((s) => (s.filled ? s : { ...s, pts: simplify(s.pts, o.simplify) }));
+      words.push({
+        text: word.text,
+        x: x0 + left + x,
+        advance: word.width * k,
+        strokes,
+        missing: word.missing,
+        substituted: word.substituted,
+      });
     }
-    const strokes = raw.map((s) => (s.filled ? s : { ...s, pts: simplify(s.pts, o.simplify) }));
-    pages[pi].lines.push({ strokes, rule, text: ln.words.map((w) => w.word.text).join(' '), overflow: ln.overflow });
+    pages[pi].lines.push({
+      strokes: words.flatMap((word) => word.strokes),
+      rule,
+      text: ln.words.map((w) => w.word.text).join(' '),
+      words,
+      startX: x0 + left,
+      availableWidth: maxW,
+      overflow: ln.overflow,
+    });
   });
   if (!pages.length) pages.push({ width: pw, height: ph, lines: [], paper, top: mt });
   while (unplaced.length && !unplaced[unplaced.length - 1]) unplaced.pop();

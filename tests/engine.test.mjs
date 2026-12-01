@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  inspectDocument, loadLibrary, hyphenator, render, toSVG, toPDF, measured, shapeWord, splitWord, place, wordBreaks, resolve, LAYOUT,
+  inspectDocument, loadLibrary, hyphenator, render, toSVG, toPDF, toXournal, replaceWord, undoWordEdit, measured, shapeWord, splitWord, place, wordBreaks, resolve, LAYOUT,
 } from '../engine/index.js';
 import { inkGap } from '../engine/shape.js';
 import { simplify } from '../engine/layout.js';
@@ -56,6 +56,61 @@ test('same seed, same output; other seed, other output', () => {
   assert.notEqual(a, toSVG(render(lib, t, opts({ seed: 8 })))[0]);
 });
 
+test('one writer-observed position variant outranks untagged fallback forms', () => {
+  const tagged = syntheticGlyphs();
+  const finalN = structuredClone(tagged.n[0]);
+  finalN.pos = 'final';
+  finalN.s = finalN.s.map((stroke) => stroke.map(([x, y]) => [x, y * 0.5]));
+  tagged.n = [...tagged.n, finalN];
+  const shaped = shapeWord(loadLibrary(tagged), 'an', { seed: 7, key: ['an', 1], style: { jitter: 0, pressSd: 0, widthSd: 0 } });
+  const n = shaped.placed[1].glyph;
+  assert.ok(-Math.min(...n.polys.flatMap((p) => p.map(([, y]) => y))) < 0.3);
+});
+
+test('learned ordered pair height range avoids incompatible sentence forms', () => {
+  const tagged = syntheticGlyphs();
+  const yShift = (v, dy) => {
+    const out = structuredClone(v);
+    out.s = out.s.map((stroke) => stroke.map(([x, y]) => [x, y + dy]));
+    return out;
+  };
+  const first = structuredClone(tagged.e[0]);
+  first.pos = 'initial';
+  const tooLow = yShift(tagged.n[0], 0);
+  tooLow.pos = 'final';
+  const inRange = yShift(tagged.n[1], -0.2);
+  inRange.pos = 'final';
+  tagged.e = [...tagged.e, first];
+  tagged.n = [...tagged.n, tooLow, inRange];
+  const model = { 'e>n@initial>final': { n: 9, range: [0.17, 0.23] } };
+  const word = shapeWord(loadLibrary(tagged), 'en', {
+    seed: 11, key: ['en', 1], style: { jitter: 0, pairHeight: model, pressSd: 0, widthSd: 0 },
+  });
+  const top = (g) => -Math.min(...g.polys.flatMap((p) => p.map(([, y]) => y)));
+  const delta = top(word.placed[1].glyph) - top(word.placed[0].glyph);
+  assert.ok(delta >= 0.15 && delta <= 0.25, `observed pair delta ${delta}`);
+  const nearest = shapeWord(loadLibrary(tagged), 'en', {
+    seed: 11, key: ['en', 2], style: { jitter: 0, pairHeight: { 'e>n@initial>final': { n: 9, range: [0.3, 0.4] } }, pressSd: 0, widthSd: 0 },
+  });
+  const nearestDelta = top(nearest.placed[1].glyph) - top(nearest.placed[0].glyph);
+  assert.ok(nearestDelta >= 0.15 && nearestDelta <= 0.25, `closest available pair delta ${nearestDelta}`);
+});
+
+test('learned per-character position range filters extreme sentence heights', () => {
+  const tagged = syntheticGlyphs();
+  const short = structuredClone(tagged.n[0]);
+  short.pos = 'final';
+  const tall = structuredClone(tagged.n[1]);
+  tall.pos = 'final';
+  tall.s = tall.s.map((stroke) => stroke.map(([x, y]) => [x, y - 0.2]));
+  tagged.n = [...tagged.n, short, tall];
+  const word = shapeWord(loadLibrary(tagged), 'an', {
+    seed: 5, key: ['an', 2], style: { jitter: 0, glyphHeight: { 'n@final': { n: 8, range: [0.58, 0.66] } } },
+  });
+  const top = -Math.min(...word.placed[1].glyph.polys.flatMap((p) => p.map(([, y]) => y)));
+  assert.ok(top >= 0.55 && top <= 0.7, `position-specific top ${top}`);
+});
+
 test('editing a word leaves the other lines unchanged (randomness per position)', () => {
   const a = render(lib, 'eins zwei drei\nvier fünf sechs', opts());
   const b = render(lib, 'eins zwo drei\nvier fünf sechs', opts());
@@ -65,6 +120,41 @@ test('editing a word leaves the other lines unchanged (randomness per position)'
   const s1 = shapeWord(lib, 'drei', { seed: 7, key: ['drei', 1] }), s2 = shapeWord(lib, 'drei', { seed: 7, key: ['drei', 1] });
   assert.deepEqual(s1, s2);
   assert.notDeepEqual(s1.placed, shapeWord(lib, 'drei', { seed: 7, key: ['drei', 2] }).placed);
+});
+
+test('word replacement preserves untouched ink and provides exact undo before editable export', () => {
+  const options = opts();
+  const original = render(lib, 'eins zwei drei', options);
+  const before = original.pages[0].lines[0];
+  assert.deepEqual(before.strokes, before.words.flatMap((word) => word.strokes));
+
+  const edit = replaceWord(original, lib, 1, 'ab', options);
+  const after = edit.document.pages[0].lines[0];
+  assert.equal(after.text, 'eins ab drei');
+  assert.strictEqual(after.words[0], before.words[0]);
+  assert.strictEqual(after.words[2], before.words[2]);
+  assert.deepEqual(after.words[0].strokes, before.words[0].strokes);
+  assert.deepEqual(after.words[2].strokes, before.words[2].strokes);
+  assert.equal((toXournal(edit.document).match(/<stroke /g) || []).length, after.strokes.length);
+  assert.strictEqual(undoWordEdit(edit), original);
+});
+
+test('word replacement rejects overflow and unsupported characters without changing the source', () => {
+  const options = opts();
+  const original = render(lib, 'eins zwei drei', options);
+  const snapshot = structuredClone(original);
+  assert.throws(() => replaceWord(original, lib, 1, 'x'.repeat(500), options), /does not fit/);
+  assert.throws(() => replaceWord(original, lib, 1, '@', options), /unsupported characters/);
+  assert.deepEqual(original, snapshot);
+});
+
+test('word replacement can preserve an unrelated missing-character finding', () => {
+  const options = opts();
+  const original = render(lib, 'eins @ drei', options);
+  const edit = replaceWord(original, lib, 2, 'ab', options);
+  assert.deepEqual(edit.document.missing, original.missing);
+  assert.strictEqual(edit.document.pages[0].lines[0].words[1], original.pages[0].lines[0].words[1]);
+  assert.equal(edit.document.pages[0].lines[0].text, 'eins @ ab');
 });
 
 test('text stays inside the margins and lines do not overlap', () => {
