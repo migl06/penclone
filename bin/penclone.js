@@ -262,14 +262,17 @@ const commands = {
   async habit(argv) {
     const [sub, ...rest] = argv;
     if (sub === 'list' && rest[0]) return console.log(JSON.stringify(C.listHabits({ profile: rest[0] }), null, 1));
-    if (sub === 'discover' && rest[0] && rest[1] && rest[2]) {
-      return console.log(JSON.stringify(C.discoverHabits({ profile: rest[0], text: rest[1], occurrences: rest[2] }), null, 1));
+    if (sub === 'discover' && rest[0]) {
+      return console.log(JSON.stringify(C.discoverHabits({
+        profile: rest[0],
+        ...(rest[1] && rest[2] ? { text: rest[1], occurrences: rest[2] } : {}),
+      }), null, 1));
     }
     if (sub === 'adopt' && rest[0] && rest[1]) return console.log(JSON.stringify(C.decideHabit({ profile: rest[0], id: rest[1], decision: 'adopt' }), null, 1));
     if (sub === 'ignore' && rest[0] && rest[1]) return console.log(JSON.stringify(C.decideHabit({ profile: rest[0], id: rest[1], decision: 'ignore' }), null, 1));
     if (sub === 'disable' && rest[0]) return console.log(JSON.stringify(C.setHabitsEnabled({ profile: rest[0], enabled: false }), null, 1));
     if (sub === 'enable' && rest[0]) return console.log(JSON.stringify(C.setHabitsEnabled({ profile: rest[0], enabled: true }), null, 1));
-    console.log('usage: penclone habit list PROFILE | discover PROFILE TEXT_FILE OCCURRENCES_JSON | adopt PROFILE ID | ignore PROFILE ID | enable PROFILE | disable PROFILE');
+    console.log('usage: penclone habit list PROFILE | discover PROFILE [TEXT_FILE OCCURRENCES_JSON] | adopt PROFILE ID | ignore PROFILE ID | enable PROFILE | disable PROFILE');
   },
   async profile(argv) { C.python('pipeline/profiles.py', argv, { inherit: true }); },
   async use(argv) {

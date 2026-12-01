@@ -114,8 +114,9 @@ Die Korrektur speichert das genaue Wort und den Grund lokal im Profil. Vorschaue
 gelernt. In MCP darf `save_correction` nur nach ausdrücklicher Bestätigung verwendet werden; `list_corrections` zeigt
 gespeicherte Einträge, `remove_correction` macht einen rückgängig.
 
-Für eine bekannte Textprobe kann `penclone habit discover` wiederkehrende Buchstabenpaare oder Kontextformen aus
-Ereignisdaten finden. Mit `penclone habit list` prüfst du sie lokal und übernimmst oder verwirfst einzelne Befunde mit
+Bei einer bekannten `sample-v2`-Quelle ordnet `penclone habit discover PROFILE` den erwarteten Text lokalen Befunden zu
+und findet wiederkehrende Buchstabenpaare oder Kontextformen. Gesonderte lokale `TEXT_DATEI BEFUNDE_JSON`-Argumente
+bleiben für andere Ereignisquellen verfügbar. Mit `penclone habit list` prüfst du Befunde und übernimmst oder verwirfst sie mit
 `adopt` beziehungsweise `ignore`. `disable` schaltet die Profilprüfung aus. MCP bietet dieselben zusammenfassenden
 Prüf-, Übernahme-, Verwerf- und Deaktivierungsaktionen, gibt aber keine privaten Ausschnitte, Strichkoordinaten oder
 Rohprofildaten zurück. Tablet-Bahn- und Hubdaten können einen Befund klassifizieren; sichtbarer Kontakt in einem Scan
