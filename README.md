@@ -5,7 +5,7 @@
 penclone is an open-source, local text-to-handwriting and handwriting-synthesis tool. It turns your own pen strokes into
 personal print handwriting and editable digital ink. German and English are supported.
 
-[Deutsch](README.de.md) · [User guide](docs/guide.md) · [Accessibility](ACCESSIBILITY.md)
+[Project page](https://migl06.github.io/penclone/) · [Deutsch](README.de.md) · [User guide](docs/guide.md) · [Accessibility](ACCESSIBILITY.md)
 
 penclone turns your sample sentences into reusable letter shapes, then writes typed text with those shapes. Unlike a font
 converter, it uses your own print handwriting and exports editable strokes as well as PDFs and images. It is designed for
@@ -34,6 +34,10 @@ timing, pressure or tilt.
 
 **Glyph sets:** `auto` still uses v1 when a profile has `glyphs.json`. v2 and v3 can be selected with `--glyph-set`, but remain
 experimental: current human comparisons are small and still distinguish generated writing from the writer's own.
+
+> **How it works:** Write a sample sheet → import → output any text as PDF or editable pen strokes.
+>
+> **When penclone fits (and when it does not):** Not a fixed font, but multiple stroke variants from your own pen strokes. For print handwriting with occasional joins, not continuous cursive. Scan import is experimental (without timing, pressure, or tilt data).
 
 ## Built on research, not guesswork
 

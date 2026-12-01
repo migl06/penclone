@@ -5,7 +5,7 @@
 penclone ist ein quelloffenes, lokal laufendes Text-zu-Handschrift- und Handschrift-Synthese-Werkzeug. Es macht aus deinen
 Stiftstrichen persönliche Druckschrift und bearbeitbare digitale Tinte. Deutsch und Englisch werden unterstützt.
 
-[English](README.md) · [Anleitung](docs/de/anleitung.md) · [Barrierefreiheit](ACCESSIBILITY.md)
+[Projektseite](https://migl06.github.io/penclone/de/) · [English](README.md) · [Anleitung](docs/de/anleitung.md) · [Barrierefreiheit](ACCESSIBILITY.md)
 
 penclone macht aus deinen Probensätzen wiederverwendbare Buchstabenformen und schreibt damit getippten Text. Anders als ein
 Schrift-Konverter verwendet es deine eigene Druckschrift und exportiert bearbeitbare Stiftstriche sowie PDFs und Bilder. Es ist
@@ -35,6 +35,10 @@ Neigung des Stifts sind in Scans nicht enthalten.
 **Glyphen-Sets:** `auto` verwendet weiterhin v1, wenn ein Profil `glyphs.json` hat. v2 und v3 lassen sich mit `--glyph-set`
 auswählen, bleiben aber experimentell: Die bisherigen kleinen Vergleiche können erzeugte Schrift noch von der echten
 Handschrift unterscheiden.
+
+> **So funktioniert’s:** Probeblatt schreiben → importieren → beliebigen Text als PDF oder editierbare Stiftzüge ausgeben.
+>
+> **Wann penclone passt (und wann nicht):** Keine feste Schriftart, sondern mehrere eigene Strichvarianten pro Buchstabe. Für Druckschrift mit gelegentlichen Verbindungen, nicht für durchgehende Schreibschrift. Scanimport ist experimentell (ohne Zeit-, Druck- und Neigungsdaten).
 
 ## Auf Forschung gebaut, nicht geraten
 
