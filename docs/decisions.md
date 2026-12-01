@@ -75,12 +75,13 @@ the same commands, so nothing is ever possible in one interface but not in the o
 The skill lives in `skill/penclone/` (`SKILL.md` + `references/` for options and the sample-writing guide). It never contains
 handwriting data.
 
-### Goal: as human as possible
+### Goal: faithful to the writer's own hand
 
-**Decision: the output should be indistinguishable from the user's own handwriting.** Variation comes from the user's measured
-distributions, never from uniform noise; anything regular that a reader would notice (repeated glyphs, constant spacing, parallel
-baselines, uniform strokes) is treated as a bug. Scope: the user's own handwriting from their own samples; no signatures (a
-plotted signature is not a handwritten one).
+**Decision: optimize for writer-specific fidelity without claiming indistinguishability.** Generated writing can still differ
+visibly from the writer's own, and evaluation across writers and raters is incomplete. Variation comes from measured distributions
+where available; other values remain documented assumptions. Repeated glyphs, constant spacing, parallel baselines, and uniform
+strokes are defects to improve. Scope: the user's own handwriting from their own samples; no signatures (a plotted signature is
+not a handwritten one).
 
 ## 3. Configurable paper and pen
 

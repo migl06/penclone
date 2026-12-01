@@ -186,14 +186,13 @@ Handwriting is personal. Your samples, glyphs and profiles stay **on your comput
 contact sheets are off by default; with `preview: true`, the image is returned to the configured host. Host-side handling is
 outside penclone, and this does not establish that an image is uploaded to a cloud service.
 
-## Goal: as human as possible
+## Goal: faithful to your handwriting
 
-A page from penclone should look like you wrote it by hand – nobody should be able to tell otherwise. No glyph appears twice,
-no line is perfectly straight, no gap is perfectly even. Every random choice (variant, size, slant, pressure, spacing, baseline)
-uses measured distributions from *your* samples where available; other values are documented assumptions. Pressure variation is
-currently simulated: capture records time and pressure, but the renderer does not use them yet. The aim is writer-specific
-variation, not generic jitter. Anything that gives away machine output or cut-out letters – identical repeats, constant spacing,
-parallel baselines, uniform strokes – counts as a bug.
+penclone aims to reproduce the writer-specific shapes and variation in *your* print handwriting. It cannot yet promise that
+the result is indistinguishable from your own writing: generated pages can still look different, and evaluation across writers
+and raters is incomplete. Measured distributions guide variation where available; other values are documented assumptions.
+Capture records time and pressure, but the renderer does not use them yet. Repeated glyphs, constant spacing, parallel baselines,
+and uniform strokes remain defects to improve.
 
 penclone writes **your own** handwriting from **your own** samples. Signatures are not part of it: where a handwritten signature
 is required, a plotted or printed one does not count.

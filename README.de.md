@@ -161,15 +161,14 @@ Handschrift ist persönlich. Deine Proben, Glyphen und Profile bleiben **auf dei
 und Glyphen-Kontaktbögen sind standardmäßig aus; mit `preview: true` wird das Bild an den konfigurierten Host zurückgegeben.
 Was dieser Host damit macht, liegt außerhalb von penclone; daraus folgt kein belegter Upload zu einem Cloud-Dienst.
 
-## Ziel: so menschlich wie möglich
+## Ziel: deiner Handschrift treu bleiben
 
-Eine Seite von penclone soll aussehen, als hättest du sie mit der Hand geschrieben – man soll keinen Unterschied sehen. Kein
-Zeichen kommt zweimal gleich vor, keine Zeile ist ganz gerade, kein Abstand ganz gleich. Zufallsentscheidungen (Variante,
-Größe, Neigung, Druck, Abstand, Grundlinie) nutzen die Verteilungen aus *deinen* Proben, wo sie gemessen werden können;
-andere Werte sind dokumentierte Annahmen. Druckschwankungen werden derzeit simuliert: `capture` speichert Zeit und Druck, der
-Renderer nutzt sie aber noch nicht. Ziel ist deine eigene Variation statt allgemeinem Zittern. Alles, was nach Maschine oder
-ausgeschnittenen Buchstaben aussieht – gleiche Wiederholungen, konstante Abstände, parallele Grundlinien, gleichförmige
-Striche –, gilt als Fehler.
+penclone soll die persönlichen Buchstabenformen und Schwankungen *deiner* Druckschrift wiedergeben. Das Ergebnis ist noch
+nicht garantiert von deiner eigenen Schrift zu unterscheiden: Erzeugte Seiten können sichtbar abweichen, und die Auswertung
+mit mehreren Personen und Bewertenden steht noch aus. Wo verfügbar, steuern Messwerte aus deinen Proben die Variation;
+andere Werte sind dokumentierte Annahmen. `capture` zeichnet Zeit und Druck auf, aber der Renderer nutzt diese Werte noch
+nicht. Wiederholte Glyphen, konstante Abstände, parallele Grundlinien und gleichförmige Striche bleiben Fehler, die wir
+verbessern wollen.
 
 penclone schreibt **deine eigene** Handschrift aus **deinen eigenen** Proben. Unterschriften gehören nicht dazu: Wo eine
 eigenhändige Unterschrift verlangt ist, zählt eine geplottete oder gedruckte nicht.

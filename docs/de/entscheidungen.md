@@ -73,11 +73,12 @@ darüber; nichts geht nur in einer Oberfläche und in der anderen nicht.
 Der Skill liegt in `skill/penclone/` (`SKILL.md` + `references/` für Optionen und die Anleitung zum Probeschreiben). Er enthält nie
 Schriftdaten.
 
-### Ziel: so menschlich wie möglich
+### Ziel: der eigenen Handschrift treu bleiben
 
-**Entscheidung: Das Ergebnis soll von der eigenen Handschrift nicht zu unterscheiden sein.** Schwankung kommt aus den gemessenen
-Verteilungen der Person, nie aus gleichförmigem Rauschen. Alles Regelmäßige, das beim Lesen auffällt (wiederholte Zeichen,
-konstante Abstände, parallele Grundlinien, gleichförmige Striche), gilt als Fehler. Rahmen: die eigene Handschrift aus den eigenen
+**Entscheidung: Auf persönliche Treue optimieren, ohne Gleichheit zu versprechen.** Erzeugte Schrift kann sichtbar von der eigenen
+abweichen; eine Auswertung mit mehreren Schreibenden und Bewertenden steht noch aus. Wo verfügbar, stammt die Variation aus
+gemessenen Verteilungen; andere Werte bleiben dokumentierte Annahmen. Wiederholte Zeichen, konstante Abstände, parallele
+Grundlinien und gleichförmige Striche sind Fehler, die verbessert werden sollen. Rahmen: die eigene Handschrift aus den eigenen
 Proben; keine Unterschriften (eine geplottete Unterschrift ist keine eigenhändige).
 
 ## 3. Papier und Stift einstellbar
