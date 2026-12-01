@@ -14,7 +14,7 @@ English version: [../known-issues.md](../known-issues.md).
 | A5 | Einzelne Buchstaben können kleiner als die x-Höhe werden. | Gleiche Ursache wie A3. | offen – Probeblatt v2 |
 | A6 | Eine Variante kann wie ein anderer Buchstabe aussehen (z. B. ein k mit Schleife wie h). | – | **behoben** – R5 (Schwellen noch Annahme) |
 | A7 | Winzige Ansetz-Striche wurden zu sichtbaren Punkten. | Punkt-Ersetzung für jeden kleinen Strich. | **behoben** – R1 |
-| A8 | Unruhige Abstände im Wort. | Der engste Tintenabstand berücksichtigt die Form der Weißfläche zwischen Buchstaben nicht. | offen – flächenbasierte Abstände umgesetzt; vorläufiger CharLoc-Pilot mit gemischten Schreibstilen schlug Clearance nicht; Evaluation mit zurückgehaltenen Schreibern, Druckschrift- und Human-Evaluation stehen aus |
+| A8 | Unruhige Abstände und falsch positionierte Satzzeichen/Operatoren. | Gepoolte Clearance- und Wortabstands-Fallbacks berücksichtigen keine geordneten Zeichenpaare oder Symbolgrundlinien. | offen – gemessene Buchstaben-/Satzzeichenpaare und Operator-Kontexte umgesetzt; vorläufiger gemischter CharLoc-Pilot schlug Clearance nicht; Evaluation mit zurückgehaltenen Schreibern, Druckschrift und Menschen steht aus |
 
 ## B. Natürlichkeit
 

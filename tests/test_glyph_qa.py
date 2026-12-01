@@ -1,4 +1,4 @@
-"""glyph_qa: stubs and extra parts are rejected, sheet-v1 shapes are kept, blends are made, punctuation stays sheet-v1 only.
+"""glyph_qa: stubs and extra parts are rejected; sentence punctuation is off by default and opt-in after quality checks.
 Synthetic glyphs only (no real handwriting in the repository)."""
 import os
 import sys
@@ -80,6 +80,16 @@ def test_pair_height_model_uses_linked_writer_examples_and_trims_extreme_outlier
     assert 0.10 <= model['range'][0] <= 0.11
     assert 0.11 <= model['range'][1] <= 0.12
     assert model['range'][1] < 0.2
+
+
+def test_curate_admits_only_quality_checked_position_tagged_punctuation_when_enabled():
+    sentence_comma = {'adv': 0.1, 's': [stroke([(0, -0.02), (0, 0.12)])], 'pos': 'final'}
+    sent = {',': [sentence_comma]}
+    recogniser = type('R', (), {'score': lambda self, c, v: 1.0})()
+    lib, rep = Q.curate(V1, sent, morphs=0, recogniser=recogniser, use_punctuation_shapes=True)
+    assert lib[','][0] == Q._plain(V1[','][0])
+    assert lib[','][1]['pos'] == 'final'
+    assert rep['admitted'][','] == 1
 
 
 def wide(v, f):

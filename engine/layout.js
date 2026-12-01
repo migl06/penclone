@@ -31,19 +31,27 @@ export const LAYOUT = {
                                  // 300 dpi, a sixteenth of the stroke width - invisible; keeps files small)               // hyphenate only if otherwise at least this much space (x-heights) stays empty (assumption)
 };
 
+const validQuantiles = (q) => Array.isArray(q) && q.length >= 2
+  && q.every((v, i) => Number.isFinite(v) && (!i || v >= q[i - 1]));
+
 /** Merge the measured habits from a profile's layout.json into layout options. */
 export function measured(layoutJson) {
   if (!layoutJson) return {};
   const m = {};
-  const validQuantiles = (q) => Array.isArray(q) && q.length >= 2
-    && q.every((v, i) => Number.isFinite(v) && (!i || v >= q[i - 1]));
   if (layoutJson.x_height_pt) m.xHeight = layoutJson.x_height_pt * 25.4 / 72;
   const wg = layoutJson.word_gap;
   if (wg && wg.n >= 30) m.wordGap = { median: wg.median, q1: wg.q1, q3: wg.q3 };
   if (wg && layoutJson.word_gap_types) {
-    // the writer sets numbers and symbols closer to their neighbours: the ratio to the word-word gap, drawn towards 1 with the weight of 5 gaps
     m.wordGapTypes = {};
-    for (const [k, v] of Object.entries(layoutJson.word_gap_types)) if (v.n >= 8) m.wordGapTypes[k] = (v.n * v.ratio + 5) / (v.n + 5);
+    for (const [k, v] of Object.entries(layoutJson.word_gap_types)) {
+      if (v.n >= 3 && v.contexts >= 2 && Number.isFinite(v.ratio)) m.wordGapTypes[k] = (v.n * v.ratio + 5) / (v.n + 5);
+    }
+  }
+  const vertical = layoutJson.word_vertical_types;
+  if (vertical) {
+    const supported = Object.entries(vertical).filter(([, v]) =>
+      v.n >= 3 && v.contexts >= 2 && Number.isFinite(v.median));
+    if (supported.length) m.wordVerticalTypes = Object.fromEntries(supported.map(([k, v]) => [k, v.median]));
   }
   const bo = layoutJson.baseline_offset;
   if (bo && bo.n >= 10) m.baselineOffset = bo.median;
@@ -54,6 +62,10 @@ export function measured(layoutJson) {
   const ls = layoutJson.letter_spacing;
   if (ls && ls.n >= 30 && ls.clearance?.quantiles) m.letterClearance = ls.clearance.quantiles;
   if (ls && ls.punct?.n >= 8 && ls.punct.quantiles) m.punctClearance = ls.punct.quantiles;
+  const punctPairs = Object.entries(ls?.punct?.by_pair ?? {}).filter(([key, p]) =>
+    key.includes('>') && Number.isInteger(p?.n) && p.n >= 3 && Number.isInteger(p.contexts) && p.contexts >= 2
+    && validQuantiles(p.quantiles));
+  if (punctPairs.length) m.punctPairClearance = Object.fromEntries(punctPairs);
   const area = ls?.area;
   if (area?.n >= 30 && validQuantiles(area.quantiles)) m.letterAreaClearance = area.quantiles;
   if (area?.by_pair) {
@@ -148,7 +160,9 @@ export function simplify(pts, eps) {
  *   letterPairAreaClearance?: Record<string, {n: number, contexts: number, quantiles: number[]}>,
  *   letterAreaAfter?: Record<string, {n: number, contexts: number, median: number}>,
  *   letterAreaBefore?: Record<string, {n: number, contexts: number, median: number}>,
- *   punctClearance?: number[], rerolls?: Record<string, number>, measuredSpacing?: boolean,
+ *   wordGapTypes?: Record<string, number>,
+ *   punctClearance?: number[], punctPairClearance?: Record<string, {n: number, contexts: number, quantiles: number[]}>,
+ *   wordVerticalTypes?: Record<string, number>, rerolls?: Record<string, number>, measuredSpacing?: boolean,
  *   paper?: string|import('./paper.js').Paper, grid?: number, penScale?: number, rules?: number[], maxPages?: number}} [options]
  *   paper: built-in name or scan template; rules: explicit baselines (one page, e.g. a worksheet field);
  *   maxPages: stop after this many pages and return the rest as `unplaced`.
@@ -201,6 +215,12 @@ export function layout(lib, text, options = {}) {
     if (style.separate !== undefined) {
       style.areaCap = q[Math.min(q.length - 1, Math.floor((q.length - 1) * 0.85))] * scale;
     }
+    if (style.punctPairClearance === undefined && o.punctPairClearance && o.measuredSpacing !== false) {
+      const scale = (style.clearanceScale || 1) * lib.xHeight;
+      style.punctPairClearance = Object.fromEntries(Object.entries(o.punctPairClearance)
+        .filter(([, pair]) => pair.n >= 3 && pair.contexts >= 2 && validQuantiles(pair.quantiles))
+        .map(([key, pair]) => [key, { n: pair.n, quantiles: pair.quantiles.map((v) => v * scale) }]));
+    }
   }
   const missing = {}, substituted = {}, overflow = [];
   const seen = new Map();
@@ -220,7 +240,18 @@ export function layout(lib, text, options = {}) {
   // with separated letters a word gap is also never smaller than three quarters of the writer's lower quartile: a gap
   // as small as the white between letters would glue two words together
   const gapFloor = style.separate !== undefined ? 0.75 * o.wordGap.q1 * xh : 0;
-  const kind = (t) => (!/[\p{L}\p{N}_]/u.test(t) ? 'sym' : /\p{N}/u.test(t) && !/\p{L}/u.test(t) ? 'num' : 'word');
+  const kind = (t) => {
+    const operators = {
+      '-': 'op:dash', '−': 'op:dash', '–': 'op:dash', '—': 'op:dash',
+      '/': 'op:divide', '÷': 'op:divide', '*': 'op:multiply', '×': 'op:multiply',
+      '+': 'op:add', '=': 'op:relation', '<': 'op:relation', '>': 'op:relation',
+      '≤': 'op:relation', '≥': 'op:relation', '≠': 'op:relation',
+    };
+    if (operators[t]) return operators[t];
+    if (/^\d+$/u.test(t)) return 'num';
+    if (!/[\p{L}\p{N}_]/u.test(t)) return 'sym';
+    return /[\p{N}]/u.test(t) && !/[\p{L}]/u.test(t) ? 'num' : 'word';
+  };
   const typeFactor = (prev, word) => (style.gapTypes !== false && o.wordGapTypes && prev ? o.wordGapTypes[`${kind(prev.text)}>${kind(word.text)}`] ?? 1 : 1);
   const gapOf = (word, prev) => { const f = typeFactor(prev, word); return Math.max(lognormal(stream(seed, 'gap', ...word.key), o.wordGap) * xh * f, gapFloor * f) - penBox; };
 
@@ -282,12 +313,14 @@ export function layout(lib, text, options = {}) {
     const base = rule - o.baselineOffset * xh;
     /** @type {WordInk[]} */ const words = [];
     for (const { word, x } of ln.words) {
+      const positionTagged = word.placed.some(({ glyph }) => typeof glyph.pos === 'string');
+      const verticalOffset = positionTagged ? 0 : o.wordVerticalTypes?.[kind(word.text)] ?? 0;
       /** @type {Stroke[]} */ const raw = [];
       /** @type {Stroke|null} */ let exit = null;      // the previous letter's stroke that runs on into the next letter
       for (const { glyph, x: gx, join } of word.placed) {
         const gl = x + gx * k;
         const center = gl + glyph.W * k / 2;
-        const y0 = base + drift(center / xh) * xh + center * slope;
+        const y0 = base - verticalOffset * xh + drift(center / xh) * xh + center * slope;
         /** @type {Stroke|null} */ let myExit = null;
         glyph.polys.forEach((q, qi) => {
           const pts = q.map(([px, py]) => [x0 + gl + px * k, y0 + py * k]);

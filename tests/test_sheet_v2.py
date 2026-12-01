@@ -14,7 +14,7 @@ from make_sheet import build as sheet_build, pdf_bytes, char_lines
 from sentences_de import select
 from segment_v2 import segment
 from build_glyphs_v2 import build as build_glyphs, letter_spacing
-from measure_layout import capture_motion
+from measure_layout import capture_motion, gap_types, token_kind, vertical_types
 
 XH = 9.0            # pt, x-height of the synthetic writer
 ASC, CAP, DESC = 1.7 * XH, 1.55 * XH, 0.6 * XH
@@ -74,6 +74,7 @@ def main():
     print('variants of e:', len(glyphs['e']), 'positions', sorted(pos), '- OK')
     chars_round_trip()
     pair_spacing_measurement()
+    contextual_token_measurements()
 
 
 def chars_round_trip():
@@ -141,7 +142,44 @@ def pair_spacing_measurement():
     assert spacing['area']['after']['k']['contexts'] == 8
     assert spacing['area']['before']['l']['contexts'] == 8
     assert spacing['area']['by_pair']['k>l']['median'] > spacing['clearance']['median'] + 0.05
+    for i in range(4):
+        word = f'{chr(ord("a") + i)}?„'
+        x = (word_id + i) * 2.0 * XH
+        occ.extend([
+            {'char': chr(ord('a') + i), 'line': i + 1, 'baseline': 0.0, 'word': word, 'ci': 0,
+             'strokes': [np.array([[x, -XH], [x + 0.2 * XH, 0.0]], float)]},
+            {'char': '?', 'line': i + 1, 'baseline': 0.0, 'word': word, 'ci': 1,
+             'strokes': [np.array([[x + 0.35 * XH, -0.5 * XH], [x + 0.35 * XH, 0.0]], float)]},
+            {'char': '„', 'line': i + 1, 'baseline': 0.0, 'word': word, 'ci': 2,
+             'strokes': [np.array([[x + 0.7 * XH, -0.3 * XH], [x + 0.7 * XH, 0.0]], float)]},
+        ])
+    punctuation = letter_spacing(occ, sc=0.42 / XH, xh_em=0.42)['punct']['by_pair']['?>„']
+    assert punctuation['n'] == 4 and punctuation['contexts'] == 4
+    assert len(punctuation['quantiles']) == 11
     print('optical pair spacing: aggregate area and side stats measured - OK')
+
+
+def contextual_token_measurements():
+    assert token_kind('-') == 'op:dash'
+    assert token_kind('/') == 'op:divide'
+    assert token_kind('8') == 'num'
+    gaps = {
+        ('word', 'word'): [(0, 1.0), (1, 1.1), (2, 0.9)],
+        ('num', 'op:divide'): [(0, 0.4), (1, 0.5), (2, 0.45)],
+        ('op:divide', 'num'): [(0, 0.4), (1, 0.5), (2, 0.45)],
+        ('num', 'op:dash'): [(0, 0.4), (0, 0.5), (0, 0.45)],
+    }
+    measured = gap_types(gaps, [1.0, 1.1, 0.9])
+    assert measured['num>op:divide']['contexts'] == 3
+    assert measured['op:divide>num']['n'] == 3
+    assert 'num>op:dash' not in measured, 'repeated gaps on one line are not independent contexts'
+    vertical = vertical_types({
+        'op:dash': [(0, 0.2), (1, 0.18), (2, 0.22)],
+        'op:divide': [(0, 0.2), (0, 0.18), (0, 0.22)],
+    })
+    assert vertical['op:dash']['contexts'] == 3
+    assert 'op:divide' not in vertical
+    print('contextual operator spacing and vertical evidence thresholds - OK')
 
 
 def capture_motion_round_trip():
