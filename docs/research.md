@@ -235,6 +235,34 @@ For direct tablet captures (`written.json`), `layout.json` also stores format-1 
 writer x-heights per second. PDF imports have no such metadata. These descriptive statistics stay in the local profile and
 are not yet used by the renderer; their effect on generated writing needs separate validation.
 
+### Glyph height and position evidence
+
+Lin and Wan's handwriting synthesis paper describes normalizing by broad character zones and using per-character treatment
+when a character has a distinct form ([paper, appendix](https://zhouchenlin.github.io/Publications/2007-PR-Handwriting_Synthesis.pdf)).
+Haines et al. select writer samples with word-position tags and use neighboring glyph context
+([paper](https://reality.cs.ucl.ac.uk/projects/haines/haines16handwriting-and-supplement.pdf)). These papers motivate
+writer-specific measurements and context; they do not justify penclone's numeric cutoffs.
+
+In penclone, v3 height, width, depth and slant estimates now use only sentence cuts that pass structural, join, ink-length and
+writer-template recognition checks. A character without enough accepted cuts keeps its v1 dimensions instead of inheriting a
+height or shape habit from unrelated letters. This conservative fallback and the four-cut minimum are implementation choices,
+not thresholds established by those papers. Position tags are retained for accepted sentence forms and blends only forms with
+the same tag. The initial/medial/final distinction is sample-derived; an untagged v1 glyph remains a fallback when a matching
+position has no accepted sentence example.
+
+For `f`, which may occupy different vertical zones in different handwriting, penclone does not treat the letter as a general
+ascender-height proxy. For `ß` or any other character with rejected or sparse evidence, the renderer keeps the writer's direct
+v1 shape and does not enlarge it from another lower-case character. v3 remains experimental until held-out text is compared
+and reviewed by the writer.
+
+For generation, v3 does not add a per-letter random rotation or shear: the old `jitter: 5` multiplied renderer defaults that
+were not measured from this writer. Instead, the profile build records robust top-height ranges for each character and word
+position, plus top-height differences for linked, accepted adjacent glyphs split by both positions. With at least five accepted
+examples, it trims values beyond 3.5 scaled MAD and stores the 5th–95th percentile interval; the engine prefers candidates
+inside the character range and, when supported, the observed pair interval. These cutoffs are engineering choices, and each
+constraint is skipped when there is no supported sample or candidate. Lin and Wan describe preserving
+relative character heights and applying a writer-wide slant after estimating glyph slant ([paper, §3](https://zhouchenlin.github.io/Publications/2007-PR-Handwriting_Synthesis.pdf)); the exact pair-conditioned filter is a penclone method that still needs writer review. At line level, isolated extreme slope estimates are also excluded with a median/MAD filter before the profile's mean and spread are saved.
+
 Methods used, not re-read for this project (standard results): Liang's hyphenation algorithm (F. M. Liang, *Word Hy-phen-a-tion
 by Com-put-er*, Stanford 1983) with the hyph-utf8 patterns `de-1996` (read: file header – MIT licence, version 2024-02-28,
 36,709 patterns); Ramer–Douglas–Peucker line simplification (Ramer 1972; Douglas & Peucker 1973), tolerance 0.02 mm; the

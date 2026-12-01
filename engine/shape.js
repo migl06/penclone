@@ -36,6 +36,7 @@ const NB = 30, BY0 = -1.1, BH = 0.05, MIN_AREA_BANDS = 3;
  * @typedef {{text: string, placed: Placed[], charStart: number[], width: number, missing: string[], substituted: string[], key: string[],
  *   spacing: {clear: (number|undefined)[], joined: boolean[], area?: boolean[], fallbackClear?: (number|undefined)[], separate?: number}}} Word
  * @typedef {{clearance?: number[], areaClearance?: number[], pairAreaClearance?: Record<string, {n: number, quantiles: number[]}>,
+ *   glyphHeight?: Record<string, {n: number, range: [number, number]}>, pairHeight?: Record<string, {n: number, range: [number, number]}>,
  *   areaAfter?: Record<string, {n: number, shift: number}>, areaBefore?: Record<string, {n: number, shift: number}>, areaCap?: number,
  *   joins?: boolean, widthSd?: number, pressSd?: number, jitter?: number, wobble?: number, punctClearance?: number[], punct?: boolean, inspect?: boolean|{lo?: number, hi?: number}, continuation?: boolean,
  *   deck?: boolean, centreGaps?: boolean, separate?: number, clearanceScale?: number}} Style
@@ -92,17 +93,53 @@ const joinPoint = (v, which) => {
   const st = v.s[k];
   return which === 'in' ? st[0] : st[st.length - 1];
 };
+const sourceTop = (v) => -Math.min(...v.s.flatMap((stroke) => stroke.map((p) => p[1])));
+const rangeDistance = (x, [lo, hi]) => x < lo ? lo - x : x > hi ? x - hi : 0;
 
 /**
  * Choose a variant. `join`: the exit point of the previous letter if it runs on into this one (then only variants that
  * start with a join are used, preferring entries at the same height), false if the previous letter ends freely (then
  * variants with an entry join are avoided), undefined to ignore joins.
  */
-function pickVariant(variants, pos, r, avoid, join, uses) {
+function pickVariant(variants, pos, r, avoid, join, uses, previous, previousChar, char, glyphHeight, pairHeight) {
   let pool = variants.map((v, i) => i);
   if (pos) {
     const same = pool.filter((i) => variants[i].pos === pos);
-    if (same.length >= 2) pool = same;
+    // One writer-observed form is still stronger evidence than any generic
+    // form when it was written in this exact word position.
+    if (same.length) pool = same;
+  }
+  if (pos && glyphHeight) {
+    const model = glyphHeight[`${char}@${pos}`];
+    if (model) {
+      const [lo, hi] = model.range;
+      const fit = pool.filter((i) => {
+        const top = sourceTop(variants[i]);
+        return top >= lo && top <= hi;
+      });
+      if (fit.length) pool = fit;
+      else {
+        const best = Math.min(...pool.map((i) => rangeDistance(sourceTop(variants[i]), model.range)));
+        pool = pool.filter((i) => rangeDistance(sourceTop(variants[i]), model.range) <= best + 1e-9);
+      }
+    }
+  }
+  if (previous?.pos && pos && previousChar && pairHeight) {
+    const model = pairHeight[`${previousChar}>${char}@${previous.pos}>${pos}`];
+    if (model) {
+      const [lo, hi] = model.range;
+      const fit = pool.filter((i) => {
+        const delta = sourceTop(variants[i]) - sourceTop(previous);
+        return delta >= lo && delta <= hi;
+      });
+      // Apply a learned constraint only when the current library has an
+      // observed candidate for it; otherwise choose the closest available fit.
+      if (fit.length) pool = fit;
+      else {
+        const best = Math.min(...pool.map((i) => rangeDistance(sourceTop(variants[i]) - sourceTop(previous), model.range)));
+        pool = pool.filter((i) => rangeDistance(sourceTop(variants[i]) - sourceTop(previous), model.range) <= best + 1e-9);
+      }
+    }
   }
   if (join !== undefined) {
     const want = !!join;
@@ -356,7 +393,8 @@ export function shapeWord(lib, text, o) {
       const cont = !!link && link.c === c && link.i !== last[c];
       let used;
       if (o.uses) { used = o.uses.get(c); if (!used) { used = []; o.uses.set(c, used); } }
-      const vi = cont && link ? link.i : pickVariant(vs, pos, r, last[c], st.joins ? (exit ?? false) : undefined, used);
+      const vi = cont && link ? link.i : pickVariant(vs, pos, r, last[c], st.joins ? (exit ?? false) : undefined,
+        used, prevV, prevChar, c, st.glyphHeight, st.pairHeight);
       last[c] = vi;
       if (used) used[vi] = (used[vi] ?? 0) + 1;
       // inspect: a letter whose size lands too far from its character's typical size (a capital as small as a lower-case letter,

@@ -36,14 +36,50 @@ def test_morph_blends_same_structure_only():
     assert m is not None and len(m['s']) == 2
     one = {'adv': 0.3, 's': [stroke([(0, -0.4), (0.3, 0)])]}
     assert Q.morph(V1['n'][0], one, 0.5) is None
+    initial, medial = dict(V1['n'][0], pos='initial'), dict(V1['n'][1], pos='medial')
+    assert Q.morph(initial, medial, 0.5) is None
+    blend = Q.morph(initial, dict(V1['n'][1], pos='initial'), 0.5)
+    assert blend['pos'] == 'initial'
 
 
-def test_curate_keeps_v1_shapes_and_adds_blends_but_no_punctuation_from_sentences():
-    sent = {'n': [letter(w=0.3)] * 6, ',': [{'adv': 0.1, 's': [stroke([(0, 0.0), (0.001, 0.0)])]}]}      # sentence comma: a dot
-    lib, rep = Q.curate(V1, sent, morphs=5, recogniser=type('R', (), {'score': lambda self, c, v: 1.0})())
-    assert len(lib['n']) == 3 + 5                       # three letters from sheet v1 and five blends
+def test_curate_keeps_observed_positions_and_adds_no_sentence_punctuation():
+    sent = {'n': [dict(letter(w=0.3), pos='medial')] * 6,
+            ',': [{'adv': 0.1, 's': [stroke([(0, 0.0), (0.001, 0.0)])]}]}      # sentence comma: a dot
+    lib, rep = Q.curate(V1, sent, morphs=5, use_sentence_shapes=True,
+                        recogniser=type('R', (), {'score': lambda self, c, v: 1.0})())
+    assert len(lib['n']) == 3 + 6 + 5                   # sheet letters, admitted sentence cuts and five blends
     assert lib[','] == [Q._plain(v) for v in V1[',']]    # punctuation: sheet v1 only, untouched
-    assert all('ji' not in v and 'pos' not in v for v in lib['n'])
+    assert all('ji' not in v for v in lib['n'])
+    assert all(v.get('pos') == 'medial' for v in lib['n'][3:9])
+    assert all(v.get('pos') is None for v in lib['n'][:3])
+    assert all(v.get('pos') in (None, 'medial') for v in lib['n'][9:])
+
+
+def test_rejected_sentence_cuts_do_not_set_character_scale_or_habit():
+    sent = {'n': [letter(w=0.5)] * 8}
+    reject = type('R', (), {'score': lambda self, c, v: 0.0})()
+    lib, rep = Q.curate({'n': [letter(w=0.3)] * 3}, sent, morphs=0, habits=True, recogniser=reject)
+    assert rep['scale']['n'] == 1.0
+    assert rep['admitted'].get('n') is None
+    assert abs(Q.measures(lib['n'][0])['w'] - Q.measures(V1['n'][0])['w']) < 1e-9
+
+
+def test_pair_height_model_uses_linked_writer_examples_and_trims_extreme_outlier():
+    def shifted(v, amount):
+        return dict(v, s=[[[x, y - amount] for x, y in s] for s in v['s']])
+
+    v1 = {'a': [letter()] * 3, 'b': [letter()] * 3}
+    sent = {'a': [], 'b': []}
+    for i, delta in enumerate([0.10, 0.11, 0.12, 0.10, 0.70]):
+        sent['a'].append(dict(letter(), pos='initial', id=i * 2, nx=i * 2 + 1))
+        sent['b'].append(dict(shifted(letter(), delta), pos='final', id=i * 2 + 1))
+    _, report = Q.curate(v1, sent, morphs=0, use_sentence_shapes=True,
+                         recogniser=type('R', (), {'score': lambda self, c, v: 1.0})())
+    model = report['render_model']['pair_top_delta']['a>b@initial>final']
+    assert model['n'] == 4
+    assert 0.10 <= model['range'][0] <= 0.11
+    assert 0.11 <= model['range'][1] <= 0.12
+    assert model['range'][1] < 0.2
 
 
 def wide(v, f):
@@ -74,7 +110,7 @@ def test_habit_factors_follow_the_sentences_and_ignore_a_few_wrong_cuts():
     H = Q.habit_factors(sent, v1)
     assert abs(H['fx']['n'] - 1.4) < 0.1                # the wrong cuts hardly move the median
     assert abs(H['fx']['r'] - 1.0) < 0.15               # a letter that stays as narrow keeps its width (a little pulled to its class with 6 cuts)
-    assert H['fx']['x'] > 1.0                           # no cuts: the median of its class / of all letters, not 1.0
+    assert H['fx'].get('x', 1.0) == 1.0                 # no cuts: do not infer x's width from other letters
     assert 1.8 < H['fd']['g'] < 2.5                     # deeper descender (2.5 measured, 6 cuts: drawn a little towards 1)
     lib, rep = Q.curate(v1, sent, morphs=0, recogniser=type('R', (), {'score': lambda self, c, v: 1.0})(), habits=True)
     assert Q.measures(lib['e'][0])['w'] > 1.3 * Q.measures(v1['e'][0])['w'] * 0.95
@@ -83,13 +119,15 @@ def test_habit_factors_follow_the_sentences_and_ignore_a_few_wrong_cuts():
     assert abs(Q.measures(plain['e'][0])['w'] - Q.measures(v1['e'][0])['w']) < 0.05      # without habits: as before
 
 
-def test_capitals_and_ascenders_go_to_the_writers_class_height():
+def test_class_height_uses_measured_class_proportion_but_f_keeps_its_own_height():
     cap = lambda top: {'adv': 0.4, 's': [stroke([(0.0, -top), (0.3, -top), (0.3, 0.0)])]}
-    v1 = {'J': [cap(0.55)] * 3, 'Y': [cap(0.86)] * 3, 'n': [letter(w=0.3)] * 3}       # J small, Y tall on the alphabet sheet
+    v1 = {'J': [cap(0.55)] * 3, 'Y': [cap(0.86)] * 3, 'n': [letter(w=0.3)] * 3,
+          'f': [cap(0.86)] * 3}       # J small, Y tall on the alphabet sheet
     prop = {'capital_height_em': 0.68, 'ascender_height_em': 0.72, 'x_height_em': 0.42}
     lib, rep = Q.curate(v1, {}, morphs=0, recogniser=type('R', (), {'score': lambda self, c, v: 1.0})(), proportions=prop, habits=True)
     j, y = Q.measures(lib['J'][0])['top'], Q.measures(lib['Y'][0])['top']
     assert abs(j - 0.68) < 0.03 and abs(y - 0.68) < 0.03, (j, y)          # both at the writer's capital height
+    assert abs(Q.measures(lib['f'][0])['top'] - 0.86) < 0.03               # f has no personal sentence cuts: preserve sheet form
     plain, _ = Q.curate(v1, {}, morphs=0, recogniser=type('R', (), {'score': lambda self, c, v: 1.0})(), proportions=prop)
     assert Q.measures(plain['Y'][0])['top'] - Q.measures(plain['J'][0])['top'] > 0.2       # without habits they keep their difference
 
@@ -111,7 +149,7 @@ def test_slant_habit_follows_the_sentences_per_character():
     v1 = {'e': [stem(8)] * 3, 'n': [stem(16)] * 3, 'a': [stem(8)] * 3, 'u': [stem(14)] * 3, 'x': [stem(5)] * 3}
     sent = {'e': [stem(18)] * 8, 'a': [stem(20)] * 8, 'u': [stem(26)] * 8, 'n': [stem(10)] * 8}          # most letters lean more, n less
     H = Q.habit_factors(sent, v1)
-    assert H['sh']['e'] > 15 and H['sh']['n'] < H['sh']['e'] and 10 < H['sh']['x'] < 30      # 'x' has no cuts: the median of its class
+    assert H['sh']['e'] > 15 and H['sh']['n'] < H['sh']['e'] and 'x' not in H['sh']
     R = type('R', (), {'score': lambda self, c, v: 1.0})()
     lib, rep = Q.curate(v1, sent, morphs=0, recogniser=R, habits=True, slant=True)
     plain, _ = Q.curate(v1, sent, morphs=0, recogniser=R, habits=True)
