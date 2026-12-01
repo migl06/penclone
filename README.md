@@ -16,7 +16,7 @@ Typical uses: study notes, letters and cards, answers on worksheets, mockups.
 **Set up my handwriting locally:** start with [installation](#install), then create a profile and write the guided sample
 sentences. No account is needed. Your handwriting samples stay on your computer.
 
-> **Beta: penclone 0.1.0-beta.1** · [Release notes](https://github.com/migl06/penclone/releases/tag/v0.1.0-beta.1) · [See the current limits](docs/known-issues.md).
+> **Beta: penclone 0.1.0-beta.2** · [Release notes](https://github.com/migl06/penclone/releases/tag/v0.1.0-beta.2) · [See the current limits](docs/known-issues.md).
 > The beta is usable for early testing. It needs your own sample sheet and local setup; generated writing can still differ
 > visibly from your handwriting, and broader validation is still open. Working: handwriting profiles, sample sheets (full or only
 > missing characters), layout with
@@ -77,7 +77,7 @@ sudo apt install poppler-utils              # macOS: brew install poppler
 penclone status                             # first step after installation
 ```
 
-The `beta` tag follows the current beta; to pin this release, use `npm install -g penclone@0.1.0-beta.1`.
+The `beta` tag follows the current beta; to pin this release, use `npm install -g penclone@0.1.0-beta.2`.
 Keep the `PYTHON` setting in your shell startup file so penclone uses this environment in future terminals.
 
 For `penclone report`, also install `matplotlib` with
@@ -213,9 +213,9 @@ call its writing and worksheet tools. penclone itself is not an AI model.
 **Which languages and writing styles does it support?** German-first, with English too. It is designed for print handwriting,
 not cursive.
 
-**Is penclone ready for production?** penclone is open-source beta software, currently released as `0.1.0-beta.1` on npm.
+**Is penclone ready for production?** penclone is open-source beta software, currently released as `0.1.0-beta.2` on npm.
 It is for early testing; broader validation is still open, and some glyph sets remain experimental. See the
-[release notes](https://github.com/migl06/penclone/releases/tag/v0.1.0-beta.1) and [known limitations](docs/known-issues.md).
+[release notes](https://github.com/migl06/penclone/releases/tag/v0.1.0-beta.2) and [known limitations](docs/known-issues.md).
 
 **Does penclone create a handwriting font?** No. It renders text from a profile built from your own pen strokes. Its outputs
 are page documents and editable digital ink, not an installable font.

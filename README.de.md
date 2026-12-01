@@ -16,7 +16,7 @@ Gedacht für: Lernzettel, Briefe und Karten, Antworten auf Arbeitsblättern, Moc
 **Eigene Handschrift lokal einrichten:** Starte mit der [Installation](#installieren), erstelle ein Profil und schreibe die
 vorgegebenen Probensätze. Ein Konto ist nicht nötig. Deine Handschrift-Proben bleiben auf deinem Rechner.
 
-> **Beta: penclone 0.1.0-beta.1** · [Versionshinweise](https://github.com/migl06/penclone/releases/tag/v0.1.0-beta.1) · [Aktuelle Grenzen](docs/de/bekannte-probleme.md).
+> **Beta: penclone 0.1.0-beta.2** · [Versionshinweise](https://github.com/migl06/penclone/releases/tag/v0.1.0-beta.2) · [Aktuelle Grenzen](docs/de/bekannte-probleme.md).
 > Die Beta eignet sich für erste Tests. Du brauchst ein eigenes Probeblatt und eine lokale Einrichtung; die erzeugte Schrift
 > kann sichtbar von deiner Handschrift abweichen, und eine breitere Validierung steht noch aus. Funktioniert: Handschrift-Profile,
 > Probeblätter (ganz oder nur fehlende Zeichen), Layout mit
@@ -78,7 +78,7 @@ sudo apt install poppler-utils              # macOS: brew install poppler
 penclone status                             # erster Schritt nach der Installation
 ```
 
-Der Tag `beta` verweist auf die aktuelle Beta. Für diese Version kannst du fest `npm install -g penclone@0.1.0-beta.1` verwenden.
+Der Tag `beta` verweist auf die aktuelle Beta. Für diese Version kannst du fest `npm install -g penclone@0.1.0-beta.2` verwenden.
 Damit penclone die Python-Umgebung auch in künftigen Terminals verwendet, übernimm `PYTHON` in deine Shell-Startdatei.
 Für `penclone report` installiere zusätzlich `matplotlib` mit
 `"$HOME/.venvs/penclone/bin/python" -m pip install matplotlib`.
@@ -189,9 +189,9 @@ Arbeitsblatt-Werkzeuge aufzurufen. penclone selbst ist kein KI-Modell.
 **Welche Sprachen und Schriftarten unterstützt penclone?** Deutsch zuerst, Englisch ebenfalls. Es ist für Druckschrift
 gemacht, nicht für Schreibschrift.
 
-**Ist penclone produktionsreif?** penclone ist quelloffene Beta-Software, aktuell als `0.1.0-beta.1` auf npm veröffentlicht.
+**Ist penclone produktionsreif?** penclone ist quelloffene Beta-Software, aktuell als `0.1.0-beta.2` auf npm veröffentlicht.
 Sie eignet sich für erste Tests; eine breitere Validierung steht noch aus, und einige Glyphen-Sets sind experimentell. Siehe
-[Versionshinweise](https://github.com/migl06/penclone/releases/tag/v0.1.0-beta.1) und [bekannte Grenzen](docs/de/bekannte-probleme.md).
+[Versionshinweise](https://github.com/migl06/penclone/releases/tag/v0.1.0-beta.2) und [bekannte Grenzen](docs/de/bekannte-probleme.md).
 
 **Erstellt penclone eine Handschrift-Schriftart?** Nein. Es setzt Text mit einem Profil aus deinen eigenen Stiftstrichen.
 Die Ausgaben sind Dokumente und bearbeitbare digitale Tinte, keine installierbare Schriftart.

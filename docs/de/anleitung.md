@@ -19,7 +19,7 @@ sudo apt install poppler-utils                  # macOS: brew install poppler
 penclone status
 ```
 
-Der Tag `beta` verweist auf die aktuelle Beta. Für diese Version kannst du fest `npm install -g penclone@0.1.0-beta.1` verwenden.
+Der Tag `beta` verweist auf die aktuelle Beta. Für diese Version kannst du fest `npm install -g penclone@0.1.0-beta.2` verwenden.
 Damit penclone die Umgebung auch in künftigen Terminals verwendet, übernimm `PYTHON` in deine Shell-Startdatei.
 `penclone report` braucht zusätzlich `matplotlib`
 (`"$HOME/.venvs/penclone/bin/python" -m pip install matplotlib`).
