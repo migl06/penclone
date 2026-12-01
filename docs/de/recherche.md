@@ -99,6 +99,36 @@ verbessert.
 - Messung, Seiten-Fallback und Shrinkage sind umgesetzt, aber ein kontrollierter Vergleich über mehrere Schreiber oder eine
   verblindete Bewertung belegt noch keinen Qualitätsgewinn. A8 bleibt offen, bis das globale Flächenmodell mit dem bisherigen
   Clearance-Modell und das Paar-/Seitenmodell mit dem globalen Flächenmodell auf zurückgehaltenen Schreibern verglichen wurden.
+- `tools/spacing_eval.py` vergleicht Clearance, globale Weißfläche sowie Seiten- und Paarkorrekturen auf zurückgehaltenen
+  Wortformen aus CharLoc-Konturen. Die Engine selbst berechnet die Platzierung; der Bericht enthält nur aggregierte Abstände.
+  CharLoc enthält englische Druck- und Schreibschrift und ist laut Archiv-README nur für nicht-kommerzielle Forschung
+  freigegeben. Der Pilot misst die Reproduktion horizontaler Zeichenpositionen, nicht menschliche Natürlichkeitsurteile,
+  deutsche Handschrift oder Wortabstände; er schließt A8 nicht.
+
+### CharLoc-Pilot (2026-12-01; vorläufig)
+
+Ausgewertet wurden alle 40 CharLoc-Schreiber (18 Druckschrift, 22 Schreibschrift). Je Person wurden Profile auf 80 % der
+verschiedenen Wortformen gelernt und auf den übrigen 20 % geprüft. Angegeben sind der Makromittelwert der absoluten Fehler
+pro Schreiber und der vorzeichenbehaftete Bias in x-Höhen. Alle Modelle nutzen Median-Zielwerte und dieselben originalen
+Zeichenkonturen. `A` ist die Clearance-Baseline, `B` das globale Flächenziel, `C` ergänzt Buchstabenseiten und `D` geordnete
+Paare.
+
+| Modell | MAE (x-Höhen) | Bias (x-Höhen) |
+|---|---:|---:|
+| A: Clearance | 0,1549 | −0,0031 |
+| B: globale Fläche | 0,1714 | +0,0839 |
+| C: Fläche + Seiten | 0,1654 | +0,0816 |
+| D: Fläche + Seiten + Paare | 0,1621 | +0,0822 |
+
+Der Test umfasst 36.156 zurückgehaltene benachbarte Buchstabenpaare. Das Flächenmodell schlug Clearance nicht: `A−B =
+−0,0166` x-Höhen (95-%-Intervall per Schreiber-Bootstrap: −0,0210 bis −0,0127); `A−D = −0,0072` (Intervall −0,0124 bis
+−0,0024). Seiten- und Paarkorrekturen verbesserten das reine Flächenmodell (`B−C = +0,0061`,
+`C−D = +0,0033`), aber D hatte weiterhin einen höheren Fehler als A. Das ist eine vorläufige Prüfung englischer,
+gemischter Handschriftstile auf zurückgehaltenen Wortformen innerhalb derselben Schreiber, keine Auswertung mit
+zurückgehaltenen Schreibern und keine Prüfung einer getrennten Druckschriftgruppe, deutscher Schrift, menschlicher
+Wahrnehmung oder Wortabstände. Daraus allein folgen weder eine Änderung des Standards noch ein Qualitätsversprechen; A8
+bleibt offen. Siehe [CharLoc v3](https://doi.org/10.5281/zenodo.21894406) und
+[Yasin & Zesch (2026)](https://doi.org/10.1007/s10032-026-00611-8).
 
 ## 8. Messen statt raten
 
