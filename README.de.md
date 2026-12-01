@@ -2,7 +2,8 @@
 
 **Tippe eine Notiz. Du bekommst sie in deiner Druckschrift als bearbeitbare Stiftstriche zurück.**
 
-Für deine persönliche Druckschrift, erzeugt aus deinen eigenen Stiftstrichen. Deutsch und Englisch. Läuft lokal auf deinem Rechner.
+penclone ist ein quelloffenes, lokal laufendes Text-zu-Handschrift- und Handschrift-Synthese-Werkzeug. Es macht aus deinen
+Stiftstrichen persönliche Druckschrift und bearbeitbare digitale Tinte. Deutsch und Englisch werden unterstützt.
 
 [English](README.md) · [Anleitung](docs/de/anleitung.md) · [Barrierefreiheit](ACCESSIBILITY.md)
 
@@ -60,13 +61,12 @@ Vollständige Liste mit Links und wie tief jede Quelle gelesen wurde: [docs/de/r
 
 ## Installieren
 
-Bis das npm-Beta-Paket veröffentlicht ist, installierst du die aktuelle GitHub-Version. Sie braucht Node.js 22, 24 oder 26,
-Python 3 mit `numpy scipy pillow` und poppler (`pdftocairo`, `pdftoppm`). Scan- und Arbeitsblatt-Werkzeuge brauchen poppler;
-zum Anlegen, Importieren und Bauen eines Handschrift-Profils brauchst du die Python-Pakete. Das Rendern eines vorhandenen
-Profils läuft selbst in Node.js.
+Installiere die veröffentlichte npm-Beta mit Node.js 22, 24 oder 26. Zum Erstellen von Profilen und Importieren von Proben
+brauchst du zusätzlich Python 3 mit `numpy scipy pillow`; Scan- und Arbeitsblatt-Werkzeuge brauchen außerdem poppler
+(`pdftocairo`, `pdftoppm`). Das Rendern eines vorhandenen Profils läuft selbst in Node.js.
 
 ```bash
-npm install -g --allow-git=all github:migl06/penclone
+npm install -g penclone@beta
 python3 -m venv "$HOME/.venvs/penclone"
 "$HOME/.venvs/penclone/bin/python" -m pip install numpy scipy pillow
 export PYTHON="$HOME/.venvs/penclone/bin/python"
@@ -74,13 +74,11 @@ sudo apt install poppler-utils              # macOS: brew install poppler
 penclone status                             # erster Schritt nach der Installation
 ```
 
-Der Installationsbefehl erlaubt Git-Abhängigkeiten ausdrücklich für diesen Aufruf.
-[npm 12 sperrt sie sonst standardmäßig](https://docs.npmjs.com/cli/using-npm/config/#allow-git).
-Damit penclone die Umgebung auch in künftigen Terminals verwendet, übernimm die Einstellung `PYTHON` in deine Shell-Startdatei.
+Der Tag `beta` verweist auf die aktuelle Beta. Für diese Version kannst du fest `npm install -g penclone@0.1.0-beta.1` verwenden.
+Damit penclone die Python-Umgebung auch in künftigen Terminals verwendet, übernimm `PYTHON` in deine Shell-Startdatei.
 Für `penclone report` installiere zusätzlich `matplotlib` mit
 `"$HOME/.venvs/penclone/bin/python" -m pip install matplotlib`.
-Die GitHub-Installation verwendet den aktuellen Standard-Branch des Repositorys und ist keine auf eine Version festgelegte
-Veröffentlichung. Windows gehört derzeit nicht zum dokumentierten Installations- und Prüfpfad.
+Windows gehört derzeit nicht zum dokumentierten Installations- und Prüfpfad.
 
 ## Drei Zugänge
 
@@ -187,8 +185,17 @@ Arbeitsblatt-Werkzeuge aufzurufen. penclone selbst ist kein KI-Modell.
 **Welche Sprachen und Schriftarten unterstützt penclone?** Deutsch zuerst, Englisch ebenfalls. Es ist für Druckschrift
 gemacht, nicht für Schreibschrift.
 
-**Ist penclone produktionsreif?** penclone ist Beta-Software in aktiver Entwicklung. Die npm-Beta wird vorbereitet; bis dahin
-erfolgt die Installation über GitHub. Einige Glyphen-Sets und Qualitätsbewertungen sind weiterhin experimentell.
+**Ist penclone produktionsreif?** penclone ist quelloffene Beta-Software, aktuell als `0.1.0-beta.1` auf npm veröffentlicht.
+Sie eignet sich für erste Tests; eine breitere Validierung steht noch aus, und einige Glyphen-Sets sind experimentell. Siehe
+[Versionshinweise](https://github.com/migl06/penclone/releases/tag/v0.1.0-beta.1) und [bekannte Grenzen](docs/de/bekannte-probleme.md).
+
+**Erstellt penclone eine Handschrift-Schriftart?** Nein. Es setzt Text mit einem Profil aus deinen eigenen Stiftstrichen.
+Die Ausgaben sind Dokumente und bearbeitbare digitale Tinte, keine installierbare Schriftart.
+
+**Ist penclone kostenlos?** Der Quellcode steht unter der MIT-Lizenz. CLI und MCP-Server werden im npm-Paket `penclone` verteilt.
+
+**Wie installiere ich die Beta?** Führe `npm install -g penclone@beta` aus und folge der [Schnellstart-Anleitung](docs/de/anleitung.md).
+Für Profile, Probenimport, Scans und Arbeitsblätter brauchst du Python und Poppler; ein vorhandenes Profil zu rendern braucht Node.js.
 
 **Werden Handschrift-Proben hochgeladen?** Nein. Proben und Profile bleiben auf deinem Rechner und werden von penclone nicht
 verschickt. MCP-Seitenvorschauen und Glyphen-Kontaktbögen werden standardmäßig nicht zurückgegeben; wenn ausdrücklich

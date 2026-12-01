@@ -1,7 +1,7 @@
 {
   "name": "penclone",
   "version": "0.1.0-beta.1",
-  "description": "Text in your own handwriting, rendered from your real pen strokes",
+  "description": "Open-source text-to-handwriting generator for your own print handwriting and editable digital ink",
   "license": "MIT",
   "type": "module",
   "bin": {
@@ -37,6 +37,10 @@
     "type": "git",
     "url": "https://github.com/migl06/penclone.git"
   },
+  "homepage": "https://github.com/migl06/penclone#readme",
+  "bugs": {
+    "url": "https://github.com/migl06/penclone/issues"
+  },
   "keywords": [
     "handwriting",
     "handwriting-generator",
@@ -54,6 +58,9 @@
     "english",
     "ipad",
     "hyphenation",
-    "worksheets"
+    "worksheets",
+    "print-handwriting",
+    "personal-handwriting",
+    "editable-digital-ink"
   ]
 }
