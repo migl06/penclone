@@ -68,6 +68,11 @@ penclone init                                                             # asks
 penclone prefs me paper=lined pen=fineliner                               # change any time; "paper=" clears one
 ```
 
+penclone renders the text you supply; it does not rewrite wording, spelling or punctuation style. To request a particular
+style or to correct errors, change or instruct the text-generating AI before passing the result to penclone. penclone does
+not provide controls for intentional misspellings or punctuation changes and does not promise exact preservation of characters
+or layouts that its profile does not support.
+
 Check for detectable glyph and page-edge issues without saving a render:
 
 ```bash
