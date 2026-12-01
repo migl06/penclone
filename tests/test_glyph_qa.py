@@ -64,6 +64,24 @@ def test_rejected_sentence_cuts_do_not_set_character_scale_or_habit():
     assert abs(Q.measures(lib['n'][0])['w'] - Q.measures(V1['n'][0])['w']) < 1e-9
 
 
+def test_pair_height_model_uses_linked_writer_examples_and_trims_extreme_outlier():
+    def shifted(v, amount):
+        return dict(v, s=[[[x, y - amount] for x, y in s] for s in v['s']])
+
+    v1 = {'a': [letter()] * 3, 'b': [letter()] * 3}
+    sent = {'a': [], 'b': []}
+    for i, delta in enumerate([0.10, 0.11, 0.12, 0.10, 0.70]):
+        sent['a'].append(dict(letter(), pos='initial', id=i * 2, nx=i * 2 + 1))
+        sent['b'].append(dict(shifted(letter(), delta), pos='final', id=i * 2 + 1))
+    _, report = Q.curate(v1, sent, morphs=0, use_sentence_shapes=True,
+                         recogniser=type('R', (), {'score': lambda self, c, v: 1.0})())
+    model = report['render_model']['pair_top_delta']['a>b@initial>final']
+    assert model['n'] == 4
+    assert 0.10 <= model['range'][0] <= 0.11
+    assert 0.11 <= model['range'][1] <= 0.12
+    assert model['range'][1] < 0.2
+
+
 def wide(v, f):
     """The same glyph written f times as wide (what running writing does to letters written one by one)."""
     return {'adv': v['adv'] * f, 's': [[[x * f, y] for x, y in s] for s in v['s']]}

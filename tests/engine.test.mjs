@@ -67,6 +67,50 @@ test('one writer-observed position variant outranks untagged fallback forms', ()
   assert.ok(-Math.min(...n.polys.flatMap((p) => p.map(([, y]) => y))) < 0.3);
 });
 
+test('learned ordered pair height range avoids incompatible sentence forms', () => {
+  const tagged = syntheticGlyphs();
+  const yShift = (v, dy) => {
+    const out = structuredClone(v);
+    out.s = out.s.map((stroke) => stroke.map(([x, y]) => [x, y + dy]));
+    return out;
+  };
+  const first = structuredClone(tagged.e[0]);
+  first.pos = 'initial';
+  const tooLow = yShift(tagged.n[0], 0);
+  tooLow.pos = 'final';
+  const inRange = yShift(tagged.n[1], -0.2);
+  inRange.pos = 'final';
+  tagged.e = [...tagged.e, first];
+  tagged.n = [...tagged.n, tooLow, inRange];
+  const model = { 'e>n@initial>final': { n: 9, range: [0.17, 0.23] } };
+  const word = shapeWord(loadLibrary(tagged), 'en', {
+    seed: 11, key: ['en', 1], style: { jitter: 0, pairHeight: model, pressSd: 0, widthSd: 0 },
+  });
+  const top = (g) => -Math.min(...g.polys.flatMap((p) => p.map(([, y]) => y)));
+  const delta = top(word.placed[1].glyph) - top(word.placed[0].glyph);
+  assert.ok(delta >= 0.15 && delta <= 0.25, `observed pair delta ${delta}`);
+  const nearest = shapeWord(loadLibrary(tagged), 'en', {
+    seed: 11, key: ['en', 2], style: { jitter: 0, pairHeight: { 'e>n@initial>final': { n: 9, range: [0.3, 0.4] } }, pressSd: 0, widthSd: 0 },
+  });
+  const nearestDelta = top(nearest.placed[1].glyph) - top(nearest.placed[0].glyph);
+  assert.ok(nearestDelta >= 0.15 && nearestDelta <= 0.25, `closest available pair delta ${nearestDelta}`);
+});
+
+test('learned per-character position range filters extreme sentence heights', () => {
+  const tagged = syntheticGlyphs();
+  const short = structuredClone(tagged.n[0]);
+  short.pos = 'final';
+  const tall = structuredClone(tagged.n[1]);
+  tall.pos = 'final';
+  tall.s = tall.s.map((stroke) => stroke.map(([x, y]) => [x, y - 0.2]));
+  tagged.n = [...tagged.n, short, tall];
+  const word = shapeWord(loadLibrary(tagged), 'an', {
+    seed: 5, key: ['an', 2], style: { jitter: 0, glyphHeight: { 'n@final': { n: 8, range: [0.58, 0.66] } } },
+  });
+  const top = -Math.min(...word.placed[1].glyph.polys.flatMap((p) => p.map(([, y]) => y)));
+  assert.ok(top >= 0.55 && top <= 0.7, `position-specific top ${top}`);
+});
+
 test('editing a word leaves the other lines unchanged (randomness per position)', () => {
   const a = render(lib, 'eins zwei drei\nvier fünf sechs', opts());
   const b = render(lib, 'eins zwo drei\nvier fünf sechs', opts());

@@ -65,7 +65,10 @@ export function loadProfile(name, o = {}) {
   const lib = loadLibrary(...found.map((f) => readJson(join(dir, f))));
   const layoutFile = join(dir, 'layout.json');
   const layoutJson = existsSync(layoutFile) ? readJson(layoutFile) : null;
-  return { dir, P, lib, glyphSet: set, glyphFiles: found, layoutJson, layout: measured(layoutJson), preferences: P.preferences ?? {} };
+  const reportFile = join(dir, 'report-v3.json');
+  const renderModel = set === 'v3' && existsSync(reportFile) ? readJson(reportFile).render_model : null;
+  return { dir, P, lib, glyphSet: set, glyphFiles: found, layoutJson, layout: measured(layoutJson), renderModel,
+    preferences: P.preferences ?? {} };
 }
 
 export function loadGlyphFile(fn, layoutFn) {
