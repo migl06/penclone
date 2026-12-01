@@ -98,6 +98,33 @@ principle for type design, not evidence that the same method improves handwritin
 - The metric, side fallback, and shrinkage are implemented, but no controlled multi-writer or blinded writer evaluation has
   established a quality gain. Keep A8 open until the global-area model is compared with the previous clearance model and the
   pair/side model is compared with the global-area model on held-out writers.
+- `tools/spacing_eval.py` runs a word-string-held-out comparison of clearance, global area, side-adjusted area, and pair-adjusted
+  area using CharLoc contour annotations. It uses the engine's own placement function; the report contains aggregate offsets
+  only. CharLoc is English, mixes block and cursive writers, and is restricted by its archive README to non-commercial
+  research. The pilot measures reproduction of original horizontal offsets, not human preference, German handwriting, or
+  word spacing; it does not by itself close A8.
+
+### CharLoc pilot (2026-12-01; preliminary)
+
+Run on all 40 CharLoc writers (18 block and 22 cursive), with profiles calibrated on 80% of distinct word strings and tested
+on the remaining 20%. The table reports macro-averaged per-writer absolute error and signed bias in x-heights; each model
+uses median targets and the same original character contours. `A` is the clearance baseline, `B` the global area target, `C`
+adds side estimates, and `D` adds pair estimates.
+
+| Model | MAE (x-heights) | Signed bias (x-heights) |
+|---|---:|---:|
+| A: clearance | 0.1549 | -0.0031 |
+| B: global area | 0.1714 | +0.0839 |
+| C: area + sides | 0.1654 | +0.0816 |
+| D: area + sides + pairs | 0.1621 | +0.0822 |
+
+There were 36,156 held-out adjacent-letter pairs. The area model did not beat clearance: `A−B = −0.0166` x-heights
+(writer-bootstrap 95% interval −0.0210 to −0.0127), and `A−D = −0.0072` (interval −0.0124 to −0.0024).
+Side and pair adjustments improved the area-only result (`B−C = +0.0061`, `C−D = +0.0033`), but D still had higher error
+than A. This is a preliminary English, mixed-style, word-held-out-within-writer geometry check, not a writer-held-out,
+held-out-language, print-only, perception, or word-spacing evaluation; no default or quality claim should change from it
+alone. Keep A8 open. See
+[CharLoc v3](https://doi.org/10.5281/zenodo.21894406) and [Yasin & Zesch (2026)](https://doi.org/10.1007/s10032-026-00611-8).
 
 ## 8. Measure instead of guess
 
