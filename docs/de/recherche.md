@@ -245,6 +245,26 @@ Neigung und Geschwindigkeit in x-Höhen des Schreibers pro Sekunde. PDF-Importe 
 beschreibenden Statistiken bleiben im lokalen Profil und werden noch nicht vom Renderer verwendet; ihre Wirkung auf erzeugte
 Schrift muss gesondert geprüft werden.
 
+### Belege für Zeichenhöhe und Wortposition
+
+Lin und Wan beschreiben in ihrer Arbeit zur Handschriftsynthese eine Normalisierung nach Buchstabenzonen und eine eigene
+Behandlung einzelner Zeichen mit besonderer Form ([Arbeit, Anhang](https://zhouchenlin.github.io/Publications/2007-PR-Handwriting_Synthesis.pdf)).
+Haines et al. wählen Schriftproben mit Wortpositions-Tags aus und berücksichtigen Nachbarglyphen
+([Arbeit](https://reality.cs.ucl.ac.uk/projects/haines/haines16handwriting-and-supplement.pdf)). Das begründet
+schreiberspezifische Messungen und Kontext, aber keine konkreten penclone-Grenzwerte.
+
+In penclone v3 beruhen Messungen für Höhe, Breite, Tiefe und Schräglage nur auf Satzschnitten, die Struktur-, Verbindungs-,
+Tintenlängen- und Erkennungstests bestehen. Fehlen genügend geprüfte Schnitte eines Zeichens, bleiben seine v1-Abmessungen
+erhalten; Gewohnheiten anderer Buchstaben werden nicht übertragen. Diese vorsichtige Rückfallregel und die Mindestzahl von vier
+Schnitten sind Implementierungsentscheidungen, keine von den Arbeiten belegten Grenzwerte. Positions-Tags bleiben an geprüften
+Satzformen erhalten; Mischformen entstehen nur aus Varianten mit gleichem Tag. Anfang/Mitte/Ende stammen aus der Probe. Eine
+unmarkierte v1-Form bleibt Rückfallform, wenn es für eine Position keine geprüfte Satzform gibt.
+
+`f` wird nicht als allgemeine Oberlängen-Referenz behandelt, weil es je nach Schrift unterschiedliche Höhenbereiche einnehmen
+kann. Bei `ß` und anderen Zeichen mit wenigen oder verworfenen Schnitten bleibt die direkt geschriebene v1-Form erhalten und
+wird nicht anhand anderer Kleinbuchstaben vergrößert. v3 bleibt experimentell, bis ein zurückgehaltener Text verglichen und von
+der schreibenden Person geprüft wurde.
+
 Verwendete Verfahren, für dieses Projekt nicht neu gelesen (Standard): Liangs Silbentrennung (F. M. Liang, *Word Hy-phen-a-tion
 by Com-put-er*, Stanford 1983) mit den hyph-utf8-Mustern `de-1996` (gelesen: Dateikopf – MIT-Lizenz, Version 28.02.2024,
 36.709 Muster); Linienvereinfachung nach Ramer–Douglas–Peucker (Ramer 1972; Douglas & Peucker 1973), Toleranz 0,02 mm;
