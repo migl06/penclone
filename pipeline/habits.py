@@ -21,6 +21,17 @@ def classify_occurrence(occ):
     return 'uncertain'
 
 
+def _pair_classification(left, right):
+    if right.get('evidence') in ('visible_transition', 'clearly_separate', 'uncertain'):
+        return right['evidence']
+    if left.get('source') == 'tablet' and right.get('source') == 'tablet':
+        if left.get('join_out') is not None and right.get('join_in') is not None:
+            return 'visible_transition'
+        if right.get('lifted') is True:
+            return 'clearly_separate'
+    return classify_occurrence(right)
+
+
 def map_expected_occurrences(lines, occurrences):
     """Map adjacent occurrences to known-text words and return (left, right) pairs."""
     known = {}
@@ -45,11 +56,41 @@ def map_expected_occurrences(lines, occurrences):
                 pairs.append({
                     'word': word,
                     'context': f'{key[0]}:{key[1]}',
+                    'ci': ci,
                     'left': left.get('char', word[ci]),
                     'right': right.get('char', word[ci + 1]),
-                    'classification': classify_occurrence(right),
+                    'source': right.get('source', left.get('source', 'unknown')),
+                    'classification': _pair_classification(left, right),
                 })
     return pairs
+
+
+def _counts_and_frequencies(items):
+    counts = Counter(item['classification'] for item in items)
+    total = len(items)
+    count_map = {
+        'visible_transition': counts['visible_transition'],
+        'clearly_separate': counts['clearly_separate'],
+        'uncertain': counts['uncertain'],
+    }
+    freq_map = {
+        k: round(v / total, 3) if total else 0.0
+        for k, v in count_map.items()
+    }
+    return count_map, freq_map
+
+
+def _occurrence_record(item):
+    return {
+        'id': f"{item['context']}:{item.get('ci', 0)}",
+        'word': item['word'],
+        'context': item['context'],
+        'ci': item.get('ci', 0),
+        'left': item['left'],
+        'right': item['right'],
+        'source': item.get('source', 'unknown'),
+        'classification': item['classification'],
+    }
 
 
 def discover(pairs):
@@ -62,9 +103,9 @@ def discover(pairs):
         contexts = len({item['context'] for item in items})
         if len(items) < 3 or contexts < 2:
             continue
-        counts = Counter(item['classification'] for item in items)
+        count_map, freq_map = _counts_and_frequencies(items)
         for classification in ('visible_transition', 'clearly_separate'):
-            n = counts[classification]
+            n = count_map[classification]
             if n >= 2:
                 findings.append({
                     'kind': 'pair',
@@ -72,11 +113,9 @@ def discover(pairs):
                     'classification': classification,
                     'n': len(items),
                     'contexts': contexts,
-                    'counts': {
-                        'visible_transition': counts['visible_transition'],
-                        'clearly_separate': counts['clearly_separate'],
-                        'uncertain': counts['uncertain'],
-                    },
+                    'counts': count_map,
+                    'frequencies': freq_map,
+                    'occurrences': [_occurrence_record(item) for item in items],
                     'status': 'candidate',
                 })
 
@@ -99,13 +138,18 @@ def discover(pairs):
                 continue
             alternative_contexts = len({x['context'] for x in alternatives})
             if alternative_contexts >= 2:
+                target_items = [x for x in items if x['left'] == left]
+                count_map, freq_map = _counts_and_frequencies(target_items)
                 findings.append({
                     'kind': 'contextual_form',
                     'char': char,
                     'after': left,
                     'classification': classification,
                     'n': n,
-                    'contexts': len({x['context'] for x in items if x['left'] == left}),
+                    'contexts': len({x['context'] for x in target_items}),
+                    'counts': count_map,
+                    'frequencies': freq_map,
+                    'occurrences': [_occurrence_record(x) for x in target_items],
                     'comparison_n': len(alternatives),
                     'comparison_contexts': alternative_contexts,
                     'status': 'candidate',

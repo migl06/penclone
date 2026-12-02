@@ -116,9 +116,12 @@ gespeicherte Einträge, `remove_correction` macht einen rückgängig.
 
 Bei einer bekannten `sample-v2`-Quelle ordnet `penclone habit discover PROFILE` den erwarteten Text lokalen Befunden zu
 und findet wiederkehrende Buchstabenpaare oder Kontextformen. Gesonderte lokale `TEXT_DATEI BEFUNDE_JSON`-Argumente
-bleiben für andere Ereignisquellen verfügbar. Mit `penclone habit list` prüfst du Befunde und übernimmst oder verwirfst sie mit
-`adopt` beziehungsweise `ignore`. `disable` schaltet die Profilprüfung aus. MCP bietet dieselben zusammenfassenden
-Prüf-, Übernahme-, Verwerf- und Deaktivierungsaktionen, gibt aber keine privaten Ausschnitte, Strichkoordinaten oder
+bleiben für andere Ereignisquellen verfügbar. Mit `penclone habit list` prüfst du Befunde, mit
+`penclone habit inspect PROFILE ID` untersuchst du die zugeordneten lokalen Beispiele, mit
+`penclone habit correct PROFILE ID BEFUND_ID KLASSE` korrigierst du einzelne Klassifikationen (Häufigkeiten werden neu
+berechnet und Korrekturen bleiben bei späteren Läufen erhalten) und übernimmst oder verwirfst den Befund mit
+`adopt` beziehungsweise `ignore`. `disable` schaltet die Profilprüfung aus. MCP bietet nur die zusammenfassenden
+Prüf-, Übernahme-, Verwerf- und Deaktivierungsaktionen und gibt niemals private Beispiele, Ausschnitte, Strichkoordinaten oder
 Rohprofildaten zurück. Tablet-Bahn- und Hubdaten können einen Befund klassifizieren; sichtbarer Kontakt in einem Scan
 bleibt unsicher. Übernommene Gewohnheiten sind Prüfentscheidungen und ändern das Rendering nicht automatisch.
 
