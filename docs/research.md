@@ -67,6 +67,22 @@ Read: **abstracts/summaries only** ([IJPRAI 2004](https://worldscientific.com/do
 | **Long compound words** | Hyphenation is mandatory. Liang's algorithm with TeX patterns (`de-1996` = reformed spelling). German patterns ≈ 81 KB (English ≈ 27 KB). | [Hyphenopoly](https://github.com/mnater/Hyphenopoly), [hyphen (npm)](https://github.com/ytiurin/hyphen) |
 | Pangram with umlauts and ß | e.g. “Victor jagt zwölf Boxkämpfer quer über den großen Sylter Deich” as the first sentence of the sample. | – |
 
+### The English sample sheet (#68)
+
+`pipeline/sentences_en.py` is chosen the same way as the German set: a pool of sentences written for penclone, then a greedy
+selection until the targets for every letter, capital, digit, punctuation mark and frequent pair are met.
+
+| Point | Consequence | Source |
+|---|---|---|
+| Letter order e t a o i n s r h l d c u m f p g w y b v k x j q z (counted over 3.56 trillion letters of the Google Books Ngrams, English version 20120701, words with at least 100,000 mentions, letters A–Z only) | The 13 most frequent letters get 8 variants each, the next seven (m f p g w y b) 6, the last six 3; the numbers are assumptions, like the German `enisratdhulcgmobwfkzpv`. | [Norvig, “English Letter Frequency Counts: Mayzner Revisited or ETAOIN SRHLDCU”](https://www.norvig.com/mayzner.html) |
+| The 30 most frequent bigrams: TH, HE, IN, ER, AN, RE, ON, AT, EN, ND, TI, ES, OR, TE, OF, ED, IS, IT, AL, AR, ST, TO, NT, NG, SE, HA, AS, OU, IO, LE | Each belongs in the sample at least three times; the page ranks 50 bigrams, `PAIRS` takes the first 30. | same page (table of the 50 most frequent bigrams) |
+| ING, THE, AND, ION, GHT, WH | The page has no table of three-letter sequences, so these six targets are assumptions (common word endings and beginnings). | – |
+| Apostrophes in contractions (don't, it's, they're) and straight quotes | English text has far more apostrophes than German; ’ and ‘ are drawn with the glyph of the plain `'` (`engine/glyphs.js`). | – |
+| No umlauts, no ß, no „ “ | The English set contains none of them. The German set stays a superset for characters, not for sentences. | – |
+
+The counts per character are assumptions, not measurements (docs/rules.md). The coverage targets are checked with the synthetic
+writer in `tests/test_sheet_v2.py` (`english_round_trip`); no real writer has written the English sheet yet.
+
 ## 6. Fonts instead of an engine? (OpenType)
 
 Read: tutorials/forum posts ([High-Logic](https://www.high-logic.com/font-editor/fontcreator/tutorials/creating-handwritten-fonts-with-contextual-alternates),

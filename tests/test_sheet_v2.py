@@ -12,6 +12,7 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'pipeline'))
 from make_sheet import build as sheet_build, pdf_bytes, char_lines
 from sentences_de import select
+import sentences_en
 from segment_v2 import segment
 from build_glyphs_v2 import build as build_glyphs, letter_spacing
 from measure_layout import capture_motion, gap_types, token_kind, vertical_types
@@ -72,9 +73,30 @@ def main():
     pos = {g['pos'] for g in glyphs['e']}
     assert pos <= {'initial', 'medial', 'final', 'single'}
     print('variants of e:', len(glyphs['e']), 'positions', sorted(pos), '- OK')
+    english_round_trip()
     chars_round_trip()
     pair_spacing_measurement()
     contextual_token_measurements()
+
+
+def english_round_trip():
+    """English sample sheet: the greedy selection meets every target, the manifest says 'en', and the synthetic round trip works."""
+    sentences, have, need = sentences_en.select()
+    assert not sentences_en.report(sentences, have, need), sentences_en.report(sentences, have, need)
+    assert len(sentences) <= 48 and all(len(t) <= 66 for t in sentences)
+    pages, man = sheet_build(sentences, lang='en')
+    assert man['lang'] == 'en' and [l['text'] for l in man['lines']] == sentences
+    occ, stats = segment(write(man), man)
+    ratio = stats['words_ok'] / stats['words']
+    assert ratio > 0.9, stats['skipped'][:5]
+    glyphs, rep = build_glyphs(occ)
+    for c in sentences_en.FREQ:
+        assert len(glyphs[c]) >= 6, (c, len(glyphs[c]))          # up to 8 variants of the frequent letters
+    for c in "'\".,:;!?-()/%$+=" + 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789':
+        assert c in glyphs, c
+    p = rep['proportions']
+    assert abs(p['capital_over_xheight'] - CAP / XH) < 0.15 and abs(p['ascender_over_xheight'] - ASC / XH) < 0.15
+    print('English sheet: %d sentences, words matched %d / %d (%.0f%%), every target met - OK' % (len(sentences), stats['words_ok'], stats['words'], 100 * ratio))
 
 
 def chars_round_trip():

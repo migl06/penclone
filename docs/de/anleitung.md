@@ -40,7 +40,7 @@ penclone profile create ich
 penclone sample-sheet --out sheet.pdf
 ```
 
-`sheet.pdf` enthält vorgegebene deutsche Sätze. Jeder Satz hat eine Linie darunter. Schreib sie in deiner normalen
+`sheet.pdf` enthält vorgegebene Sätze (deutsch, für ein englisches Profil englisch, siehe „Englisch“ unten). Jeder Satz hat eine Linie darunter. Schreib sie in deiner normalen
 **Druckschrift** (Buchstaben einzeln; wo du sonst zwei Buchstaben verbindest, verbinde sie auch hier). Für Schreibschrift ist
 penclone nicht gedacht.
 
@@ -80,6 +80,19 @@ penclone profile remove-source ich sample-v2-2 --confirm        # einen wieder e
 Dieselbe Datei lässt sich nicht zweimal importieren. Schlägt ein Import fehl (zum Beispiel wegen einer kaputten PDF), wird er
 vollständig rückgängig gemacht und das Profil ist wie vorher; nichts bleibt halb fertig. Die Statistik von `penclone validate`
 und die Gewohnheitsprüfung lesen weiterhin nur den ersten Bogen.
+
+**Englisch.** Probeblatt und Aufnahmeseite gibt es auch auf Englisch: Sätze nach englischer Buchstaben- und Paarhäufigkeit
+(th, he, in, er, an, …), mit Apostrophen und englischer Zeichensetzung. Lege das Profil mit `--lang en` an; Blatt und
+Aufnahmeseite richten sich dann nach dem Profil:
+
+```bash
+penclone profile create me --lang en
+penclone sample-sheet --profile me --out sheet.pdf    # oder: penclone sample-sheet --lang en --out sheet.pdf
+penclone capture me                                    # englische Seite auf dem Tablet; --lang de für Deutsch
+```
+
+Die Hinweise auf dem Blatt sind für beide Sprachen englisch. Ohne Sprache bleibt es bei Deutsch. Silbentrennung gibt es nur für
+Deutsch; englischer Text wird nicht getrennt.
 
 ## 3. Schreiben lassen
 

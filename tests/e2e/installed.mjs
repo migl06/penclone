@@ -93,6 +93,8 @@ step('profile create, sample sheets, synthetic written sheets', () => {
   pc(['sample-sheet', '--out', at('sheet.pdf')]);
   pc(['sample-sheet', '--chars', '§@', '--out', at('chars.pdf')]);
   pc(['sample-sheet', '--lines', '10', '--out', at('sheet2.pdf')]);
+  pc(['profile', 'create', 'english', '--lang', 'en']);
+  pc(['sample-sheet', '--profile', 'english', '--out', at('sheet-en.pdf')]);
   assertFiles([at('sheet.pdf'), at('chars.pdf'), at('sheet2.pdf')]);
   py('make_inputs.py', [work]);
   assertFiles([at('written.pdf'), at('written2.pdf'), at('chars-written.pdf'), at('paper-scan.png'), at('worksheet.pdf'), at('worksheet.png')]);
@@ -137,6 +139,23 @@ step('a second written sheet joins the profile; the same file twice and a broken
   assert.equal(state(), withTwo, 'a failed import must leave the sources as they were');
   assert.equal(readFileSync(join(env.PENCLONE_HOME, 'profiles', 't', 'glyphs-v2.json'), 'utf8'), glyphsAfter);
   assert.equal(JSON.parse(pc(['status', '--profile', 't', '--json'])).ready, true, 'nothing is stuck after the failure');
+});
+
+step('English profile: English sample sheet, import and render (#68)', () => {
+  try {
+    const manifest = JSON.parse(readFileSync(at('sheet-en.json'), 'utf8'));
+    assert.equal(manifest.lang, 'en');
+    assert.ok(manifest.lines.some((l) => /\bthe\b/.test(l.text)) && !manifest.lines.some((l) => /[äöüß]/.test(l.text)));
+    assert.match(pc(['status', '--profile', 'english']), /sample-sheet --lang en --out sheet\.pdf/);
+    assert.match(pc(['import', 'english', at('written-en.pdf'), '--manifest', at('sheet-en.json')]), /characters/);
+    const text = "The quick brown fox isn't afraid: it's 5 o'clock (really)! Thursday, with the weather.";
+    const r = json(['render', '--profile', 'english', '--lang', 'en', '--text', text, '--out', at('english.pdf')]);
+    assert.equal(r.missingAdvice, null, JSON.stringify(r.missing));
+    assertFiles(r.files);
+  } finally {
+    // the later steps expect one profile, so the English one does not stay
+    rmSync(join(env.PENCLONE_HOME, 'profiles', 'english'), { recursive: true, force: true });
+  }
 });
 
 step('report on a profile that has only sample-sheet glyphs (#57)', () => {

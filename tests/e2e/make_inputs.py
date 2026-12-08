@@ -4,6 +4,7 @@ Usage: python3 make_inputs.py DIR
        python3 make_inputs.py capture MANIFEST.json OUT.json     a capture upload (what the tablet page sends) for that sheet
 
 Reads DIR/sheet.json and DIR/chars.json (written by `penclone sample-sheet`) and writes next to them:
+  written-en.pdf                   with sheet-en.json present: the English sheet written
   written2.pdf                     with sheet2.json present: a second written sheet, bigger and with another wobble
   written.pdf, chars-written.pdf   the sheets "written" by the synthetic writer of tests/test_sheet_v2.py, as vector PDFs
   paper-scan.png                   an empty lined page
@@ -67,6 +68,9 @@ def main(folder):
         with open(os.path.join(folder, name + '.json'), encoding='utf-8') as f:
             manifest = json.load(f)
         write_pdf(os.path.join(folder, out), manifest)
+    if os.path.isfile(os.path.join(folder, 'sheet-en.json')):             # the English sample sheet
+        with open(os.path.join(folder, 'sheet-en.json'), encoding='utf-8') as f:
+            write_pdf(os.path.join(folder, 'written-en.pdf'), json.load(f))
     # a second, smaller sheet (sheet2.json from `penclone sample-sheet --lines 10`) written bigger and differently
     if os.path.isfile(os.path.join(folder, 'sheet2.json')):
         with open(os.path.join(folder, 'sheet2.json'), encoding='utf-8') as f:
