@@ -2,6 +2,7 @@
 
 Usage:
     python3 build_glyphs_v2.py --pdf written.pdf --manifest sheet.json --out glyphs.json [--report report.json]
+    several sheets: repeat --pdf and --manifest in the same order; the variants of all sheets are pooled
 
 Steps: strokes -> characters (segment_v2.py) -> per-line baseline (fit through the bottoms of letters without descender)
 -> size normalisation (x-height = 0.42 em, like sample sheet v1) -> drop outliers -> up to 8 varied variants per character
@@ -479,7 +480,12 @@ def pages_from_pdf(pdf, n_pages, manifest=None):
     with tempfile.TemporaryDirectory() as d:
         for p in range(1, n_pages + 1):
             fn = os.path.join(d, f'pg{p}.svg')
-            subprocess.run(['pdftocairo', '-svg', '-f', str(p), '-l', str(p), pdf, fn], check=True)
+            try:
+                subprocess.run(['pdftocairo', '-svg', '-f', str(p), '-l', str(p), pdf, fn], check=True, capture_output=True)
+            except subprocess.CalledProcessError as e:
+                why = (e.stderr or b'').decode(errors='replace').strip().splitlines()
+                raise SystemExit(f'cannot read page {p} of {os.path.basename(pdf)} as a PDF ({why[-1] if why else "pdftocairo failed"}); '
+                                 'export the written pages again as a PDF without a password')
             strokes = load(fn)
             with open(fn, encoding='utf-8') as svg_file:
                 has_image = '<image' in svg_file.read().lower()
@@ -493,10 +499,57 @@ def pages_from_pdf(pdf, n_pages, manifest=None):
     return res
 
 
+def xheight_pt(occ):
+    """Median x-height in pt of one sheet's occurrences (as normalise measures it), or None without x-height letters."""
+    if not any(o['char'] in XH_CHARS for o in occ):
+        return None
+    return normalise(occ)[2]
+
+
+def sheet_occurrences(pdf, man, templates=None, limit=0.9):
+    """Segment one written sheet into letters; with templates a strict first pass gives the size for the aligned second pass."""
+    pages = pages_from_pdf(pdf, max(l['page'] for l in man['lines']), man)
+    occ, stats = segment(pages, man)
+    if templates:
+        from align_v2 import Templates
+        sc = normalise(occ)[1]                      # size from the strictly matched words
+        print(f'strict pass: {stats["words_ok"]}/{stats["words"]} words, scale {sc:.4f} em/pt')
+        occ, stats = segment(pages, man, Templates(json.load(open(templates, encoding='utf-8'))), sc, limit)
+    return occ, stats
+
+
+def merge_sheets(sheets):
+    """sheets: [(occurrences, stats, manifest)] of several written sheets -> (occurrences, stats, x-heights in pt).
+    A single sheet passes through unchanged. Further sheets are scaled to the x-height of the first (a writer's size
+    differs between sessions), and their line and page numbers continue after the previous sheets, so every word and line
+    stays distinct and the build treats all sheets as one long sheet."""
+    if len(sheets) == 1:
+        return sheets[0][0], sheets[0][1], [None]
+    xhs = [xheight_pt(occ) for occ, _, _ in sheets]
+    ref = next((x for x in xhs if x), None)
+    merged, stats = [], {'lines': 0, 'words': 0, 'words_ok': 0, 'chars': 0, 'skipped': []}
+    line_off = page_off = 0
+    for (occ, st, man), xh in zip(sheets, xhs):
+        k = ref / xh if xh and ref else 1.0
+        for o in occ:
+            q = dict(o, line=o['line'] + line_off, page=o['page'] + page_off,
+                     strokes=[np.asarray(s) * k for s in o['strokes']], baseline=o['baseline'] * k)
+            if o.get('word') is not None:
+                q['word'] = (o['word'][0] + line_off, o['word'][1])
+            merged.append(q)
+        for key in ('lines', 'words', 'words_ok', 'chars'):
+            stats[key] += st[key]
+        stats['skipped'] += [(li + line_off, why) for li, why in st['skipped']]
+        line_off += len(man['lines'])
+        page_off += max(l['page'] for l in man['lines'])
+    return merged, stats, xhs
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument('--pdf', required=True, help='sample sheet: vector PDF, scanned PDF/image, or penclone capture JSON')
-    ap.add_argument('--manifest', required=True, help='sheet.json written by make_sheet.py')
+    ap.add_argument('--pdf', required=True, action='append',
+                    help='sample sheet: vector PDF, scanned PDF/image, or penclone capture JSON (repeat for several sheets)')
+    ap.add_argument('--manifest', required=True, action='append', help='sheet.json written by make_sheet.py (one per --pdf)')
     ap.add_argument('--templates', help='glyph JSON used as templates to align joined letters (e.g. a sheet-v1 glyphs.json)')
     ap.add_argument('--limit', type=float, default=0.9, help='largest accepted shape cost of one character with --templates (stricter = cleaner, fewer words)')
     ap.add_argument('--out', default='glyphs.json')
@@ -505,19 +558,21 @@ def main():
                     help='keep at most this many variants per character (default: every occurrence; docs/paper/realism.md)')
     ap.add_argument('--narrow', type=float, default=1.0, help='horizontal scale of the glyphs (default 1.0: the writer\'s proportions)')
     a = ap.parse_args()
-    man = json.load(open(a.manifest, encoding='utf-8'))
-    pages = pages_from_pdf(a.pdf, max(l['page'] for l in man['lines']), man)
-    occ, stats = segment(pages, man)
-    if a.templates:
-        from align_v2 import Templates
-        sc = normalise(occ)[1]                      # size from the strictly matched words
-        print(f'strict pass: {stats["words_ok"]}/{stats["words"]} words, scale {sc:.4f} em/pt')
-        occ, stats = segment(pages, man, Templates(json.load(open(a.templates, encoding='utf-8'))), sc, a.limit)
+    if len(a.pdf) != len(a.manifest):
+        ap.error('give one --manifest for every --pdf')
+    sheets = []
+    for pdf, manifest in zip(a.pdf, a.manifest):
+        man = json.load(open(manifest, encoding='utf-8'))
+        occ, st = sheet_occurrences(pdf, man, a.templates, a.limit)
+        sheets.append((occ, st, man))
+    occ, stats, xhs = merge_sheets(sheets)
     for li, why in stats['skipped'][:10]:
         print('  skipped line', li, why)
     # every occurrence, unsqueezed, with links to the next letter of the source word (docs/paper/realism.md, I2, B2, B3)
     glyphs, rep = build(occ, a.max_variants, narrow=a.narrow, links=True)
     rep['segmentation'] = {k: v for k, v in stats.items() if k != 'skipped'} | {'skipped': len(stats['skipped'])}
+    if len(sheets) > 1:
+        rep['sheets'] = [{'xheight_pt': x} for x in xhs]       # per sheet, before the sizes were matched (measure_layout.py)
     json.dump(glyphs, open(a.out, 'w', encoding='utf-8'), separators=(',', ':'), ensure_ascii=False)
     if a.report:
         json.dump(rep, open(a.report, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

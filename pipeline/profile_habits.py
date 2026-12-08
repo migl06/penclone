@@ -8,8 +8,18 @@ from build_glyphs_v2 import pages_from_pdf
 from segment_v2 import segment
 
 
+def first_sheet_id(profile_dir):
+    """Id of the first written sample sheet v2; the analysis reads that sheet only."""
+    try:
+        with open(os.path.join(profile_dir, 'profile.json'), encoding='utf-8') as f:
+            sources = json.load(f).get('sources', [])
+    except (OSError, ValueError):
+        return 'sample-v2'
+    return next((s['id'] for s in sources if s.get('sheet', s.get('id')) == 'sample-v2'), 'sample-v2')
+
+
 def profile_report(profile_dir):
-    source = os.path.join(profile_dir, 'samples', 'sample-v2')
+    source = os.path.join(profile_dir, 'samples', first_sheet_id(profile_dir))
     manifest_path = os.path.join(source, 'sheet.json')
     if not os.path.isfile(manifest_path):
         return {'pairs': 0, 'findings': [], 'error': 'profile has no sample-v2 manifest'}

@@ -131,16 +131,35 @@ def vertical_types(typed):
 
 
 def capture_motion(data, xh_pt):
-    """Summarise time, pressure and tilt from a local penclone capture.
+    """Summarise time, pressure and tilt from a local penclone capture (or, as a list of (data, x-height) pairs, from several).
 
     Speeds are in writer x-heights per second. These descriptors are stored for later
     validation; they are not yet used to alter rendered strokes.
     """
+    captures = data if isinstance(data, list) else [(data, xh_pt)]
+    pressures, tilt_x, tilt_y, speeds = [], [], [], []
+    counts = [0, 0, 0]
+    for one, xh in captures:
+        _motion_samples(one, xh, pressures, tilt_x, tilt_y, speeds, counts)
+    valid_points, ignored_points, valid_segments = counts
+    return {
+        'format': 1,
+        'source': 'penclone-capture',
+        'valid_points': valid_points,
+        'ignored_points': ignored_points,
+        'valid_segments': valid_segments,
+        'speed_xheights_per_second': summary(speeds),
+        'pressure': summary(pressures),
+        'tilt_x_deg': summary(tilt_x),
+        'tilt_y_deg': summary(tilt_y),
+    }
+
+
+def _motion_samples(data, xh_pt, pressures, tilt_x, tilt_y, speeds, counts):
     if data.get('format') != 'penclone-capture' or not isinstance(data.get('pages'), dict):
         raise ValueError('not a penclone capture file')
     if not math.isfinite(xh_pt) or xh_pt <= 0:
         raise ValueError('x-height must be a positive finite number')
-    pressures, tilt_x, tilt_y, speeds = [], [], [], []
     valid_points = ignored_points = valid_segments = 0
     for strokes in data['pages'].values():
         if not isinstance(strokes, list):
@@ -174,28 +193,38 @@ def capture_motion(data, xh_pt):
                 if dt > 0 and distance > 0:
                     speeds.append(distance / xh_pt / dt)
                     valid_segments += 1
-    return {
-        'format': 1,
-        'source': 'penclone-capture',
-        'valid_points': valid_points,
-        'ignored_points': ignored_points,
-        'valid_segments': valid_segments,
-        'speed_xheights_per_second': summary(speeds),
-        'pressure': summary(pressures),
-        'tilt_x_deg': summary(tilt_x),
-        'tilt_y_deg': summary(tilt_y),
-    }
+    counts[0] += valid_points
+    counts[1] += ignored_points
+    counts[2] += valid_segments
 
 
 def measure(pages_strokes, manifest, xh_pt):
-    row_h = manifest['row_height_pt']
-    by_page = {}
-    for li, ln in enumerate(manifest['lines']):
-        by_page.setdefault(ln['page'], []).append(ln)
+    """Line habits of one written sheet; see measure_sheets for several."""
+    return measure_sheets([(pages_strokes, manifest, xh_pt)])
+
+
+def measure_sheets(sheets):
+    """Line habits over one or more written sheets: [(pages_strokes, manifest, x-height pt of that sheet)].
+    Every measure is in x-heights of its own sheet, so the samples of all sheets can simply be pooled; line ids stay
+    distinct across sheets, so the number of independent contexts adds up."""
     word_gaps, letter_gaps, offsets, slopes, resid_sd, pairs_h, pairs_g = [], [], [], [], [], [], []
     typed = {}                                             # word gaps by token-kind pair; each row retains only a line id and a gap
     typed_vertical = {}                                    # operator bottom offsets relative to adjacent words/numbers
     lines_used = {'words': 0, 'baseline': 0, 'total': 0}
+    for pages_strokes, manifest, xh_pt in sheets:
+        _collect(pages_strokes, manifest, xh_pt, lines_used, word_gaps, letter_gaps, offsets, slopes, resid_sd, pairs_h, pairs_g,
+                 typed, typed_vertical)
+    xh_pt = float(np.median([x for _, _, x in sheets]))
+    return _summarise(xh_pt, lines_used, word_gaps, letter_gaps, offsets, slopes, resid_sd, pairs_h, pairs_g, typed, typed_vertical,
+                      len(sheets))
+
+
+def _collect(pages_strokes, manifest, xh_pt, lines_used, word_gaps, letter_gaps, offsets, slopes, resid_sd, pairs_h, pairs_g,
+             typed, typed_vertical):
+    row_h = manifest['row_height_pt']
+    by_page = {}
+    for li, ln in enumerate(manifest['lines']):
+        by_page.setdefault(ln['page'], []).append(ln)
     for page, lines in by_page.items():
         st = pages_strokes.get(page)
         if st is None:
@@ -258,11 +287,16 @@ def measure(pages_strokes, manifest, xh_pt):
             iu = np.triu_indices(len(xr), 1)
             pairs_h.append(h[iu]); pairs_g.append(g[iu])
             lines_used['baseline'] += 1
+
+
+def _summarise(xh_pt, lines_used, word_gaps, letter_gaps, offsets, slopes, resid_sd, pairs_h, pairs_g, typed, typed_vertical,
+               n_sheets):
     vario = fit_variogram(np.concatenate(pairs_h), np.concatenate(pairs_g)) if pairs_h else None
     return {
         'unit': 'x-height',
         'source': 'sample-v2',
         'x_height_pt': round(float(xh_pt), 3),
+        **({'sheets': n_sheets} if n_sheets > 1 else {}),
         'lines': lines_used,
         'word_gap': summary(word_gaps),
         'word_gap_types': gap_types(typed, word_gaps),
@@ -277,22 +311,30 @@ def measure(pages_strokes, manifest, xh_pt):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument('--pdf', required=True, help='sample sheet: vector PDF, scanned PDF/image, or penclone capture JSON')
-    ap.add_argument('--manifest', required=True, help='sheet.json written by make_sheet.py')
-    ap.add_argument('--xheight-pt', type=float, help='x-height in pt (default: measured like build_glyphs_v2.py)')
+    ap.add_argument('--pdf', required=True, action='append',
+                    help='sample sheet: vector PDF, scanned PDF/image, or penclone capture JSON (repeat for several sheets)')
+    ap.add_argument('--manifest', required=True, action='append', help='sheet.json written by make_sheet.py (one per --pdf)')
+    ap.add_argument('--xheight-pt', type=float, action='append', help='x-height in pt of each sheet (default: measured like build_glyphs_v2.py)')
     ap.add_argument('--out', help='write the result as JSON (default: print)')
     a = ap.parse_args()
+    if len(a.pdf) != len(a.manifest) or (a.xheight_pt and len(a.xheight_pt) != len(a.pdf)):
+        ap.error('give one --manifest (and at most one --xheight-pt) for every --pdf')
     from build_glyphs_v2 import pages_from_pdf, normalise
     from segment_v2 import segment
-    man = json.load(open(a.manifest, encoding='utf-8'))
-    pages = pages_from_pdf(a.pdf, max(l['page'] for l in man['lines']), man)
-    xh = a.xheight_pt
-    if xh is None:
-        occ, _ = segment(pages, man)
-        xh = normalise(occ)[2]
-    res = measure(pages, man, xh)
-    if a.pdf.lower().endswith('.json'):
-        res['capture_motion'] = capture_motion(json.load(open(a.pdf, encoding='utf-8')), xh)
+    sheets, captures = [], []
+    for k, (pdf, manifest) in enumerate(zip(a.pdf, a.manifest)):
+        man = json.load(open(manifest, encoding='utf-8'))
+        pages = pages_from_pdf(pdf, max(l['page'] for l in man['lines']), man)
+        xh = a.xheight_pt[k] if a.xheight_pt else None
+        if xh is None:
+            occ, _ = segment(pages, man)
+            xh = normalise(occ)[2]
+        sheets.append((pages, man, xh))
+        if pdf.lower().endswith('.json'):
+            captures.append((json.load(open(pdf, encoding='utf-8')), xh))
+    res = measure_sheets(sheets)
+    if captures:
+        res['capture_motion'] = capture_motion(captures, None)
     txt = json.dumps(res, indent=1)
     if a.out:
         open(a.out, 'w', encoding='utf-8').write(txt + '\n')

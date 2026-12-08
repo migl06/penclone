@@ -56,6 +56,7 @@ darüber; nichts geht nur in einer Oberfläche und in der anderen nicht.
 | Probeblatt erzeugen (alle Sätze oder nur fehlende Zeichen) | `penclone sample-sheet [--chars "§@"]` | `create_sample_sheet` | **fertig** |
 | Geschriebenes Blatt importieren und bauen | `penclone import NAME blatt.pdf --manifest sheet.json` | `import_samples` | **fertig** |
 | Eigene Python-Umgebung anlegen, Fehlendes prüfen | `penclone setup`, `penclone status` | `setup_environment` (erst nach Zustimmung der Nutzerin oder des Nutzers: lädt von PyPI), `get_status` | **fertig** |
+| Beschriebene Bögen eines Profils auflisten oder entfernen | `penclone profile sources NAME`, `profile remove-source NAME ID --confirm` | `list_sources`, `remove_source` (nur mit Bestätigung der Nutzerin oder des Nutzers) | **fertig** |
 | Glyphen-Bibliothek neu bauen | `penclone profile build NAME [--only v1\|v2\|chars]` | `build_profile` | **fertig** |
 | Qualitätsbericht, Kontaktbogen | `penclone report NAME --sheet bild.png` | `glyph_report` (Bericht; Kontaktbogen nur mit `preview: true`) | **fertig** |
 | Voreinstellungen (Ausgabe, Stift, Farbe, Papier, Seite, Sprache, Format) | `penclone prefs NAME key=value` | `set_preferences` | **fertig** |

@@ -58,6 +58,7 @@ the same commands, so nothing is ever possible in one interface but not in the o
 | Create a sample sheet (all sentences, or only missing characters) | `penclone sample-sheet [--chars "§@"]` | `create_sample_sheet` | **done** |
 | Import a written sheet and build | `penclone import NAME sheet.pdf --manifest sheet.json` | `import_samples` | **done** |
 | Make the private Python environment, check what is missing | `penclone setup`, `penclone status` | `setup_environment` (asks for the user's agreement first: it downloads from PyPI), `get_status` | **done** |
+| List or remove the written sheets of a profile | `penclone profile sources NAME`, `profile remove-source NAME ID --confirm` | `list_sources`, `remove_source` (only with the user's confirmation) | **done** |
 | Rebuild the glyph libraries | `penclone profile build NAME [--only v1\|v2\|chars]` | `build_profile` | **done** |
 | Quality report, contact sheet | `penclone report NAME --sheet image.png` | `glyph_report` (report; contact sheet only with `preview: true`) | **done** |
 | Preferences (output, pen, colour, paper, page, language, format) | `penclone prefs NAME key=value` | `set_preferences` | **done** |

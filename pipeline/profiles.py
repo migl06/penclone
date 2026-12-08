@@ -21,7 +21,9 @@ How penclone improves:
 
 Usage:
     python3 profiles.py create NAME [--pdf samples.pdf --sheet alphabet-v1] [--lang de]   # without --pdf: empty profile
-    python3 profiles.py add-sample NAME --pdf written.pdf --manifest sheet.json   # written sample sheet v2 or character sheet
+    python3 profiles.py add-sample NAME --pdf written.pdf --manifest sheet.json [--build]   # written sample sheet v2 or character sheet;
+                                                    # a profile can hold several; --build builds and undoes everything on failure
+    python3 profiles.py remove-source NAME ID --confirm   # remove one written sheet (its id is in profile.json) and rebuild the rest
     python3 profiles.py list
     python3 profiles.py show NAME
     # optional overrides (normally not needed):
@@ -35,11 +37,13 @@ Usage:
 """
 import argparse
 import datetime
+import hashlib
 import json
 import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import zipfile
 
 VERSION = 1
@@ -131,34 +135,68 @@ def create(name, pdf=None, sheet='alphabet-v1', langs=('de',)):
     return P
 
 
+def is_v2(source):
+    return source.get('sheet', source['id']) == V2
+
+
+def v2_sources(P):
+    """Written sample sheets v2 of a profile, in the order they were added."""
+    return [s for s in P['sources'] if is_v2(s)]
+
+
+def next_id(P, base):
+    ids = {s['id'] for s in P['sources']}
+    n, sid = 1, base
+    while sid in ids or os.path.exists(source_dir(P, sid)):
+        n += 1
+        sid = f'{base}-{n}'
+    return sid
+
+
+def file_hash(fn):
+    h = hashlib.sha256()
+    with open(fn, 'rb') as f:
+        for block in iter(lambda: f.read(1 << 20), b''):
+            h.update(block)
+    return h.hexdigest()
+
+
 def add_sample_v2(name, pdf, manifest):
-    """Add a written sample sheet v2 or character sheet from a PDF, scan, or penclone capture."""
+    """Add a written sample sheet v2 or character sheet from a PDF, scan, or penclone capture.
+    A profile can hold several: sample-v2, sample-v2-2, ... and chars-1, chars-2, ... The same file is refused a second time."""
     P = load(name)
     with open(manifest, encoding='utf-8') as f:
         man = json.load(f)
     kind = man.get('sheet', V2)
-    if kind == CHARS:
-        n = 1 + sum(1 for s in P['sources'] if s.get('sheet') == CHARS)
-        sid = f'{CHARS}-{n}'
-        while os.path.exists(source_dir(P, sid)):
-            n += 1; sid = f'{CHARS}-{n}'
-    elif kind == V2:
-        sid = V2
-        if any(s['id'] == V2 for s in P['sources']):
-            sys.exit(f'profile {name} already has a {V2} source; remove it first or use another profile')
-    else:
+    if kind not in (V2, CHARS):
         sys.exit(f'unknown sheet type {kind!r} in {manifest}')
-    src = source_dir(P, sid)
-    os.makedirs(src)
     ext = os.path.splitext(pdf)[1].lower()
     if ext not in {'.json', '.pdf', '.png', '.jpg', '.jpeg', '.tif', '.tiff', '.bmp'}:
         sys.exit(f'unsupported sample format: {ext or "(no extension)"}')
+    digest = file_hash(pdf)
+    for s in P['sources']:
+        old = s.get('sha256')
+        if old is None and s['id'] != 'alphabet-v1' and os.path.isfile(written_file(P, s['id'])):
+            old = file_hash(written_file(P, s['id']))
+        if old == digest:
+            sys.exit(f'this file is already in profile {name} as {s["id"]}; import a different written sheet, '
+                     f'or remove {s["id"]} first (profile remove-source {name} {s["id"]} --confirm)')
+    if kind == CHARS:
+        n = 1 + sum(1 for s in P['sources'] if s.get('sheet') == CHARS)
+        taken = {s['id'] for s in P['sources']}
+        while f'{CHARS}-{n}' in taken or os.path.exists(source_dir(P, f'{CHARS}-{n}')):
+            n += 1
+        sid = f'{CHARS}-{n}'
+    else:
+        sid = next_id(P, V2)
+    src = source_dir(P, sid)
+    os.makedirs(src)
     written = f'written{ext}'   # .json = iPad capture page; raster images are scanned handwriting samples
     shutil.copy(pdf, os.path.join(src, written))
     shutil.copy(manifest, os.path.join(src, 'sheet.json'))
     pages = max(l['page'] for l in man['lines'])
     entry = {'id': sid, 'sheet': kind, 'file': written, 'pages': pages, 'sentences': len(man['lines']),
-             'added': datetime.date.today().isoformat()}
+             'added': datetime.date.today().isoformat(), 'sha256': digest}
     if kind == CHARS:
         entry['chars'] = man.get('chars', '')
     P['sources'].append(entry)
@@ -166,6 +204,40 @@ def add_sample_v2(name, pdf, manifest):
     log(P, f'add {sid} ({what}) from {os.path.basename(pdf)}')
     save(P)
     return P, sid
+
+
+def remove_source_files(P, sid):
+    """Forget one source and its stored files; libraries that no source feeds any more are deleted."""
+    shutil.rmtree(source_dir(P, sid), ignore_errors=True)
+    P['sources'] = [s for s in P['sources'] if s['id'] != sid]
+    sets = {'glyphs.json': any(s['id'] == 'alphabet-v1' for s in P['sources']),
+            'glyphs-chars.json': any(s.get('sheet') == CHARS for s in P['sources'])}
+    has_v2 = bool(v2_sources(P))
+    for fn in ('glyphs-v2.json', 'report-v2.json', 'layout.json'):
+        sets[fn] = has_v2
+    for fn in ('glyphs-v3.json', 'report-v3.json'):
+        sets[fn] = has_v2 and sets['glyphs.json']
+    for fn, keep in sets.items():
+        if not keep and os.path.isfile(os.path.join(P['_dir'], fn)):
+            os.remove(os.path.join(P['_dir'], fn))
+
+
+def snapshot(P):
+    """Copy of the top-level files of a profile (profile.json and the built libraries), to undo a failed change."""
+    snap = tempfile.mkdtemp(prefix='penclone-snapshot-')
+    for n in os.listdir(P['_dir']):
+        if os.path.isfile(os.path.join(P['_dir'], n)):
+            shutil.copy2(os.path.join(P['_dir'], n), snap)
+    return snap
+
+
+def restore(P, snap):
+    for n in os.listdir(P['_dir']):
+        if os.path.isfile(os.path.join(P['_dir'], n)):
+            os.remove(os.path.join(P['_dir'], n))
+    for n in os.listdir(snap):
+        shutil.copy2(os.path.join(snap, n), P['_dir'])
+    shutil.rmtree(snap, ignore_errors=True)
 
 
 def build_chars(P):
@@ -204,17 +276,22 @@ def written_file(P, source_id):
 
 
 def build_v2(P, limit=0.9):
-    """Build glyphs-v2.json from the sample-v2 source of a profile; the sheet-v1 glyphs (if built) serve as templates."""
-    src = source_dir(P, V2)
+    """Build glyphs-v2.json from all written sample sheets v2 of a profile (their letters are pooled); the sheet-v1 glyphs
+    (if built) serve as templates."""
+    sheets = v2_sources(P)
     here = os.path.dirname(os.path.abspath(__file__))
     out = os.path.join(P['_dir'], 'glyphs-v2.json')
-    cmd = [sys.executable, os.path.join(here, 'build_glyphs_v2.py'), '--pdf', written_file(P, V2),
-           '--manifest', os.path.join(src, 'sheet.json'), '--out', out,
+    inputs = []
+    for s in sheets:
+        inputs += ['--pdf', written_file(P, s['id']), '--manifest', os.path.join(source_dir(P, s['id']), 'sheet.json')]
+    cmd = [sys.executable, os.path.join(here, 'build_glyphs_v2.py'), *inputs, '--out', out,
            '--report', os.path.join(P['_dir'], 'report-v2.json'), '--limit', str(limit)]
     if os.path.isfile(glyphs_path(P)):
         cmd += ['--templates', glyphs_path(P)]
     else:
         print('note: no sheet-v1 glyphs yet; sample-v2 is read without templates (joined letters are not recognised)')
+    if len(sheets) > 1:
+        print(f'using {len(sheets)} written sheets: {", ".join(s["id"] for s in sheets)}')
     rc = subprocess.run(cmd).returncode
     if rc:
         return rc
@@ -233,8 +310,11 @@ def build_v2(P, limit=0.9):
     with open(os.path.join(P['_dir'], 'report-v2.json'), encoding='utf-8') as f:
         rep = json.load(f)
     lay_fn = os.path.join(P['_dir'], 'layout.json')
-    cmd = [sys.executable, os.path.join(here, 'measure_layout.py'), '--pdf', written_file(P, V2),
-           '--manifest', os.path.join(src, 'sheet.json'), '--xheight-pt', str(rep['xheight_pt']), '--out', lay_fn]
+    xheights = [x['xheight_pt'] for x in rep['sheets']] if len(sheets) > 1 else [rep['xheight_pt']]
+    cmd = [sys.executable, os.path.join(here, 'measure_layout.py'), *inputs, '--out', lay_fn]
+    if all(xh is not None for xh in xheights):
+        for xh in xheights:
+            cmd += ['--xheight-pt', str(xh)]
     rc = subprocess.run(cmd, stdout=subprocess.DEVNULL).returncode
     if rc == 0 and rep.get('letter_spacing'):
         # letter spacing comes from the aligned letters of the glyph build; the renderer reads it from layout.json
@@ -244,6 +324,35 @@ def build_v2(P, limit=0.9):
         with open(lay_fn, 'w', encoding='utf-8') as f:
             json.dump(lay, f, indent=1)
     return rc
+
+
+def build_profile(name, only=None, no_fixes=False):
+    """Build the glyph libraries of a profile from all its sources; returns 0 on success."""
+    P = load(name)
+    here = os.path.dirname(os.path.abspath(__file__))
+    rc = 0
+    want = lambda k: only in (None, k)
+    if want('v1') and any(x['id'] == 'alphabet-v1' for x in P['sources']):
+        cmd = [sys.executable, os.path.join(here, 'build_glyphs.py'), '--profile', name]
+        if no_fixes:
+            cmd.append('--no-fixes')
+        rc = subprocess.run(cmd).returncode
+    if rc == 0 and want('v2') and v2_sources(P):
+        rc = build_v2(P)
+    if rc == 0 and want('chars') and any(x.get('sheet') == CHARS for x in P['sources']):
+        rc = build_chars(P)
+    return rc
+
+
+def undo(P, snap, why):
+    """Put the profile back as it was before a failed change (files from the snapshot; new sample folders are removed)."""
+    keep = {s['id'] for s in json.load(open(os.path.join(snap, 'profile.json'), encoding='utf-8'))['sources']}
+    restore(P, snap)
+    samples = os.path.join(P['_dir'], 'samples')
+    for n in os.listdir(samples) if os.path.isdir(samples) else []:
+        if n not in keep:
+            shutil.rmtree(os.path.join(samples, n), ignore_errors=True)
+    sys.exit(f'{why}; the profile is exactly as it was before')
 
 
 def set_chars(P, key, chars, add=True):
@@ -265,6 +374,10 @@ def main():
     sv.add_argument('--pdf', required=True, help='vector PDF, scanned PDF/image, or penclone capture JSON')
     sv.add_argument('--manifest', required=True)
     sv.add_argument('--will-build', action='store_true', help='omit the next-step build hint when the caller builds right away')
+    sv.add_argument('--build', action='store_true', help='build right away; when that fails, undo the import completely')
+    rs = sub.add_parser('remove-source', help='remove one written sheet and rebuild the rest'); rs.add_argument('name'); rs.add_argument('id')
+    rs.add_argument('--confirm', action='store_true', help='yes, remove it (without this only what would happen is shown)')
+    rs.add_argument('--why')
     sub.add_parser('list')
     s = sub.add_parser('show'); s.add_argument('name')
     r = sub.add_parser('override', help='optional personal exception (normally not needed)'); r.add_argument('name')
@@ -283,12 +396,53 @@ def main():
         P = create(a.name, a.pdf, a.sheet, a.lang.split(','))
         print('created', P['_dir'])
     elif a.cmd == 'add-sample':
-        P, sid = add_sample_v2(a.name, a.pdf, a.manifest)
-        if a.will_build:
+        snap = snapshot(load(a.name)) if a.build else None
+        try:
+            P, sid = add_sample_v2(a.name, a.pdf, a.manifest)
+        except BaseException:
+            if snap:
+                shutil.rmtree(snap, ignore_errors=True)
+            raise
+        if a.build or a.will_build:
             print('added', sid, 'to', P['_dir'])
         else:
             only = ' --only chars' if sid.startswith(CHARS) else ''
             print('added', sid, 'to', P['_dir'], f'- now run: build {a.name}{only}')
+        if a.build:
+            try:
+                rc = build_profile(a.name, 'chars' if sid.startswith(CHARS) else None)
+            except Exception as e:      # a crash in the build is as bad as a failed one: undo the import either way
+                print(f'{type(e).__name__}: {e}')
+                rc = 1
+            if rc:
+                undo(P, snap, f'importing {sid} failed (see above)')
+            shutil.rmtree(snap, ignore_errors=True)
+    elif a.cmd == 'remove-source':
+        P = load(a.name)
+        s = next((x for x in P['sources'] if x['id'] == a.id), None)
+        if s is None:
+            sys.exit(f'profile {a.name} has no source {a.id!r}; it has: {", ".join(x["id"] for x in P["sources"]) or "none"}')
+        what = f'{s["id"]} ({s.get("sheet")}, added {s.get("added", "?")})'
+        if not a.confirm:
+            sys.exit(f'This removes {what} and its stored sheet from profile {a.name} and rebuilds the glyphs from the other '
+                     f'sources. Run again with --confirm to do it.')
+        snap = snapshot(P)
+        moved = os.path.join(tempfile.mkdtemp(prefix='penclone-source-'), a.id)
+        shutil.copytree(source_dir(P, a.id), moved)
+        remove_source_files(P, a.id)
+        log(P, f'remove source {a.id}', a.why)
+        save(P)
+        try:
+            rc = build_profile(a.name)
+        except Exception as e:
+            print(f'{type(e).__name__}: {e}')
+            rc = 1
+        if rc:
+            shutil.copytree(moved, source_dir(P, a.id))
+            undo(P, snap, f'removing {a.id} failed because the rebuild failed (see above)')
+        shutil.rmtree(snap, ignore_errors=True)
+        shutil.rmtree(os.path.dirname(moved), ignore_errors=True)
+        print(f'removed {a.id} from profile {a.name}; {len(P["sources"])} source(s) left')
     elif a.cmd == 'list':
         h = home()
         for n in sorted(os.listdir(h)) if os.path.isdir(h) else []:
@@ -297,7 +451,7 @@ def main():
                 d = P['_dir']
                 sets = [
                     ('v1', 'glyphs.json', any(s.get('id') == 'alphabet-v1' for s in P['sources'])),
-                    ('v2', 'glyphs-v2.json', any(s.get('id') == V2 for s in P['sources'])),
+                    ('v2', 'glyphs-v2.json', bool(v2_sources(P))),
                     ('v3', 'glyphs-v3.json', False),
                     ('chars', 'glyphs-chars.json', any(s.get('sheet') == CHARS for s in P['sources'])),
                 ]
@@ -335,20 +489,8 @@ def main():
         log(P, f'override {a.cmd} {a.char} {a.variant}', a.why)
         save(P); print('blocked =', bl)
     elif a.cmd == 'build':
-        P = load(a.name)
-        here = os.path.dirname(os.path.abspath(__file__))
-        rc = 0
-        want = lambda k: a.only in (None, k)
-        if want('v1') and any(x['id'] == 'alphabet-v1' for x in P['sources']):
-            cmd = [sys.executable, os.path.join(here, 'build_glyphs.py'), '--profile', a.name]
-            if a.no_fixes:
-                cmd.append('--no-fixes')
-            rc = subprocess.run(cmd).returncode
-        if rc == 0 and want('v2') and any(x['id'] == V2 for x in P['sources']):
-            rc = build_v2(P)
-        if rc == 0 and want('chars') and any(x.get('sheet') == CHARS for x in P['sources']):
-            rc = build_chars(P)
-        sys.exit(rc)
+        load(a.name)
+        sys.exit(build_profile(a.name, a.only, a.no_fixes))
     elif a.cmd == 'export':
         P = load(a.name)
         shutil.make_archive(a.zip[:-4] if a.zip.endswith('.zip') else a.zip, 'zip', os.path.dirname(P['_dir']),
