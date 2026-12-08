@@ -294,10 +294,24 @@ def main():
         for n in sorted(os.listdir(h)) if os.path.isdir(h) else []:
             if os.path.isfile(os.path.join(h, n, 'profile.json')):
                 P = load(n)
-                built = 'built' if os.path.isfile(glyphs_path(P)) else 'not built'
-                if os.path.isfile(os.path.join(P['_dir'], 'glyphs-v2.json')):
-                    built += ' + v2'
-                print(f"{n:20s} {','.join(P['languages']):6s} {len(P['sources'])} source(s), {built}")
+                d = P['_dir']
+                sets = [
+                    ('v1', 'glyphs.json', any(s.get('id') == 'alphabet-v1' for s in P['sources'])),
+                    ('v2', 'glyphs-v2.json', any(s.get('id') == V2 for s in P['sources'])),
+                    ('v3', 'glyphs-v3.json', False),
+                    ('chars', 'glyphs-chars.json', any(s.get('sheet') == CHARS for s in P['sources'])),
+                ]
+                built_sets = [k for k, fn, _ in sets if os.path.isfile(os.path.join(d, fn))]
+                pending_sets = [k for k, fn, has_src in sets if has_src and not os.path.isfile(os.path.join(d, fn))]
+                if built_sets:
+                    state = 'built: ' + ', '.join(built_sets)
+                    if pending_sets:
+                        state += f" (not built: {', '.join(pending_sets)})"
+                elif pending_sets:
+                    state = f"not built ({', '.join(pending_sets)})"
+                else:
+                    state = 'not built'
+                print(f"{n:20s} {','.join(P['languages']):6s} {len(P['sources'])} source(s), {state}")
     elif a.cmd == 'show':
         P = load(a.name)
         print(json.dumps({k: v for k, v in P.items() if k != '_dir'}, ensure_ascii=False, indent=2))
