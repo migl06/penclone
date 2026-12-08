@@ -54,6 +54,11 @@ German version: [de/bekannte-probleme.md](de/bekannte-probleme.md).
    geometric checks neither judge legibility nor detect all overlaps or suspicious punctuation. Research runs report OCR
    character error rate, HWD/C2ST and forced-choice comparisons ([realism note](paper/realism.md)), but human comparisons so
    far use one rater. Broader validation is still needed before treating a glyph set as generally reliable.
+8. **Local handwriting habit review is unvalidated and advisory-only.** `penclone habit` (`list`, `discover`, `inspect`,
+   `correct`, `adopt`, `ignore`, `enable`, `disable`) and the MCP tools (`list_habits`, `discover_habits`, `decide_habit`,
+   `set_habits_enabled`) can surface candidate habits from local known-text/occurrence files or sample-v2 captures.
+   Findings never change rendering, are not validated for accuracy with real writers, MCP returns aggregate counts only
+   (never strokes, images, or occurrence crops), and `inspect`/`correct` are local CLI-only.
 
 ## Roadmap
 

@@ -60,6 +60,12 @@ English version: [../known-issues.md](../known-issues.md).
    bereits OCR-Zeichenfehlerrate, HWD/C2ST und Vergleichstests ([Forschungsnotiz](../paper/realism.md)); die bisherigen
    Blindtests hatten aber nur eine bewertende Person. Breitere Validierung bleibt nötig, bevor ein Glyphen-Set allgemein als
    zuverlässig gilt.
+8. **Lokale Gewohnheitsprüfung ist nicht validiert und nur hinweisend.** `penclone habit` (`list`, `discover`, `inspect`,
+   `correct`, `adopt`, `ignore`, `enable`, `disable`) sowie die MCP-Tools (`list_habits`, `discover_habits`,
+   `decide_habit`, `set_habits_enabled`) erkennen Kandidaten aus lokalen Known-Text-/Occurrence-Dateien oder
+   Probeblatt-v2-Aufnahmen. Ergebnisse ändern das Rendering nie, ihre Genauigkeit ist nicht mit realen Schreibern
+   validiert, MCP liefert nur aggregierte Zählwerte (nie Striche, Bilder oder Ausschnitte), und `inspect`/`correct`
+   sind nur lokal über die CLI verfügbar.
 
 ## Fahrplan
 

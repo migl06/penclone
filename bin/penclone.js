@@ -28,7 +28,7 @@ Handwriting:
   penclone capture NAME [--chars C]         write the sample sheet in the browser of a tablet with a pen (time, pressure, tilt)
   penclone profile create|list|show|build|export|import|override|block ...   manage profiles
   penclone correction list|add|remove ...  inspect, save with confirmation, or remove a correction
-  penclone habit list|discover|adopt|ignore|enable|disable ...  review and control handwriting habits
+  penclone habit list|discover|inspect|correct|adopt|ignore|enable|disable ...  review and control handwriting habits
   penclone use [NAME]                       switch the active handwriting (stays until switched again); no NAME: show
   penclone report NAME [--sheet out.png]    quality report of the glyphs
   penclone validate NAME                    anonymous numbers to help check the general rules (nothing is sent)
