@@ -264,6 +264,7 @@ def main():
     sv = sub.add_parser('add-sample', help='add a written sample sheet v2 or character sheet'); sv.add_argument('name')
     sv.add_argument('--pdf', required=True, help='vector PDF, scanned PDF/image, or penclone capture JSON')
     sv.add_argument('--manifest', required=True)
+    sv.add_argument('--will-build', action='store_true', help='omit the next-step build hint when the caller builds right away')
     sub.add_parser('list')
     s = sub.add_parser('show'); s.add_argument('name')
     r = sub.add_parser('override', help='optional personal exception (normally not needed)'); r.add_argument('name')
@@ -283,8 +284,11 @@ def main():
         print('created', P['_dir'])
     elif a.cmd == 'add-sample':
         P, sid = add_sample_v2(a.name, a.pdf, a.manifest)
-        only = ' --only chars' if sid.startswith(CHARS) else ''
-        print('added', sid, 'to', P['_dir'], f'- now run: build {a.name}{only}')
+        if a.will_build:
+            print('added', sid, 'to', P['_dir'])
+        else:
+            only = ' --only chars' if sid.startswith(CHARS) else ''
+            print('added', sid, 'to', P['_dir'], f'- now run: build {a.name}{only}')
     elif a.cmd == 'list':
         h = home()
         for n in sorted(os.listdir(h)) if os.path.isdir(h) else []:
