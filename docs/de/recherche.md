@@ -259,6 +259,25 @@ Neigung und Geschwindigkeit in x-Höhen des Schreibers pro Sekunde. PDF-Importe 
 beschreibenden Statistiken bleiben im lokalen Profil und werden noch nicht vom Renderer verwendet; ihre Wirkung auf erzeugte
 Schrift muss gesondert geprüft werden.
 
+Zur Prüfung dieser Signale vor einer Änderung am Renderer (`tools/motion_eval.py`, `tools/motion_eval_engine.mjs`) misst
+penclone:
+1. **Fehlwerte und Fallback-Defaults:** Anteil ungültiger Punkte, konstanter `0.5`-Fallback-Druck (häufig bei Browsern oder
+   Zeigern ohne Drucksensor), Null-Neigungs-Anteil, nicht-positive Zeitdifferenzen (`dt <= 0`), Segmente ohne Strecke und
+   Geschwindigkeitsspitzen über 100 x-Höhen/s.
+2. **Interne Reliabilität:** Split-Half-Differenz der Mediane zwischen geraden und ungeraden Strichen relativ zur gepoolten
+   IQR, IQR der Strich-Mediane sowie die Pearson-Korrelation zwischen zeitstempelbasierter Geschwindigkeit und der
+   Krümmungs-Vorhersage nach dem Zweidrittel-Potenzgesetz (`(k + 0.5)^(-1/3)`).
+3. **Variation zwischen Schreibern:** Standardabweichung und IQR der Schreiber-Mediane im Verhältnis zur medianen
+   schreiberinternen IQR.
+4. **Held-out-Rendervergleich:** begrenzte Einzelsignal-Kandidaten (druckskalierte Strichbreite und geschwindigkeitsbasierte
+   iPad-Ausdünnung) im Vergleich zum Baseline-Renderer anhand geometrischer/Lesbarkeits-Prüfungen (`inspectDocument`,
+   Strichbreiten-Grenzen).
+
+**Aktueller Stand und Grenzen:** Alle vier Bewegungssignale (`speed_xheights_per_second`, `pressure`, `tilt_x_deg`,
+`tilt_y_deg`) bleiben **rein deskriptiv (`enabled: false`)**. Im Repository liegt kein Multi-Schreiber-Korpus mit
+eingewilligten Tablet-Aufnahmen vor; synthetische Tests prüfen nur die Pipeline-Logik, keinen Qualitätsgewinn, und
+menschliche Lesbarkeits-/Natürlichkeitstests bleiben vor der Aktivierung eines Signals erforderlich.
+
 ### Belege für Zeichenhöhe und Wortposition
 
 Lin und Wan beschreiben in ihrer Arbeit zur Handschriftsynthese eine Normalisierung nach Buchstabenzonen und eine eigene

@@ -28,11 +28,12 @@ English version: [../known-issues.md](../known-issues.md).
    [recherche.md §13](recherche.md#13-zeilen-gewohnheiten-aus-der-eigenen-probe-gemessen).
 4. **Verformung ohne motorische Grundlage.** Zwei Sinuswellen verbiegen alle Striche eines Zeichens gleich. Die Forschung variiert
    die Bewegung (Sigma-Lognormal, ±15 % auf µ und σ). PDF-Exporte haben keine Zeitstempel; die Tablet-Aufnahme speichert Zeit,
-   Druck und Neigung. Der Zeilenmodell-Bau speichert jetzt zusammengefasste Aufnahmestatistiken in `layout.json`, aber
-   Glyphen-Pipeline und Engine nutzen sie noch nicht, um Striche zu verändern.
+   Druck und Neigung. Der Zeilenmodell-Bau speichert jetzt zusammengefasste Aufnahmestatistiken in `layout.json`, und
+   `tools/motion_eval.py` wertet Fehlwerte, Reliabilität, Schreiber-Variation sowie begrenzte Held-out-Kandidaten aus; alle
+   Signale bleiben jedoch rein deskriptiv (`enabled: false`), bis eine eingewilligte Multi-Schreiber- und Menschenauswertung vorliegt.
 5. **Strichbild wirkt digital** – *teilweise behoben* (P3): Stifte legen Farbe, Breite und Deckkraft fest; der iPad-Look ändert die
-   Breite entlang des Strichs (simulierter Druck, spitze Enden); Bleistift-Körnung im SVG. Der aufgenommene Druck wird noch nicht
-   verwendet. Noch offen: Tintenmodell für Kulis
+   Breite entlang des Strichs (simulierter Druck, spitze Enden); Bleistift-Körnung im SVG. Der aufgenommene Druck wird deskriptiv
+   ausgewertet (`tools/motion_eval.py`), bleibt für das Rendering aber deaktiviert, bis eine Multi-Schreiber-Auswertung einen Nutzen zeigt. Noch offen: Tintenmodell für Kulis
    (dunkler wo langsam), Bleistift-Körnung im PDF, fett als Nachziehen.
 6. **Textmarker** – in der neuen Engine noch nicht gebaut.
 
