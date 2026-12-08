@@ -65,6 +65,13 @@ Publishing uses npm Trusted Publishing (OIDC) configured on the npm package for 
 workflow file `ci.yml`, with direct publishing allowed. Workflow runs authenticate via OIDC (`id-token: write`) and need no
 npm token. Never paste a token into an issue, pull request, or chat.
 
+After npm and the GitHub Release, the same job lists the version in the official MCP Registry from `server.json`. It
+authenticates with GitHub OIDC for the `io.github.migl06` namespace, so it needs no secret, and it downloads a pinned
+`mcp-publisher` release and verifies its Sigstore bundle before running it. A version the registry already lists is skipped,
+so rerunning the workflow is safe. When you release a new version, set `version` in `package.json` and in both places in
+`server.json` (a test checks that they match). To update the pinned `mcp-publisher`, change `MCP_PUBLISHER_VERSION` in
+`.github/workflows/ci.yml` to a release tag you have looked at.
+
 ## Code of conduct
 
 Be kind and constructive. See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
