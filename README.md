@@ -1,11 +1,13 @@
 # penclone
 
+[![npm beta version](https://img.shields.io/npm/v/penclone/beta?label=npm%20beta)](https://www.npmjs.com/package/penclone) [![Latest release: see what changed](https://img.shields.io/github/v/release/migl06/penclone?include_prereleases&sort=semver&label=release)](CHANGELOG.md)
+
 **Type a note. Get it back in your own print handwriting as editable pen strokes.**
 
 penclone is an open-source, local text-to-handwriting and handwriting-synthesis tool. It turns your own pen strokes into
 personal print handwriting and editable digital ink. German and English are supported.
 
-[Project page](https://migl06.github.io/penclone/) · [Deutsch](README.de.md) · [User guide](docs/guide.md) · [Accessibility](ACCESSIBILITY.md)
+[Project page](https://migl06.github.io/penclone/) · [Deutsch](README.de.md) · [User guide](docs/guide.md) · [What's new](CHANGELOG.md) · [Accessibility](ACCESSIBILITY.md)
 
 penclone turns your sample sentences into reusable letter shapes, then writes typed text with those shapes. Unlike a font
 converter, it uses your own print handwriting and exports editable strokes as well as PDFs and images. It is designed for
