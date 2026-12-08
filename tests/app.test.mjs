@@ -705,10 +705,15 @@ test('suggested sample-sheet commands quote special shell characters safely', { 
   const tricky = `'"$\\€`;
   const r = await C.render({ text: `Hallo ${tricky}`, out: join(HOME, 'quoted.pdf') });
   assert.ok(r.missingAdvice?.cli);
-  const cmd = r.missingAdvice.cli.split('#')[0].trim().replace(/^penclone\s+/, `node ${join(process.cwd(), 'bin', 'penclone.js')} `);
+  const cmd = r.missingAdvice.cli.split('#')[0].trim();
+  assert.match(cmd, /^penclone\s/);
+  // Run the advice unchanged. The `penclone` function points at this checkout through the environment,
+  // so no file system path is spliced into the shell command string.
+  const script = `penclone() { node "$PENCLONE_BIN" "$@"; }\n${cmd}`;
   const work = mkdtempSync(join(HOME, 'shell-quote-'));
   try {
-    const res = spawnSync('sh', ['-c', cmd], { cwd: work, env: { ...process.env, PENCLONE_HOME: HOME }, encoding: 'utf8' });
+    const env = { ...process.env, PENCLONE_HOME: HOME, PENCLONE_BIN: join(process.cwd(), 'bin', 'penclone.js') };
+    const res = spawnSync('sh', ['-c', script], { cwd: work, env, encoding: 'utf8' });
     assert.equal(res.status, 0, res.stderr || res.stdout);
     const man = JSON.parse(readFileSync(join(work, 'missing.json'), 'utf8'));
     const chars = new Set(man.lines.map((l) => l.text.slice(1, 2)));
