@@ -1,6 +1,6 @@
 # Contributing to penclone
 
-Thanks for helping! Bug reports, ideas and code are all welcome. *Deutsch ist für Issues und Diskussionen ebenfalls in Ordnung.*
+Thanks for helping! Bug reports, ideas and code are all welcome.
 
 ## Reporting bugs and ideas
 
