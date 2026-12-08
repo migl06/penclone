@@ -62,6 +62,20 @@ penclone import me written.pdf --manifest sheet.json
 penclone assigns the strokes to letters, builds several variants per character and measures your word gaps, how your baseline
 drifts and how your lines slope. The sample sheet is in German for now; English sentences come with the English language pack.
 
+**More samples later.** A profile can hold several written sheets. Write another sheet on another day (more variants of
+every letter, a better average of your word gaps) and import it the same way; the build uses all of them and brings them to
+the same size:
+
+```bash
+penclone sample-sheet --out sheet2.pdf                          # write it, then:
+penclone import me written2.pdf --manifest sheet2.json         # added as sample-v2-2
+penclone profile sources me                                     # which sheets the profile holds
+penclone profile remove-source me sample-v2-2 --confirm         # take one out again; the glyphs are rebuilt from the rest
+```
+
+The same file cannot be imported twice. If an import fails (a broken PDF, say), it is undone completely and the profile is as
+it was before; nothing is left half-way. The statistics of `penclone validate` and the habit review still read the first sheet only.
+
 ## 3. Write
 
 ```bash

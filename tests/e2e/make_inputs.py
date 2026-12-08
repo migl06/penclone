@@ -4,6 +4,7 @@ Usage: python3 make_inputs.py DIR
        python3 make_inputs.py capture MANIFEST.json OUT.json     a capture upload (what the tablet page sends) for that sheet
 
 Reads DIR/sheet.json and DIR/chars.json (written by `penclone sample-sheet`) and writes next to them:
+  written2.pdf                     with sheet2.json present: a second written sheet, bigger and with another wobble
   written.pdf, chars-written.pdf   the sheets "written" by the synthetic writer of tests/test_sheet_v2.py, as vector PDFs
   paper-scan.png                   an empty lined page
   worksheet.pdf, worksheet.png     a form with two answer boxes (fields.json lists them in mm)
@@ -53,11 +54,25 @@ def lined_page(rules_mm=(), boxes_mm=()):
     return im
 
 
+def other_writer(xh, seed):
+    """Switch the synthetic writer to another size and wobble, like the same person on another day."""
+    import numpy as np
+    import test_sheet_v2 as w
+    w.XH, w.ASC, w.CAP, w.DESC = xh, 1.7 * xh, 1.55 * xh, 0.6 * xh
+    w.rng = np.random.default_rng(seed)
+
+
 def main(folder):
     for name, out in (('sheet', 'written.pdf'), ('chars', 'chars-written.pdf')):
         with open(os.path.join(folder, name + '.json'), encoding='utf-8') as f:
             manifest = json.load(f)
         write_pdf(os.path.join(folder, out), manifest)
+    # a second, smaller sheet (sheet2.json from `penclone sample-sheet --lines 10`) written bigger and differently
+    if os.path.isfile(os.path.join(folder, 'sheet2.json')):
+        with open(os.path.join(folder, 'sheet2.json'), encoding='utf-8') as f:
+            manifest = json.load(f)
+        other_writer(11.0, 7)
+        write_pdf(os.path.join(folder, 'written2.pdf'), manifest)
     lined_page(rules_mm=range(30, 280, 8)).save(os.path.join(folder, 'paper-scan.png'), dpi=(SCAN_DPI, SCAN_DPI))
     boxes = [(20, 40, 170, 40), (20, 100, 170, 30)]
     form = lined_page(boxes_mm=boxes)

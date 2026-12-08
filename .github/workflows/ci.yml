@@ -71,7 +71,7 @@ jobs:
           bad=$(git ls-files | grep -P '\.(pdf|svg|png|zip)$|glyphs[^/]*\.json$|^(samples/(?!README\.md)|profiles/|data/|scans/|local/)' || true)
           if [ -n "$bad" ]; then echo "Personal handwriting data must not be committed:"; echo "$bad"; exit 1; fi
       - name: Python compiles
-        run: python -m py_compile pipeline/*.py tools/*.py tests/e2e/*.py
+        run: python -m py_compile pipeline/*.py tools/*.py tests/e2e/*.py tests/test_multi_sheet.py
       - name: Command line tools start
         run: |
           python pipeline/profiles.py --help
@@ -86,6 +86,9 @@ jobs:
         run: python tests/test_sheet_v2.py
       - name: Scanned handwriting round trip (synthetic scans)
         run: python tests/test_scan_strokes.py
+      - name: Several written sheets per profile (synthetic handwriting)
+        if: matrix.node-version == 24
+        run: python tests/test_multi_sheet.py
       - name: Profile round trip (no samples needed)
         run: |
           export PENCLONE_HOME="$RUNNER_TEMP/penclone"

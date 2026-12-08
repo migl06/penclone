@@ -66,6 +66,21 @@ penclone import ich geschrieben.pdf --manifest sheet.json
 penclone ordnet die Striche den Buchstaben zu. Es baut je Zeichen mehrere Varianten und misst deine Wortabstände, wie weit deine
 Grundlinie wandert und wie schräg deine Zeilen laufen.
 
+**Später mehr Proben.** Ein Profil kann mehrere beschriebene Bögen enthalten. Schreib an einem anderen Tag einen weiteren Bogen
+(mehr Varianten je Buchstabe, bessere Mittelwerte für Wortabstände) und importiere ihn genauso. Der Aufbau nutzt alle Bögen und
+gleicht ihre Größe an:
+
+```bash
+penclone sample-sheet --out sheet2.pdf                          # schreiben, dann:
+penclone import ich geschrieben2.pdf --manifest sheet2.json     # wird als sample-v2-2 hinzugefügt
+penclone profile sources ich                                    # welche Bögen das Profil enthält
+penclone profile remove-source ich sample-v2-2 --confirm        # einen wieder entfernen; die Glyphen werden aus dem Rest neu gebaut
+```
+
+Dieselbe Datei lässt sich nicht zweimal importieren. Schlägt ein Import fehl (zum Beispiel wegen einer kaputten PDF), wird er
+vollständig rückgängig gemacht und das Profil ist wie vorher; nichts bleibt halb fertig. Die Statistik von `penclone validate`
+und die Gewohnheitsprüfung lesen weiterhin nur den ersten Bogen.
+
 ## 3. Schreiben lassen
 
 ```bash

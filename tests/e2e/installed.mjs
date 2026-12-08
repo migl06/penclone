@@ -92,9 +92,10 @@ step('profile create, sample sheets, synthetic written sheets', () => {
   assert.match(pc(['profile', 'list']), /^t\b.*\bnot built\b/m);
   pc(['sample-sheet', '--out', at('sheet.pdf')]);
   pc(['sample-sheet', '--chars', '§@', '--out', at('chars.pdf')]);
-  assertFiles([at('sheet.pdf'), at('chars.pdf')]);
+  pc(['sample-sheet', '--lines', '10', '--out', at('sheet2.pdf')]);
+  assertFiles([at('sheet.pdf'), at('chars.pdf'), at('sheet2.pdf')]);
   py('make_inputs.py', [work]);
-  assertFiles([at('written.pdf'), at('chars-written.pdf'), at('paper-scan.png'), at('worksheet.pdf'), at('worksheet.png')]);
+  assertFiles([at('written.pdf'), at('written2.pdf'), at('chars-written.pdf'), at('paper-scan.png'), at('worksheet.pdf'), at('worksheet.png')]);
 });
 
 step('status before the first import names the next step', () => {
@@ -111,6 +112,31 @@ step('import builds the profile; status is ready; profile list shows the glyph s
   assert.ok(st.glyphChars > 60, `only ${st.glyphChars} characters built`);
   assert.match(pc(['profile', 'list']), /^t\b.*built: v2, chars/m);
   assert.match(pc(['profile', 'show', 't']), /sample-v2/);
+});
+
+step('a second written sheet joins the profile; the same file twice and a broken PDF are refused (#61)', () => {
+  const state = () => pc(['profile', 'sources', 't']);
+  const before = state();
+  assert.equal(before.trim().split('\n').length, 2, before);                 // sample-v2 and chars-1
+  const glyphsBefore = readFileSync(join(env.PENCLONE_HOME, 'profiles', 't', 'glyphs-v2.json'), 'utf8');
+  assert.match(pc(['import', 't', at('written2.pdf'), '--manifest', at('sheet2.json')]), /using 2 written sheets: sample-v2, sample-v2-2/);
+  assert.match(state(), /^sample-v2-2 .*10 sentences/m);
+  const glyphsAfter = readFileSync(join(env.PENCLONE_HOME, 'profiles', 't', 'glyphs-v2.json'), 'utf8');
+  assert.ok(Object.keys(JSON.parse(glyphsAfter)).length >= Object.keys(JSON.parse(glyphsBefore)).length);
+  assert.ok(JSON.parse(glyphsAfter).e.length > JSON.parse(glyphsBefore).e.length, 'the letters of both sheets are pooled');
+  const twice = spawnSync(BIN, ['import', 't', at('written2.pdf'), '--manifest', at('sheet2.json')], { env, encoding: 'utf8' });
+  assert.equal(twice.status, 1);
+  assert.match(twice.stderr, /already in profile t as sample-v2-2/);
+  const withTwo = state();
+  writeFileSync(at('broken.pdf'), 'this is not a pdf');
+  const broken = spawnSync(BIN, ['import', 't', at('broken.pdf'), '--manifest', at('sheet2.json')], { env, encoding: 'utf8' });
+  assert.equal(broken.status, 1);
+  assert.match(broken.stderr, /cannot read page 1 .* as a PDF/);
+  assert.match(broken.stderr, /the profile is exactly as it was before/);
+  noTraceback(broken.stdout + broken.stderr, 'import of a broken PDF');
+  assert.equal(state(), withTwo, 'a failed import must leave the sources as they were');
+  assert.equal(readFileSync(join(env.PENCLONE_HOME, 'profiles', 't', 'glyphs-v2.json'), 'utf8'), glyphsAfter);
+  assert.equal(JSON.parse(pc(['status', '--profile', 't', '--json'])).ready, true, 'nothing is stuck after the failure');
 });
 
 step('report on a profile that has only sample-sheet glyphs (#57)', () => {
@@ -212,6 +238,19 @@ step('profile export and import', () => {
   assertFiles(json(['render', '--profile', 'copy', '--text', TEXT, '--out', at('copy.pdf')]).files);
 });
 
+step('remove-source needs the confirmation, then rebuilds without that sheet; export carried every source (#61)', () => {
+  assert.equal(pc(['profile', 'sources', 'copy']).trim().split('\n').length, 3, 'export and import carry all sources');
+  const unconfirmed = spawnSync(BIN, ['profile', 'remove-source', 'copy', 'sample-v2-2'], { env, encoding: 'utf8' });
+  assert.equal(unconfirmed.status, 1);
+  assert.match(unconfirmed.stdout + unconfirmed.stderr, /Run again with --confirm/);
+  assert.equal(pc(['profile', 'sources', 'copy']).trim().split('\n').length, 3);
+  pc(['profile', 'remove-source', 'copy', 'sample-v2-2', '--confirm']);
+  assert.doesNotMatch(pc(['profile', 'sources', 'copy']), /sample-v2-2/);
+  assertFiles(json(['render', '--profile', 'copy', '--text', TEXT, '--out', at('copy2.pdf')]).files);
+  assert.ok(JSON.parse(readFileSync(join(env.PENCLONE_HOME, 'profiles', 'copy', 'glyphs-v2.json'), 'utf8')).e.length
+    < JSON.parse(readFileSync(join(env.PENCLONE_HOME, 'profiles', 't', 'glyphs-v2.json'), 'utf8')).e.length);
+});
+
 step('profile build rebuilds from the stored samples', () => {
   assert.match(pc(['profile', 'build', 'copy']), /characters/);
 });
@@ -269,6 +308,8 @@ step('MCP server: initialize, tools/list, render_handwriting, glyph_report', asy
     { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'render_handwriting', arguments: { text: TEXT, profile: 't', out: at('mcp.pdf') } } },
     { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'glyph_report', arguments: { profile: 't' } } },
     { jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'get_status', arguments: { profile: 't' } } },
+    { jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: 'list_sources', arguments: { profile: 't' } } },
+    { jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'remove_source', arguments: { profile: 't', id: 'sample-v2-2', confirmed: false } } },
   ];
   const child = spawn(BIN, ['mcp'], { env: { ...env, PENCLONE_OUT: work } });
   child.stdin.end(calls.map((m) => JSON.stringify(m)).join('\n') + '\n');
@@ -279,11 +320,14 @@ step('MCP server: initialize, tools/list, render_handwriting, glyph_report', asy
   const by = Object.fromEntries(stdout.trim().split('\n').map((l) => JSON.parse(l)).map((m) => [m.id, m]));
   assert.equal(by[1].result.serverInfo.name, 'penclone');
   const names = by[2].result.tools.map((t) => t.name);
-  for (const n of ['render_handwriting', 'glyph_report', 'import_samples', 'check_handwriting', 'fill_page']) assert.ok(names.includes(n), n);
-  for (const id of [3, 4, 5]) assert.ok(!by[id].result.isError, JSON.stringify(by[id].result));
+  for (const n of ['render_handwriting', 'glyph_report', 'import_samples', 'check_handwriting', 'fill_page', 'list_sources', 'remove_source', 'setup_environment']) assert.ok(names.includes(n), n);
+  for (const id of [3, 4, 5, 6]) assert.ok(!by[id].result.isError, JSON.stringify(by[id].result));
   assertFiles(JSON.parse(by[3].result.content[0].text).files);
   assert.match(JSON.parse(by[4].result.content[0].text).report, /Glyph sets: v2/);
   assert.equal(JSON.parse(by[5].result.content[0].text).ready, true);
+  assert.deepEqual(JSON.parse(by[6].result.content[0].text).sources.map((x) => x.id), ['sample-v2', 'chars-1', 'sample-v2-2']);
+  assert.equal(by[7].result.isError, true, 'remove_source without the user\'s confirmation must be refused');
+  assert.match(by[7].result.content[0].text, /explicit user confirmation/);
 });
 
 step('missing Python packages: status names the fix, import stops before changing the profile', () => {

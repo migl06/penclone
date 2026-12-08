@@ -2,7 +2,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
@@ -50,6 +50,37 @@ test('status: ready, with optional steps for preferences and missing common char
   assert.equal(st.next.id, 'ready');
   assert.ok(st.missingCommonChars.includes('§'));
   assert.deepEqual(st.optional.map((x) => x.id).sort(), ['measure', 'missing-chars', 'preferences']);
+});
+
+test('several written sheets: status asks for a build when a sheet is newer than the glyphs; sources are listed', () => {
+  const d = join(HOME, 'profiles', 'multi');
+  try {
+    mkdirSync(join(d, 'samples', 'sample-v2'), { recursive: true });
+    mkdirSync(join(d, 'samples', 'sample-v2-2'), { recursive: true });
+    writeFileSync(join(d, 'profile.json'), JSON.stringify({
+      name: 'multi', version: 1, languages: ['de'], overrides: {},
+      sources: [
+        { id: 'sample-v2', sheet: 'sample-v2', file: 'written.pdf', pages: 3, sentences: 34, added: '2026-12-08', sha256: 'a'.repeat(64) },
+        { id: 'sample-v2-2', sheet: 'sample-v2', file: 'written.pdf', pages: 1, sentences: 10, added: '2026-12-09' },
+      ],
+    }));
+    writeFileSync(join(d, 'samples', 'sample-v2', 'sheet.json'), '{}');
+    writeFileSync(join(d, 'glyphs-v2.json'), JSON.stringify(glyphs()));
+    writeFileSync(join(d, 'layout.json'), '{}');
+    writeFileSync(join(d, 'samples', 'sample-v2-2', 'sheet.json'), '{}');
+    const env = { environment: { problems: [] } };
+    const old = new Date(Date.now() - 60000);
+    utimesSync(join(d, 'glyphs-v2.json'), old, old);
+    assert.equal(C.status({ profile: 'multi', ...env }).next.id, 'build', 'the second sheet is newer than the glyphs');
+    const now = new Date(Date.now() + 5000);
+    utimesSync(join(d, 'glyphs-v2.json'), now, now);
+    assert.equal(C.status({ profile: 'multi', ...env }).next.id, 'ready');
+    const r = C.listSources({ profile: 'multi' });
+    assert.deepEqual(r.sources.map((x) => [x.id, x.sheet, x.sentences]), [['sample-v2', 'sample-v2', 34], ['sample-v2-2', 'sample-v2', 10]]);
+    assert.equal(r.sources[0].sha256, 'aaaaaaaaaaaa', 'only a short hash is shown');
+    assert.throws(() => C.removeSource({ profile: 'multi', id: 'sample-v2-2' }), /explicit user confirmation/);
+    assert.ok(existsSync(join(d, 'samples', 'sample-v2-2')), 'nothing removed without confirmation');
+  } finally { rmSync(d, { recursive: true, force: true }); }
 });
 
 test('auto keeps v1 as the default when experimental glyph sets are present', () => {
@@ -657,8 +688,11 @@ test('import omits build hint when built automatically and help aligns check', {
     writeFileSync(capture, JSON.stringify({ format: 'penclone-capture', version: 1, pages: { 1: strokes } }));
     const builtOut = C.importSamples({ profile, pdf: capture, manifest: sheet.manifest });
     assert.doesNotMatch(builtOut, /now run: build/);
-    const unbuiltOut = C.importSamples({ profile, pdf: capture, manifest: sheet.manifest, build: false });
-    assert.match(unbuiltOut, /now run: build/);
+    assert.throws(() => C.importSamples({ profile, pdf: capture, manifest: sheet.manifest, build: false }), /already in profile import-msg as chars-1/);
+    const second = join(HOME, 'msg-capture-2.json');                                   // another write-up of the same characters
+    writeFileSync(second, JSON.stringify({ format: 'penclone-capture', version: 1, device: 'second', pages: { 1: strokes } }));
+    const unbuiltOut = C.importSamples({ profile, pdf: second, manifest: sheet.manifest, build: false });
+    assert.match(unbuiltOut, /added chars-2 .*now run: build/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -29,6 +29,8 @@ Handwriting:
   penclone import NAME WRITTEN.pdf|IMAGE --manifest F.json add a written sheet to a profile and build it
   penclone capture NAME [--chars C]         write the sample sheet in the browser of a tablet with a pen (time, pressure, tilt)
   penclone profile create|list|show|build|export|import|override|block ...   manage profiles
+  penclone profile sources NAME             the written sheets of a profile (a profile can hold several; import adds one)
+  penclone profile remove-source NAME ID --confirm   remove one written sheet and rebuild from the rest
   penclone correction list|add|remove ...  inspect, save with confirmation, or remove a correction
   penclone habit list|discover|inspect|correct|adopt|ignore|enable|disable ...  review and control handwriting habits
   penclone use [NAME]                       switch the active handwriting (stays until switched again); no NAME: show
@@ -291,7 +293,18 @@ const commands = {
     if (sub === 'enable' && rest[0]) return console.log(JSON.stringify(C.setHabitsEnabled({ profile: rest[0], enabled: true }), null, 1));
     console.log('usage: penclone habit list PROFILE | discover PROFILE [TEXT_FILE OCCURRENCES_JSON] | inspect PROFILE ID | correct PROFILE ID OCCURRENCE_ID CLASSIFICATION | adopt PROFILE ID | ignore PROFILE ID | enable PROFILE | disable PROFILE');
   },
-  async profile(argv) { C.python('pipeline/profiles.py', argv, { inherit: true }); },
+  async profile(argv) {
+    if (argv[0] === 'sources') {
+      const r = C.listSources({ profile: argv[1] });
+      for (const x of r.sources) {
+        const what = x.sheet === 'chars' ? `characters ${x.chars ?? ''}` : x.sentences ? `${x.sentences} sentences, ${x.pages} page(s)` : `${x.pages ?? '?'} page(s)`;
+        console.log(`${x.id.padEnd(14)} ${String(x.sheet).padEnd(11)} ${what}, added ${x.added ?? '?'}${x.sha256 ? `, file ${x.sha256}` : ''}`);
+      }
+      if (!r.sources.length) console.log(`profile ${r.profile} has no written sheets yet: penclone import ${r.profile} written.pdf --manifest sheet.json`);
+      return;
+    }
+    C.python('pipeline/profiles.py', argv, { inherit: true });
+  },
   async use(argv) {
     const r = C.useProfile({ name: argv[0] });
     if (!r.profiles.length) return console.log('no handwriting profile yet - run: penclone status');
@@ -312,6 +325,6 @@ async function main(argv) {
 }
 
 main(process.argv.slice(2)).catch((e) => {
-  console.error('penclone:', e.message);
+  if (!e.quiet) console.error('penclone:', e.message);          // quiet: the child already printed its message
   process.exitCode = 1;
 });
