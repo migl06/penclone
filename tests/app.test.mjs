@@ -44,7 +44,7 @@ before(() => {
 after(() => rmSync(HOME, { recursive: true, force: true }));
 
 test('status: ready, with optional steps for preferences and missing common characters', () => {
-  const st = C.status();
+  const st = C.status({ environment: { problems: [] } });           // independent of what this computer has installed
   assert.equal(st.profile, 'demo');
   assert.equal(st.ready, true);
   assert.equal(st.next.id, 'ready');

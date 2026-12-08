@@ -4,26 +4,32 @@ So kommst du von null zu Text in deiner eigenen Handschrift. English: [../guide.
 
 ## 1. Installieren
 
-Installiere die veröffentlichte npm-Beta. Du brauchst:
+Du brauchst:
 
 - **Node.js** Version 22, 24 oder 26
-- **Python 3** mit `numpy`, `scipy` und `pillow`
-- **poppler** (`pdftocairo`, `pdftoppm`)
+- **Python 3.9 oder neuer** mit `numpy`, `scipy` und `pillow` (und `matplotlib` für `penclone report --sheet`)
+- **poppler** (`pdftocairo`, `pdftoppm`) für PDFs, Scans und PNG-Ausgabe
+
+```bash
+npm install -g penclone
+penclone setup      # eigene Python-Umgebung im Datenordner von penclone, Pakete von PyPI
+penclone status     # was fehlt, mit dem einen Befehl, der es auf deinem System behebt
+```
+
+`setup` kann poppler nicht installieren; `status` nennt den Befehl (`sudo apt install poppler-utils`, `brew install poppler`, ...).
+Mit `PYTHON` nutzt du stattdessen ein eigenes Python. Fehlt ein Paket oder Programm, bricht ein Befehl mit einer Zeile und dem
+Fix ab, bevor er etwas ändert. Windows ist noch nicht getestet (#73), und `status` sagt das.
+
+`penclone setup` gibt es ab 0.2.0. Mit der veröffentlichten Beta `0.1.0-beta.2` legst du die Umgebung von Hand an:
 
 ```bash
 npm install -g penclone@beta
 python3 -m venv "$HOME/.venvs/penclone"
-"$HOME/.venvs/penclone/bin/python" -m pip install numpy scipy pillow
-export PYTHON="$HOME/.venvs/penclone/bin/python"
-sudo apt install poppler-utils                  # macOS: brew install poppler
+"$HOME/.venvs/penclone/bin/python" -m pip install numpy scipy pillow matplotlib
+export PYTHON="$HOME/.venvs/penclone/bin/python"      # diese Zeile in deine Shell-Startdatei übernehmen
+sudo apt install poppler-utils                        # macOS: brew install poppler
 penclone status
 ```
-
-Der Tag `beta` verweist auf die aktuelle Beta. Für diese Version kannst du fest `npm install -g penclone@0.1.0-beta.2` verwenden.
-Damit penclone die Umgebung auch in künftigen Terminals verwendet, übernimm `PYTHON` in deine Shell-Startdatei.
-`penclone report` braucht zusätzlich `matplotlib`
-(`"$HOME/.venvs/penclone/bin/python" -m pip install matplotlib`).
-Windows gehört derzeit nicht zum dokumentierten Installations- und Prüfpfad.
 
 `penclone status` sagt dir immer, was als Nächstes zu tun ist.
 

@@ -57,6 +57,7 @@ the same commands, so nothing is ever possible in one interface but not in the o
 | Back up or move a profile | `penclone profile export NAME file.zip` / `import` | `export_profile`, `import_profile` | **done** |
 | Create a sample sheet (all sentences, or only missing characters) | `penclone sample-sheet [--chars "§@"]` | `create_sample_sheet` | **done** |
 | Import a written sheet and build | `penclone import NAME sheet.pdf --manifest sheet.json` | `import_samples` | **done** |
+| Make the private Python environment, check what is missing | `penclone setup`, `penclone status` | `setup_environment` (asks for the user's agreement first: it downloads from PyPI), `get_status` | **done** |
 | Rebuild the glyph libraries | `penclone profile build NAME [--only v1\|v2\|chars]` | `build_profile` | **done** |
 | Quality report, contact sheet | `penclone report NAME --sheet image.png` | `glyph_report` (report; contact sheet only with `preview: true`) | **done** |
 | Preferences (output, pen, colour, paper, page, language, format) | `penclone prefs NAME key=value` | `set_preferences` | **done** |
@@ -402,5 +403,5 @@ outputs: pdf · svg · png · xopp · excalidraw · inkml
 | **P3** ✓ | Paper (built-in + own scans) + pens + iPad style; worksheets; CLI, MCP server and skill with full parity | done: [§14](#14-paper-pens-worksheets-mcp-server-and-skill-p3); open: detect-fields, highlighter, ink model |
 | P4 | Measure: OCR error rate (German TrOCR), HWD, blind test | parameters justified |
 | P5 | **Validate the general rules with other writers**, privacy-preserving: `penclone validate` computes only anonymous statistics (no strokes, no images) that volunteers post in an issue | stage 1 (IAM-OnDB) done; tool + issue form done; collecting answers open |
-| P6 | **Packaging and user guide**: one npm package (CLI + MCP server; pipeline ported to TypeScript or shipped via pipx so users need no manual Python setup) + end-user guide (EN/DE) | beta `0.1.0-beta.1` and guide published; Python setup remains manual, so this roadmap item is still open |
+| P6 | **Packaging and user guide**: one npm package (CLI + MCP server; pipeline ported to TypeScript or shipped via pipx so users need no manual Python setup) + end-user guide (EN/DE) | beta `0.1.0-beta.1` and guide published; `penclone setup` and the dependency checks of `penclone status` (#60) make the Python packages automatic, while Python itself and poppler are still installed by hand (#79, #78), so this roadmap item is still open |
 | later | English language pack, OpenType export | – |

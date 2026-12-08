@@ -55,6 +55,7 @@ darüber; nichts geht nur in einer Oberfläche und in der anderen nicht.
 | Profil sichern oder umziehen | `penclone profile export NAME datei.zip` / `import` | `export_profile`, `import_profile` | **fertig** |
 | Probeblatt erzeugen (alle Sätze oder nur fehlende Zeichen) | `penclone sample-sheet [--chars "§@"]` | `create_sample_sheet` | **fertig** |
 | Geschriebenes Blatt importieren und bauen | `penclone import NAME blatt.pdf --manifest sheet.json` | `import_samples` | **fertig** |
+| Eigene Python-Umgebung anlegen, Fehlendes prüfen | `penclone setup`, `penclone status` | `setup_environment` (erst nach Zustimmung der Nutzerin oder des Nutzers: lädt von PyPI), `get_status` | **fertig** |
 | Glyphen-Bibliothek neu bauen | `penclone profile build NAME [--only v1\|v2\|chars]` | `build_profile` | **fertig** |
 | Qualitätsbericht, Kontaktbogen | `penclone report NAME --sheet bild.png` | `glyph_report` (Bericht; Kontaktbogen nur mit `preview: true`) | **fertig** |
 | Voreinstellungen (Ausgabe, Stift, Farbe, Papier, Seite, Sprache, Format) | `penclone prefs NAME key=value` | `set_preferences` | **fertig** |
@@ -405,5 +406,5 @@ Ausgaben: pdf · svg · png · xopp · excalidraw · inkml
 | **P3** ✓ | Papier (eingebaut + eigene Scans) + Stifte + iPad-Stil; Arbeitsblätter; CLI, MCP-Server und Skill mit vollem Umfang | erledigt: [§14](#14-papier-stifte-arbeitsblätter-mcp-server-und-skill-p3); offen: detect-fields, Textmarker, Tintenmodell |
 | P4 | Messen: OCR-Fehlerrate (deutsches TrOCR), HWD, Blindtest | Parameter begründet |
 | P5 | **Allgemeine Regeln mit anderen Schreibern prüfen**, datensparsam: `penclone validate` berechnet nur anonyme Statistiken (keine Striche, keine Bilder), die Freiwillige in einem Issue posten | Stufe 1 (IAM-OnDB) erledigt; Werkzeug + Issue-Formular fertig; Antworten sammeln offen |
-| P6 | **Paket und Anleitung**: ein npm-Paket (CLI + MCP-Server; Pipeline nach TypeScript portiert oder per pipx mitgeliefert, damit niemand Python von Hand einrichten muss) + Endnutzer-Anleitung (DE/EN) | Beta `0.1.0-beta.1` und Anleitung veröffentlicht; Python-Einrichtung bleibt manuell, daher ist dieser Fahrplanpunkt noch offen |
+| P6 | **Paket und Anleitung**: ein npm-Paket (CLI + MCP-Server; Pipeline nach TypeScript portiert oder per pipx mitgeliefert, damit niemand Python von Hand einrichten muss) + Endnutzer-Anleitung (DE/EN) | Beta `0.1.0-beta.1` und Anleitung veröffentlicht; `penclone setup` und die Abhängigkeitsprüfung von `penclone status` (#60) richten die Python-Pakete automatisch ein, Python selbst und poppler installierst du aber noch von Hand (#79, #78); daher ist dieser Fahrplanpunkt noch offen |
 | später | Englisch-Paket, OpenType-Export | – |
