@@ -137,6 +137,14 @@ Jede Funktion und jeder Standardwert kommt aus einer von drei Quellen, und die D
 
 Die README listet die Fakten hinter jeder Funktion.
 
+**Standardmäßig ist nur an, was funktioniert (#67).** Eine Funktion ohne Ende-zu-Ende-Test und Beleg bleibt hinter einem
+ausdrücklichen Opt-in: `PENCLONE_EXPERIMENTAL=1` oder `--experimental` (ein Schalter in `lib/experimental.js` und
+`pipeline/experimental.py`). Ist er aus, fehlt die Funktion in `help`, in der MCP-Werkzeugliste und deren Anweisungen; Skill und
+README führen sie getrennt mit ihren Grenzen auf. Ein Aufruf, der sie trotzdem erreicht, endet mit einer Zeile, die den
+Schalter nennt. CLI und MCP bleiben gleichwertig, weil beide dieselben Funktionen in `lib/commands.js` aufrufen. Ein
+Rendering-Standard ändert sich nur mit gemessenem Beleg (#62), nie dadurch, dass eine Funktion hinter den Schalter wandert. Die
+Tabelle steht in [bekannte-probleme.md](bekannte-probleme.md#funktionsstand-was-standardmäßig-an-ist-67).
+
 ## 6. Profile: deine Handschrift unter einem Namen gespeichert (fertig)
 
 Ein Profil enthält alles, was penclone über eine Handschrift weiß – **außerhalb des Repos**, damit es Updates und neues

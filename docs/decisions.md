@@ -139,6 +139,13 @@ Every feature and every default value must come from one of three places, and th
 
 The README lists the facts behind each feature.
 
+**Only what works is on by default (#67).** A feature without an end-to-end test and evidence stays behind an explicit
+opt-in: `PENCLONE_EXPERIMENTAL=1` or `--experimental` (one switch in `lib/experimental.js` and `pipeline/experimental.py`).
+Off, it is missing from `help`, the MCP tool list and its instructions, and the skill and README list it apart with its
+limits; a call that reaches it anyway stops with one line that names the switch. CLI and MCP stay at full parity, since
+both call the same functions in `lib/commands.js`. A rendering default changes only with measured evidence (#62), never
+because a feature is moved behind the switch. The table is in [known-issues.md](known-issues.md#feature-status-what-is-on-by-default-67).
+
 ## 6. Profiles: your handwriting, saved under a name (implemented)
 
 A profile keeps everything penclone knows about one person's handwriting, **outside the repository**, so it survives updates and

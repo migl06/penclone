@@ -235,12 +235,17 @@ step('corrections: add, list, remove', () => {
   assert.deepEqual(JSON.parse(pc(['correction', 'list', 't'])).corrections, []);
 });
 
-step('preferences, use and habits', () => {
+step('preferences and use; experimental habit review is off unless asked for (#67)', () => {
   assert.equal(JSON.parse(pc(['prefs', 't', 'output=ipad', 'pen=fineliner'])).output, 'ipad');
   assertFiles(json(['render', '--text', TEXT, '--out', at('prefs.pdf')]).files);
   pc(['prefs', 't', 'output=', 'pen=']);
   assert.match(pc(['use', 't']), /active handwriting: t/);
-  assert.ok(Array.isArray(JSON.parse(pc(['habit', 'list', 't'])).habits ?? []));
+  const refused = spawnSync(BIN, ['habit', 'list', 't'], { env, encoding: 'utf8' });
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /handwriting habit review is experimental and off by default/);
+  assert.doesNotMatch(pc(['help']), /penclone habit/);
+  assert.equal(JSON.parse(pc(['habit', 'list', 't', '--experimental'])).profile, 't');
+  assert.match(pc(['help', '--experimental']), /penclone habit list/);
 });
 
 step('validate prints anonymous numbers only', () => {
@@ -340,6 +345,7 @@ step('MCP server: initialize, tools/list, render_handwriting, glyph_report', asy
   assert.equal(by[1].result.serverInfo.name, 'penclone');
   const names = by[2].result.tools.map((t) => t.name);
   for (const n of ['render_handwriting', 'glyph_report', 'import_samples', 'check_handwriting', 'fill_page', 'list_sources', 'remove_source', 'setup_environment']) assert.ok(names.includes(n), n);
+  for (const n of ['list_habits', 'discover_habits', 'decide_habit', 'set_habits_enabled']) assert.ok(!names.includes(n), `${n} is experimental and hidden`);
   for (const id of [3, 4, 5, 6]) assert.ok(!by[id].result.isError, JSON.stringify(by[id].result));
   assertFiles(JSON.parse(by[3].result.content[0].text).files);
   assert.match(JSON.parse(by[4].result.content[0].text).report, /Glyph sets: v2/);

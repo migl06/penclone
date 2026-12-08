@@ -48,9 +48,9 @@ penclone nicht gedacht.
   Notiz-App (GoodNotes, Notability, Xournal++ o. ä.), schreib mit dem Stift und exportiere die Seiten danach als PDF. Die App
   muss die Striche dabei als Vektor-Linien exportieren, das gibt das sauberste Ergebnis.
 - **Direkt im Browser des Tablets:** `penclone capture ich` zeigt einen Link. Öffne ihn im Browser auf dem Tablet (gleiches
-  WLAN) und schreib die Sätze mit dem Stift. Mit dem Finger scrollst du, am Ende tippst du „Fertig“. penclone liest alles
+  WLAN) und schreib die Sätze mit dem Stift. Mit dem Finger scrollst du, am Ende tippst du „Fertig“ („Done“ auf der englischen Seite). penclone liest alles
   sofort ein und speichert auch Zeit und Druck.
-- **Experimentell: auf Papier schreiben und scannen:** Fülle das penclone-Probeblatt aus und importiere den Scan oder ein
+- **Experimentell, standardmäßig aus: auf Papier schreiben und scannen** (einschalten mit `PENCLONE_EXPERIMENTAL=1` oder `--experimental`)**:** Fülle das penclone-Probeblatt aus und importiere den Scan oder ein
   Raster-PDF mit dem Manifest `sheet.json`: `penclone import ich written.png --manifest sheet.json`. Daraus werden ungefähre
   Mittellinien rekonstruiert; Zeit-, Druck- und Neigungsdaten fehlen. Gedacht für Druckschrift, nicht Schreibschrift; am
   besten funktionieren saubere, gleichmäßig beleuchtete Scans. Für ein mehrseitiges Probeblatt brauchst du ein mehrseitiges
@@ -148,6 +148,7 @@ Die Korrektur speichert das genaue Wort und den Grund lokal im Profil. Vorschaue
 gelernt. In MCP darf `save_correction` nur nach ausdrücklicher Bestätigung verwendet werden; `list_corrections` zeigt
 gespeicherte Einträge, `remove_correction` macht einen rückgängig.
 
+Die Gewohnheitsprüfung ist experimentell und standardmäßig aus (`PENCLONE_EXPERIMENTAL=1` setzen oder `--experimental` anhängen; siehe [bekannte Probleme](bekannte-probleme.md)).
 Bei einer bekannten `sample-v2`-Quelle ordnet `penclone habit discover PROFILE` den erwarteten Text lokalen Befunden zu
 und findet wiederkehrende Buchstabenpaare oder Kontextformen. Gesonderte lokale `TEXT_DATEI BEFUNDE_JSON`-Argumente
 bleiben für andere Ereignisquellen verfügbar. Mit `penclone habit list` prüfst du Befunde, mit

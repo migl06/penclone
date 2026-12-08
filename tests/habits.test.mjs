@@ -5,6 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as C from '../lib/commands.js';
 
+// Habit review is opt-in (issue #67); tests/experimental.test.mjs covers the switch itself.
+process.env.PENCLONE_EXPERIMENTAL = '1';
+
 test('habits remain reviewable, persistent and do not change rendering', () => {
   const home = mkdtempSync(join(tmpdir(), 'penclone-habits-'));
   process.env.PENCLONE_HOME = join(home, 'penclone');

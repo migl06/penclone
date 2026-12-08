@@ -3,6 +3,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -12,6 +13,18 @@ from build_glyphs_v2 import pages_from_pdf
 from profiles import add_sample_v2, build_v2, create, written_file
 from segment_v2 import segment
 from scan_strokes import paths, thin
+import experimental
+
+
+def setUpModule():
+    """Scan import is opt-in (issue #67): these tests run with the switch on, ExperimentalSwitchTests with it off."""
+    global _patch
+    _patch = mock.patch.dict(os.environ, {'PENCLONE_EXPERIMENTAL': '1'})
+    _patch.start()
+
+
+def tearDownModule():
+    _patch.stop()
 
 
 class ScanStrokesTests(unittest.TestCase):
@@ -100,6 +113,48 @@ class ScanStrokesTests(unittest.TestCase):
                     os.environ.pop('PENCLONE_HOME', None)
                 else:
                     os.environ['PENCLONE_HOME'] = home
+
+
+class ExperimentalSwitchTests(unittest.TestCase):
+    """Scanned sample import is off unless PENCLONE_EXPERIMENTAL is set; a refused import changes nothing."""
+
+    def sheet(self, folder):
+        image = Image.new('L', (200, 120), 255)
+        png, pdf = os.path.join(folder, 'w.png'), os.path.join(folder, 'w.pdf')
+        image.save(png, dpi=(150, 150))
+        image.save(pdf, 'PDF', resolution=150)
+        manifest = {'sheet': 'sample-v2', 'page_pt': [96, 58], 'row_height_pt': 34,
+                    'lines': [{'page': 1, 'text': 'nn', 'x0': 5, 'x1': 80, 'top': 5, 'baseline': 40}]}
+        path = os.path.join(folder, 'sheet.json')
+        with open(path, 'w', encoding='utf-8') as f:
+            json.dump(manifest, f)
+        return png, pdf, path, manifest
+
+    def test_switch_values(self):
+        for value, expected in (('1', True), ('true', True), (' YES ', True), ('on', True), ('0', False), ('', False), ('no', False)):
+            with mock.patch.dict(os.environ, {'PENCLONE_EXPERIMENTAL': value}):
+                self.assertEqual(experimental.enabled(), expected, value)
+        with mock.patch.dict(os.environ):
+            os.environ.pop('PENCLONE_EXPERIMENTAL', None)
+            self.assertFalse(experimental.enabled())
+
+    def test_scans_are_refused_by_default_and_nothing_is_changed(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(os.environ, {'PENCLONE_HOME': folder}):
+            os.environ.pop('PENCLONE_EXPERIMENTAL', None)
+            png, pdf, manifest_path, manifest = self.sheet(folder)
+            for call in (lambda: pages_from_pdf(png, 1, manifest), lambda: pages_from_pdf(pdf, 1, manifest)):
+                with self.assertRaises(SystemExit) as caught:
+                    call()
+                self.assertRegex(str(caught.exception), r'^scanned sample import is experimental and off by default \(print handwriting only')
+                self.assertIn('PENCLONE_EXPERIMENTAL=1', str(caught.exception))
+            create('off')
+            before = sorted(os.listdir(os.path.join(folder, 'profiles', 'off')))
+            with self.assertRaises(SystemExit):
+                add_sample_v2('off', png, manifest_path)
+            self.assertEqual(sorted(os.listdir(os.path.join(folder, 'profiles', 'off'))), before, 'no sample folder was made')
+            os.environ['PENCLONE_EXPERIMENTAL'] = '1'
+            with self.assertRaisesRegex(ValueError, 'no handwriting found'):      # the blank test page: now the scan reader runs
+                pages_from_pdf(png, 1, manifest)
 
 
 if __name__ == '__main__':

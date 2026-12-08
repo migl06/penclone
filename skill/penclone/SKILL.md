@@ -25,7 +25,7 @@ Follow `next` (one step). Mention the `optional` steps briefly; do not push them
 |---|---|
 | `fix-environment` | Python, a Python package or poppler is missing (`next.problems` and `environment.problems` list each with its `fix`). For Python packages ask first, then run `penclone setup` (downloads numpy, scipy, pillow and matplotlib from PyPI into a private environment). Python and poppler cannot be installed by `setup`: give the user the `fix` command (it may need `sudo`), then run `penclone status` again. Never hide the cause behind a retry. |
 | `create-profile` | ask for a profile name, `penclone profile create NAME`, then step `write-samples` |
-| `write-samples` | iPad in the same Wi-Fi: `penclone capture NAME`, give the user the link, wait until it reports the import. Otherwise `penclone sample-sheet --out sheet.pdf`, explain the tablet/vector option and the experimental paper-scan option ([references/writing-samples.md](references/writing-samples.md)), wait for the exported PDF or scan, then `penclone import NAME written.pdf --manifest sheet.json` (or use the image path for a one-page scan). Scan import expects the penclone sheet, is for print handwriting, and has no motion data. For an English writer use `--lang en` (or a profile created with `--lang en`: the sheet and the capture page then follow it). A profile can hold several sheets: another sheet later adds variants (`penclone profile sources NAME` lists them); `penclone profile remove-source NAME ID --confirm` removes one, only after the user agreed. A failed import is undone completely. |
+| `write-samples` | iPad in the same Wi-Fi: `penclone capture NAME`, give the user the link, wait until it reports the import. Otherwise `penclone sample-sheet --out sheet.pdf`, explain the tablet/vector option ([references/writing-samples.md](references/writing-samples.md)), wait for the exported vector PDF, then `penclone import NAME written.pdf --manifest sheet.json`. For an English writer use `--lang en` (or a profile created with `--lang en`: the sheet and the capture page then follow it). A profile can hold several sheets: another sheet later adds variants (`penclone profile sources NAME` lists them); `penclone profile remove-source NAME ID --confirm` removes one, only after the user agreed. A failed import is undone completely. |
 | `build` / `build-chars` | `penclone profile build NAME` (with `--only chars` for build-chars) |
 | `ready` | write text (step 3) |
 
@@ -99,20 +99,6 @@ Saved corrections affect later renders for that exact word and are reversible. N
 reroll, or silence. With MCP, use `save_correction` only after explicit confirmation; `list_corrections` and
 `remove_correction` inspect and undo saved entries.
 
-To review recurring local handwriting habits (advisory-only, never changes rendering):
-
-```bash
-penclone habit list NAME
-penclone habit discover NAME [TEXT_FILE OCCURRENCES_JSON]
-penclone habit inspect NAME ID
-penclone habit correct NAME ID OCCURRENCE_ID CLASSIFICATION
-penclone habit adopt|ignore NAME ID
-penclone habit enable|disable NAME
-```
-
-With MCP, `list_habits`, `discover_habits`, `decide_habit`, and `set_habits_enabled` return aggregate counts only (never
-strokes, images, or raw profile data). `inspect` and `correct` are local CLI-only commands.
-
 ## 4. Own paper from a scan
 
 If the user has their own paper (a notepad, a school block), ask for a scan or photo of an **empty** page:
@@ -127,6 +113,31 @@ penclone measures paper type, line spacing and margin lines itself - do not esti
 
 See [references/worksheets.md](references/worksheets.md): look at the page, decide what goes where, give each answer a rough
 box in mm; penclone fits the text, writes on printed lines and reports what does not fit.
+
+## Experimental features (off by default)
+
+These are not part of the normal flow. Do not offer or run them unless the user asks. They are off until the user sets
+`PENCLONE_EXPERIMENTAL=1` (or adds `--experimental` to a command; for MCP the variable belongs in the server's environment);
+without it the commands refuse with a message that says so, and the MCP tools are not listed. State their limits when you use them.
+Overview: [docs/known-issues.md](../../docs/known-issues.md).
+
+- **Scanned sample import** (print handwriting only, approximate centre lines, no timing, pressure or tilt): the filled-in penclone
+  sheet imported as image or raster PDF with `penclone import NAME written.png --manifest sheet.json`
+  ([references/writing-samples.md](references/writing-samples.md)).
+- **`--glyph-set v3`**: curated letters of the old alphabet sheet; small human comparisons still tell it from the user's own writing.
+- **Handwriting habit review** (advisory-only, never changes rendering, not validated with other writers):
+
+```bash
+penclone habit list NAME
+penclone habit discover NAME [TEXT_FILE OCCURRENCES_JSON]
+penclone habit inspect NAME ID
+penclone habit correct NAME ID OCCURRENCE_ID CLASSIFICATION
+penclone habit adopt|ignore NAME ID
+penclone habit enable|disable NAME
+```
+
+With MCP, `list_habits`, `discover_habits`, `decide_habit`, and `set_habits_enabled` return aggregate counts only (never
+strokes, images, or raw profile data). `inspect` and `correct` are local CLI-only commands.
 
 ## Rules
 

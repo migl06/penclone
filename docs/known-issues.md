@@ -3,6 +3,24 @@
 Status: 2026-11-16. Found while building the first glyph library with sample sheet v1 and rendering full pages with it.
 German version: [de/bekannte-probleme.md](de/bekannte-probleme.md).
 
+## Feature status: what is on by default (#67)
+
+The default path (`help`, the MCP tool list, the skill, the README “Working” list) contains only features that have an
+end-to-end test and a stated limit. Features without evidence are **opt-in**: off unless you set `PENCLONE_EXPERIMENTAL=1`
+(or add `--experimental` to a command; for the MCP server put the variable in its environment). Their code and tests stay.
+`penclone help` lists them separately, with their limits, once the switch is on.
+
+| Feature | State | Evidence or limit |
+|---|---|---|
+| Profiles from vector PDF or tablet capture, sample sheets (German, English), layout, papers, pens, PDF/SVG/PNG and editable ink, `check`, MCP server and skill | **graduated** | Installed-package test on Linux and macOS (`installed-package` job, #59); synthetic round trips; human comparisons are still small ([realism note](paper/realism.md)) |
+| Glyph set v2 (the default for profiles made from sample sheet v2) | **default, human evidence open** | Synthetic round trips only; one default library for every profile is #65 |
+| Optical and contextual spacing (#23) | **default, not yet graduated** | Used in every render; no measured gain yet. The default changes only with the measures of #62: keep it if they do not get worse, otherwise fall back to clearance |
+| Glyph set v3 (`--glyph-set v3`) | **opt-in** | Curated letters of the old alphabet sheet; small human comparisons still tell it from your own writing |
+| Habit review (`penclone habit …`, MCP `list_habits`, `discover_habits`, `decide_habit`, `set_habits_enabled`, #43) | **opt-in** | Advisory only, never changes rendering, not validated with other writers; `habit discover` finds no occurrences in profiles imported from PDF (works with capture JSON or occurrence files) |
+| Scanned sample import (image or raster PDF, #4) | **opt-in** | Print handwriting only, approximate centre lines, no timing, pressure or tilt; not validated with real print handwriting. Scanned *paper* (templates, `fill`) is a separate, working feature |
+| Capture motion statistics (#5) | **internal research** | Stored as aggregates in `layout.json` and read by `tools/motion_eval.py`; not used in rendering, not shown anywhere else |
+| Word edit (#26) | **API only** | JavaScript API ([guide §9](guide.md)); no CLI or MCP command, so there is nothing to switch |
+
 ## A. Glyph library (sample sheet v1)
 
 | # | Problem | Cause | Status |
@@ -54,7 +72,7 @@ German version: [de/bekannte-probleme.md](de/bekannte-probleme.md).
    geometric checks neither judge legibility nor detect all overlaps or suspicious punctuation. Research runs report OCR
    character error rate, HWD/C2ST and forced-choice comparisons ([realism note](paper/realism.md)), but human comparisons so
    far use one rater. Broader validation is still needed before treating a glyph set as generally reliable.
-8. **Local handwriting habit review is unvalidated and advisory-only.** `penclone habit` (`list`, `discover`, `inspect`,
+8. **Local handwriting habit review is unvalidated and advisory-only, and opt-in** (`PENCLONE_EXPERIMENTAL=1`). `penclone habit` (`list`, `discover`, `inspect`,
    `correct`, `adopt`, `ignore`, `enable`, `disable`) and the MCP tools (`list_habits`, `discover_habits`, `decide_habit`,
    `set_habits_enabled`) can surface candidate habits from local known-text/occurrence files or sample-v2 captures.
    Findings never change rendering, are not validated for accuracy with real writers, MCP returns aggregate counts only
