@@ -26,9 +26,9 @@ German version: [de/bekannte-probleme.md](de/bekannte-probleme.md).
    process), a small slope and a slightly varying start; word gaps vary. All of these are **measured from the writer's own sample
    sheet v2** (`pipeline/measure_layout.py` → `layout.json` in the profile), see [research.md §13](research.md#13-line-habits-measured-from-the-writers-own-sample).
 4. **Deformation without a motor basis.** ~~Two sine waves bend all strokes of a glyph alike.~~ – **fixed** (round 7): the sine wobble is off by default; it made strokes shaky that the writer draws smooth (paper §7.8). What replaces it is variation of size, width and slant per use (jitter). Still open: research varies the movement
-   (sigma-lognormal, ±15 % on µ and σ). PDF exports have no timestamps; tablet capture records time, pressure and tilt. The layout builder now stores aggregate capture statistics in `layout.json`, but the glyph pipeline and renderer do not yet use them to change strokes.
+   (sigma-lognormal, ±15 % on µ and σ). PDF exports have no timestamps; tablet capture records time, pressure and tilt. The layout builder now stores aggregate capture statistics in `layout.json`, and `tools/motion_eval.py` evaluates missingness, reliability, cross-writer variation and bounded held-out candidates, but all motion signals remain descriptive-only (`enabled: false`) pending multi-writer consented human evaluation.
 5. **Strokes look digital** – *partly fixed* (P3): pens set colour, width and opacity; the iPad look varies the width along the
-   stroke (simulated pressure, tapered ends); pencil grain in SVG. Capture pressure is recorded but not yet used. Still open: ink model for ballpoints (darker where slow), pencil
+   stroke (simulated pressure, tapered ends); pencil grain in SVG. Capture pressure is recorded and evaluated descriptively (`tools/motion_eval.py`), but remains disabled for rendering until multi-writer evaluation shows a benefit. Still open: ink model for ballpoints (darker where slow), pencil
    grain in PDF, bold as retracing.
 6. **Highlighter** – not built yet in the new engine.
 

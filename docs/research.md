@@ -248,6 +248,22 @@ For direct tablet captures (`written.json`), `layout.json` also stores format-1 
 writer x-heights per second. PDF imports have no such metadata. These descriptive statistics stay in the local profile and
 are not yet used by the renderer; their effect on generated writing needs separate validation.
 
+To evaluate these signals before any rendering change (`tools/motion_eval.py`, `tools/motion_eval_engine.mjs`), penclone
+characterizes:
+1. **Missingness and fallback defaults:** malformed point rate, constant `0.5` fallback pressure rate (common on browsers or
+   non-pressure pointers), zero-tilt rate, non-positive timestamp deltas (`dt <= 0`), zero-distance segments, and speed spikes
+   above 100 x-heights/s.
+2. **Within-writer reliability:** odd/even stroke split-half median differences relative to pooled IQR, stroke-median IQR, and
+   Pearson correlation between timestamp-measured speed and the two-thirds power-law curvature prediction (`(k + 0.5)^(-1/3)`).
+3. **Cross-writer variation:** between-writer SD and IQR of writer medians compared against median within-writer IQR.
+4. **Held-out rendering comparison:** bounded single-signal candidates (pressure-scaled stroke width and speed-modulated iPad
+   thinning) compared against the baseline renderer with geometric/legibility checks (`inspectDocument`, stroke width bounds).
+
+**Current status and limitations:** All four capture motion signals (`speed_xheights_per_second`, `pressure`, `tilt_x_deg`,
+`tilt_y_deg`) remain **descriptive-only (`enabled: false`)**. No multi-writer consented tablet-capture corpus is included in
+the repository; synthetic fixtures verify pipeline behavior only, not visual quality gains, and human legibility/naturalness
+ratings remain required before enabling any signal in production rendering.
+
 ### Glyph height and position evidence
 
 Lin and Wan's handwriting synthesis paper describes normalizing by broad character zones and using per-character treatment
