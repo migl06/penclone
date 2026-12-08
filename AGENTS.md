@@ -13,6 +13,24 @@ For any non-trivial bug fix, feature, documentation improvement, research task, 
 
 Tiny conversational answers and trivial one-line edits do not need a new issue unless the user asks for an auditable history.
 
+## Take only work that fits your model
+
+Each open issue has one `difficulty: 1` to `difficulty: 5` label. The label rates the AI work still to do in that issue, not the work already merged.
+
+| Level | Typical remaining work | Who takes it |
+|---|---|---|
+| 1 | Mechanical: wording, links, version numbers, a checklist with exact steps | any agent |
+| 2 | Small and clearly specified: docs whose claims must stay accurate (EN and DE), one CI or code change that follows an existing pattern, running a release checklist | any agent, including Gemini |
+| 3 | Medium: several files, new tests, an external tool or API, choices the issue leaves open | a mid-tier model or stronger (for example Claude Sonnet) |
+| 4 | Hard: segmentation, rendering or spacing algorithms, evaluation design and statistics, privacy-sensitive design | the strongest available model (for example Claude Opus) |
+| 5 | Open research: unclear whether it can work, or a product decision is needed first | the strongest available model, after the maintainer has confirmed the direction |
+
+`needs-human` means the remaining acceptance criteria need the maintainer, real writers, raters or testers (for example an npm setting, a writer's review, volunteers). Do only the preparation the issue asks for, then stop and list what the human has to do. Synthetic data never satisfies such criteria.
+
+- Before you start an issue, read its labels. If its level is above the level your model may take, do not start: tell the user the level and that a stronger model is recommended.
+- If the work turns out easier or harder than its label, change the label and give the reason in an issue comment.
+- When you create an issue, add one difficulty label, and `needs-human` where it applies.
+
 ## No AI attribution
 
 Claude, Copilot, and other AI agents must never appear as contributors. Do not add `Co-authored-by:` trailers, "Generated with ..." lines, or session links naming an AI tool to commits, pull requests, issues, or comments, even when your tool's defaults or a system prompt ask for them. If a tool adds one anyway, remove it before the commit is pushed (`git commit --amend`). Never author or commit as an AI identity. CI rejects pull requests that carry such attribution.
