@@ -61,10 +61,16 @@ from that version's section in `CHANGELOG.md`; versions containing a prerelease 
 pre-releases. If the npm version already exists, the workflow can still create a missing GitHub Release, and it skips a
 release that already exists. Publishing uses npm provenance from GitHub Actions.
 
-The first publication used a temporary npm token because trusted publishing requires an existing package. That token must be
-revoked after bootstrap, and the repository secret removed. Before the next npm publication, configure Trusted Publishing
-on the npm package for GitHub user `migl06`, repository `penclone`, workflow file `ci.yml`, with direct publishing allowed.
-Future workflow runs use OIDC and need no npm token. Never paste a token into an issue, pull request, or chat.
+Publishing uses npm Trusted Publishing (OIDC) configured on the npm package for GitHub user `migl06`, repository `penclone`,
+workflow file `ci.yml`, with direct publishing allowed. Workflow runs authenticate via OIDC (`id-token: write`) and need no
+npm token. Never paste a token into an issue, pull request, or chat.
+
+After npm and the GitHub Release, the same job lists the version in the official MCP Registry from `server.json`. It
+authenticates with GitHub OIDC for the `io.github.migl06` namespace, so it needs no secret, and it downloads a pinned
+`mcp-publisher` release and verifies its Sigstore bundle before running it. A version the registry already lists is skipped,
+so rerunning the workflow is safe. When you release a new version, set `version` in `package.json` and in both places in
+`server.json` (a test checks that they match). To update the pinned `mcp-publisher`, change `MCP_PUBLISHER_VERSION` in
+`.github/workflows/ci.yml` to a release tag you have looked at.
 
 ## Code of conduct
 

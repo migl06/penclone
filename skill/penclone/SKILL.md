@@ -98,6 +98,20 @@ Saved corrections affect later renders for that exact word and are reversible. N
 reroll, or silence. With MCP, use `save_correction` only after explicit confirmation; `list_corrections` and
 `remove_correction` inspect and undo saved entries.
 
+To review recurring local handwriting habits (advisory-only, never changes rendering):
+
+```bash
+penclone habit list NAME
+penclone habit discover NAME [TEXT_FILE OCCURRENCES_JSON]
+penclone habit inspect NAME ID
+penclone habit correct NAME ID OCCURRENCE_ID CLASSIFICATION
+penclone habit adopt|ignore NAME ID
+penclone habit enable|disable NAME
+```
+
+With MCP, `list_habits`, `discover_habits`, `decide_habit`, and `set_habits_enabled` return aggregate counts only (never
+strokes, images, or raw profile data). `inspect` and `correct` are local CLI-only commands.
+
 ## 4. Own paper from a scan
 
 If the user has their own paper (a notepad, a school block), ask for a scan or photo of an **empty** page:

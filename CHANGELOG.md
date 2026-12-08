@@ -1,10 +1,13 @@
 # Changelog
 
-## 0.1.0-beta.2 — Project site & MCP Registry metadata
+## 0.1.0-beta.2 — Spacing, habit review, motion evaluation & MCP Registry metadata
 
-- Add bilingual static project site (`https://migl06.github.io/penclone/` and `/de/`) and update package `homepage`.
-- Add `mcpName` in `package.json` and `server.json` manifest for the official MCP Registry.
-- Move the concise workflow and font/cursive/scan scope summary before the research table in both READMEs.
+- **Optical & contextual spacing (experimental):** Add profile-measured letter/punctuation pair clearance, operator spacing, matched delimiter selection, and held-out spacing evaluation (`tools/spacing_eval.py`). No spacing gain has been shown across writers yet.
+- **Writer-constrained v3 glyphs (experimental):** Constrain v3 rendering to writer-observed character and pair evidence; `auto` keeps v1 (`glyphs.json`) as the default renderer.
+- **Word-level ink edits (prototype):** Add single-line in-memory `replaceWord` and `undoWordEdit` APIs for regenerating individual words without changing untouched ink.
+- **Local handwriting habit review (unvalidated):** Add `penclone habit` (`list`, `discover`, `inspect`, `correct`, `adopt`, `ignore`, `enable`, `disable`) and MCP tools (`list_habits`, `discover_habits`, `decide_habit`, `set_habits_enabled`). Findings are not writer-validated, never change rendering, and MCP returns aggregate counts only.
+- **Capture motion evaluation (descriptive-only):** Record aggregate capture motion summaries in `layout.json` and add `tools/motion_eval.py`; all motion signals remain disabled (`enabled: false`) for rendering pending multi-writer human evaluation.
+- **Project site, MCP Registry metadata & docs:** Add bilingual static project site (`https://migl06.github.io/penclone/` and `/de/`), `mcpName` in `package.json` and `server.json`, README workflow and text-style boundary summaries, and automated GitHub pre-release creation after npm publish.
 
 ## 0.1.0-beta.1 — Beta preview
 
