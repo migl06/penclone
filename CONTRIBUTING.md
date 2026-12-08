@@ -61,10 +61,9 @@ from that version's section in `CHANGELOG.md`; versions containing a prerelease 
 pre-releases. If the npm version already exists, the workflow can still create a missing GitHub Release, and it skips a
 release that already exists. Publishing uses npm provenance from GitHub Actions.
 
-The first publication used a temporary npm token because trusted publishing requires an existing package. That token must be
-revoked after bootstrap, and the repository secret removed. Before the next npm publication, configure Trusted Publishing
-on the npm package for GitHub user `migl06`, repository `penclone`, workflow file `ci.yml`, with direct publishing allowed.
-Future workflow runs use OIDC and need no npm token. Never paste a token into an issue, pull request, or chat.
+Publishing uses npm Trusted Publishing (OIDC) configured on the npm package for GitHub user `migl06`, repository `penclone`,
+workflow file `ci.yml`, with direct publishing allowed. Workflow runs authenticate via OIDC (`id-token: write`) and need no
+npm token. Never paste a token into an issue, pull request, or chat.
 
 ## Code of conduct
 
