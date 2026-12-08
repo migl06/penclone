@@ -1,11 +1,13 @@
 # penclone
 
+[![npm-Beta-Version](https://img.shields.io/npm/v/penclone/beta?label=npm%20beta)](https://www.npmjs.com/package/penclone) [![Aktuelles Release: was sich geändert hat](https://img.shields.io/github/v/release/migl06/penclone?include_prereleases&sort=semver&label=release)](CHANGELOG.md)
+
 **Tippe eine Notiz. Du bekommst sie in deiner Druckschrift als bearbeitbare Stiftstriche zurück.**
 
 penclone ist ein quelloffenes, lokal laufendes Text-zu-Handschrift- und Handschrift-Synthese-Werkzeug. Es macht aus deinen
 Stiftstrichen persönliche Druckschrift und bearbeitbare digitale Tinte. Deutsch und Englisch werden unterstützt.
 
-[Projektseite](https://migl06.github.io/penclone/de/) · [English](README.md) · [Anleitung](docs/de/anleitung.md) · [Barrierefreiheit](ACCESSIBILITY.md)
+[Projektseite](https://migl06.github.io/penclone/de/) · [English](README.md) · [Anleitung](docs/de/anleitung.md) · [Neuerungen (englisch)](CHANGELOG.md) · [Barrierefreiheit](ACCESSIBILITY.md)
 
 penclone macht aus deinen Probensätzen wiederverwendbare Buchstabenformen und schreibt damit getippten Text. Anders als ein
 Schrift-Konverter verwendet es deine eigene Druckschrift und exportiert bearbeitbare Stiftstriche sowie PDFs und Bilder. Es ist
