@@ -583,6 +583,91 @@ test('several handwritings: switch the active one, it stays until switched again
   }
 });
 
+test('capture falls back to a free port when default port is taken', { skip: !hasPython && 'needs Python with numpy' }, async () => {
+  const { createServer } = await import('node:net');
+  const { startCapture } = await import('../lib/capture.js');
+  const blocker = createServer();
+  const occupied = await new Promise((res) => {
+    blocker.once('error', () => res(false));
+    blocker.listen(8765, '127.0.0.1', () => res(true));
+  });
+  try {
+    if (occupied) {
+      const c = await startCapture({ profile: 'demo', chars: '§', host: '127.0.0.1' });
+      try {
+        assert.notEqual(c.port, 8765);
+        assert.ok(c.port > 0);
+        assert.ok(c.url.includes(`:${c.port}/`));
+      } finally {
+        c.stop();
+      }
+    }
+    const busy = createServer();
+    await new Promise((res) => busy.listen(0, '127.0.0.1', res));
+    const busyPort = /** @type {import('node:net').AddressInfo} */ (busy.address()).port;
+    try {
+      await assert.rejects(
+        startCapture({ profile: 'demo', chars: '§', port: busyPort, host: '127.0.0.1' }),
+        /--port 0/,
+      );
+    } finally {
+      await new Promise((res) => busy.close(res));
+    }
+  } finally {
+    if (occupied) await new Promise((res) => blocker.close(res));
+  }
+});
+
+test('suggested sample-sheet commands quote special shell characters safely', { skip: !hasPython && 'needs Python with numpy' }, async () => {
+  const tricky = `'"$\\€`;
+  const r = await C.render({ text: `Hallo ${tricky}`, out: join(HOME, 'quoted.pdf') });
+  assert.ok(r.missingAdvice?.cli);
+  const cmd = r.missingAdvice.cli.split('#')[0].trim().replace(/^penclone\s+/, `node ${join(process.cwd(), 'bin', 'penclone.js')} `);
+  const work = mkdtempSync(join(HOME, 'shell-quote-'));
+  try {
+    const res = spawnSync('sh', ['-c', cmd], { cwd: work, env: { ...process.env, PENCLONE_HOME: HOME }, encoding: 'utf8' });
+    assert.equal(res.status, 0, res.stderr || res.stdout);
+    const man = JSON.parse(readFileSync(join(work, 'missing.json'), 'utf8'));
+    const chars = new Set(man.lines.map((l) => l.text.slice(1, 2)));
+    for (const ch of tricky) assert.ok(chars.has(ch), `expected ${ch} in generated sheet`);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test('import omits build hint when built automatically and help aligns check', { skip: !hasPython && 'needs Python with numpy' }, () => {
+  const profile = 'import-msg';
+  const dir = join(HOME, 'profiles', profile);
+  try {
+    C.createProfile({ name: profile });
+    const sheet = C.sampleSheet({ out: join(HOME, 'msg-sheet.pdf'), chars: '§' });
+    const man = JSON.parse(readFileSync(sheet.manifest, 'utf8'));
+    const ln = man.lines[0], xh = 7, strokes = [];
+    let x = ln.x0 + 6, t = 0;
+    const pt = (px, py) => [px, py, (t += 8), 0.5, 0, 0];
+    const n = () => { strokes.push([pt(x, ln.baseline), pt(x, ln.baseline - xh)], [pt(x, ln.baseline - xh), pt(x + 4, ln.baseline - xh), pt(x + 4, ln.baseline)]); x += 7; };
+    for (let g = 0; g < 3; g++) {
+      n();
+      strokes.push([0, 1, 2, 3, 4, 5].map((i) => pt(x + (i % 2) * 4, ln.baseline - 1.5 * xh + i * 0.3 * xh)));
+      x += 7;
+      n();
+      x += 18;
+    }
+    const capture = join(HOME, 'msg-capture.json');
+    writeFileSync(capture, JSON.stringify({ format: 'penclone-capture', version: 1, pages: { 1: strokes } }));
+    const builtOut = C.importSamples({ profile, pdf: capture, manifest: sheet.manifest });
+    assert.doesNotMatch(builtOut, /now run: build/);
+    const unbuiltOut = C.importSamples({ profile, pdf: capture, manifest: sheet.manifest, build: false });
+    assert.match(unbuiltOut, /now run: build/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  const help = spawnSync('node', ['bin/penclone.js', 'help'], { encoding: 'utf8' });
+  assert.equal(help.status, 0);
+  const checkLine = help.stdout.split('\n').find((l) => l.includes('penclone check'));
+  assert.ok(checkLine?.startsWith('  penclone check '), `expected 2-space indent, got: ${checkLine}`);
+});
+
 test('glyph report and profile list handle v1-only, v2-only, and v1+v2 profiles', { skip: !hasPython && 'needs Python with numpy' }, async () => {
   const mk = (name, files, sources) => {
     const d = join(HOME, 'profiles', name);

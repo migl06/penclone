@@ -19,7 +19,7 @@ Getting started:
 
 Write:
   penclone render FILE|- [options]          write a text file (or - for stdin) in your handwriting
-penclone check FILE|- [options]            check a local render for detectable glyph and page-edge issues
+  penclone check FILE|- [options]           check a local render for detectable glyph and page-edge issues
   penclone fill SHEET --fields F.json [opt] write answers into the boxes of a scanned page or PDF, fitted to the space
 
 Handwriting:
