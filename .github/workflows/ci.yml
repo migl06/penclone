@@ -71,7 +71,7 @@ jobs:
           bad=$(git ls-files | grep -P '\.(pdf|svg|png|zip)$|glyphs[^/]*\.json$|^(samples/(?!README\.md)|profiles/|data/|scans/|local/)' || true)
           if [ -n "$bad" ]; then echo "Personal handwriting data must not be committed:"; echo "$bad"; exit 1; fi
       - name: Python compiles
-        run: python -m py_compile pipeline/*.py tools/*.py
+        run: python -m py_compile pipeline/*.py tools/*.py tests/e2e/*.py
       - name: Command line tools start
         run: |
           python pipeline/profiles.py --help
@@ -98,7 +98,9 @@ jobs:
           python pipeline/profiles.py import "$RUNNER_TEMP/demo.zip" --name demo2
           python pipeline/profiles.py list
       - name: Engine syntax
-        run: node --check engine/handwriting.js
+        run: |
+          node --check engine/handwriting.js
+          node --check tests/e2e/installed.mjs
       - name: Engine, commands and MCP server (synthetic handwriting)
         run: node --test tests/*.test.mjs
       - name: penclone command line starts
@@ -119,9 +121,47 @@ jobs:
           tools="$(printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | PENCLONE_HOME="$tmp/home" "$bin" mcp)"
           printf '%s' "$tools" | grep -q '"check_handwriting"'
 
+  installed-package:
+    name: installed package (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: Install poppler
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then
+            brew install poppler
+          else
+            sudo apt-get update -q && sudo apt-get install -y -q poppler-utils
+          fi
+      - name: Create the Python environment a user would make
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet -r pipeline/requirements.txt
+      - name: Install the packed npm package into a clean prefix
+        run: |
+          tmp="$RUNNER_TEMP/pkg"
+          mkdir -p "$tmp"
+          npm pack --silent --pack-destination "$tmp" >/dev/null
+          npm install --quiet --prefix "$tmp/install" --ignore-scripts "$tmp"/penclone-*.tgz
+      - name: Whole user flow with synthetic handwriting (tests/e2e/installed.mjs)
+        env:
+          PYTHON: ${{ runner.temp }}/venv/bin/python
+        run: node tests/e2e/installed.mjs --bin "$RUNNER_TEMP/pkg/install/node_modules/.bin/penclone"
+
   publish:
     name: publish to npm
-    needs: checks
+    needs: [checks, installed-package]
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'migl06' && inputs.publish
     runs-on: ubuntu-latest
     permissions:
