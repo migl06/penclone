@@ -60,7 +60,7 @@ penclone import me written.pdf --manifest sheet.json
 ```
 
 penclone assigns the strokes to letters, builds several variants per character and measures your word gaps, how your baseline
-drifts and how your lines slope. The sample sheet is in German for now; English sentences come with the English language pack.
+drifts and how your lines slope. The sample sheet has German and English sentences: see “English” below.
 
 **More samples later.** A profile can hold several written sheets. Write another sheet on another day (more variants of
 every letter, a better average of your word gaps) and import it the same way; the build uses all of them and brings them to
@@ -75,6 +75,19 @@ penclone profile remove-source me sample-v2-2 --confirm         # take one out a
 
 The same file cannot be imported twice. If an import fails (a broken PDF, say), it is undone completely and the profile is as
 it was before; nothing is left half-way. The statistics of `penclone validate` and the habit review still read the first sheet only.
+
+**English.** The sample sheet and the capture page also exist in English: sentences chosen by English letter and pair
+frequency (th, he, in, er, an, …), with apostrophes and English punctuation. Create the profile with `--lang en`, or give the
+language once; the sheet and the capture page then follow the profile:
+
+```bash
+penclone profile create me --lang en
+penclone sample-sheet --profile me --out sheet.pdf    # or: penclone sample-sheet --lang en --out sheet.pdf
+penclone capture me                                    # English page on the tablet; --lang de for German
+```
+
+The instructions on the sheet are in English for both languages. German stays the default when no language is set.
+Hyphenation exists for German only; English text is not hyphenated.
 
 ## 3. Write
 

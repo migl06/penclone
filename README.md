@@ -216,7 +216,7 @@ print handwriting from pen strokes you provide; it is not a handwriting font.
 **Can an AI assistant use penclone?** Yes. penclone includes an MCP server and an Agent Skill that let compatible AI apps
 call its writing and worksheet tools. penclone itself is not an AI model.
 
-**Which languages and writing styles does it support?** German-first, with English too. It is designed for print handwriting,
+**Which languages and writing styles does it support?** German-first, with English too (English sample sheet and capture page included; hyphenation exists for German only). It is designed for print handwriting,
 not cursive.
 
 **Is penclone ready for production?** penclone is open-source beta software, currently released as `0.1.0-beta.2` on npm.

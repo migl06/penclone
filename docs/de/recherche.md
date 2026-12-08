@@ -67,6 +67,22 @@ Gelesen: nur **Abstracts/Zusammenfassungen** ([ICPR 2004 / IJPRAI](https://world
 | **Lange Komposita** | Silbentrennung ist Pflicht. Liang-Algorithmus mit TeX-Mustern (`de-1996` = neue Rechtschreibung). Deutsche Muster ≈ 81 KB (Englisch ≈ 27 KB). | [Hyphenopoly](https://github.com/mnater/Hyphenopoly), [hyphen (npm)](https://github.com/ytiurin/hyphen) |
 | Pangramm mit Umlauten und ß | z. B. „Victor jagt zwölf Boxkämpfer quer über den großen Sylter Deich“ als Startsatz der Probe. | – |
 
+### Das englische Probeblatt (#68)
+
+`pipeline/sentences_en.py` wird wie der deutsche Satz ausgewählt: ein Pool aus eigens für penclone geschriebenen Sätzen, dann
+eine gierige Auswahl, bis die Ziele für jeden Buchstaben, jede Majuskel, Ziffer, jedes Satzzeichen und die häufigen Paare erreicht sind.
+
+| Punkt | Folge | Quelle |
+|---|---|---|
+| Buchstabenfolge e t a o i n s r h l d c u m f p g w y b v k x j q z (gezählt über 3,56 Billionen Buchstaben der Google-Books-Ngrams, englische Version 20120701, Wörter mit mindestens 100.000 Nennungen, nur Buchstaben A–Z) | Die 13 häufigsten Buchstaben bekommen je 8 Varianten, die nächsten sieben (m f p g w y b) je 6, die letzten sechs je 3; die Zahlen sind Annahmen, wie im Deutschen bei `enisratdhulcgmobwfkzpv`. | [Norvig, „English Letter Frequency Counts: Mayzner Revisited or ETAOIN SRHLDCU“](https://www.norvig.com/mayzner.html) |
+| Die 30 häufigsten Bigramme: TH, HE, IN, ER, AN, RE, ON, AT, EN, ND, TI, ES, OR, TE, OF, ED, IS, IT, AL, AR, ST, TO, NT, NG, SE, HA, AS, OU, IO, LE | Jedes gehört mindestens dreimal in die Probe; die Seite ordnet 50 Bigramme, `PAIRS` nimmt die ersten 30. | dieselbe Seite (Tabelle der 50 häufigsten Bigramme) |
+| ING, THE, AND, ION, GHT, WH | Die Seite hat keine Tabelle für Dreiergruppen, deshalb sind diese sechs Ziele Annahmen (häufige Wortendungen und -anfänge). | – |
+| Apostrophe in Kurzformen (don't, it's, they're) und gerade Anführungszeichen | Englischer Text enthält weit mehr Apostrophe als deutscher; ’ und ‘ werden mit dem Glyphen des einfachen `'` gezeichnet (`engine/glyphs.js`). | – |
+| Keine Umlaute, kein ß, kein „ “ | Der englische Satz enthält sie nicht. | – |
+
+Die Zahlen je Zeichen sind Annahmen, keine Messungen (docs/de/regeln.md). Die Abdeckungsziele prüft der synthetische Schreiber in
+`tests/test_sheet_v2.py` (`english_round_trip`); eine echte Schreiberin oder ein echter Schreiber hat das englische Blatt noch nicht geschrieben.
+
 ## 6. Fonts statt Engine? (OpenType)
 
 Gelesen: Tutorials/Forenbeiträge ([High-Logic](https://www.high-logic.com/font-editor/fontcreator/tutorials/creating-handwritten-fonts-with-contextual-alternates),

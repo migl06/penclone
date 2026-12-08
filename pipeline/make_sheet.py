@@ -1,7 +1,8 @@
-"""Create sample sheet v2: German sentences to write by hand on ruled lines (PDF + manifest).
+"""Create sample sheet v2: German or English sentences to write by hand on ruled lines (PDF + manifest).
 
 Usage:
     python3 make_sheet.py --out sheet.pdf            # also writes sheet.json next to it
+    python3 make_sheet.py --lang en --out sheet.pdf  # English sentences (default: German)
     python3 make_sheet.py --chars "§@" --out missing.pdf   # only the given characters, each between two n
 
 Character sheet (--chars): one line per character, "n§n n§n n§n". The n on both sides gives the size and the baseline
@@ -19,7 +20,10 @@ import argparse
 import json
 import unicodedata
 
-from sentences_de import select
+import sentences_de
+import sentences_en
+
+LANGS = {'de': sentences_de, 'en': sentences_en}      # sentence sets; the sheet instructions are English for both
 
 MM = 72 / 25.4
 W, H = 595.28, 841.89
@@ -63,9 +67,9 @@ TIPS_CHARS = ['Write each line on the ruled line below it, in your normal handwr
               'Lines with "?" show the character by its Unicode name; write that character.']
 
 
-def build(sentences, title='penclone sample sheet v2', sheet='sample-v2', tips=None):
+def build(sentences, title='penclone sample sheet v2', sheet='sample-v2', tips=None, lang='de'):
     """sentences: list of text, or of (text, shown) pairs when the grey model text differs from the text to write."""
-    pages, manifest = [], {'sheet': sheet, 'lang': 'de', 'page_pt': [W, H], 'row_height_pt': ROW_H, 'lines': []}
+    pages, manifest = [], {'sheet': sheet, 'lang': lang, 'page_pt': [W, H], 'row_height_pt': ROW_H, 'lines': []}
     cur, y, first = None, 0, True
 
     def new_page(first):
@@ -126,16 +130,17 @@ def main():
     ap.add_argument('--out', default='sheet.pdf')
     ap.add_argument('--lines', type=int, default=48, help='maximum number of sentences')
     ap.add_argument('--chars', help='only these characters (e.g. the ones penclone reported as missing)')
+    ap.add_argument('--lang', choices=sorted(LANGS), default='de', help='language of the sentences (default de)')
     a = ap.parse_args()
     if a.chars:
         sentences = char_lines(a.chars)
         if not sentences:
             ap.error('--chars is empty')
-        pages, manifest = build(sentences, 'penclone: missing characters', 'chars', TIPS_CHARS)
+        pages, manifest = build(sentences, 'penclone: missing characters', 'chars', TIPS_CHARS, a.lang)
         manifest['chars'] = ''.join(dict.fromkeys(c for c in a.chars if not c.isspace()))
     else:
-        sentences, have, need = select(lines=a.lines)
-        pages, manifest = build(sentences)
+        sentences, have, need = LANGS[a.lang].select(lines=a.lines)
+        pages, manifest = build(sentences, lang=a.lang)
     open(a.out, 'wb').write(pdf_bytes(pages))
     json.dump(manifest, open(a.out[:-4] + '.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print(f'{a.out}: {len(pages)} pages, {len(sentences)} sentences; manifest {a.out[:-4]}.json')

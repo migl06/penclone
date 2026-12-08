@@ -614,6 +614,49 @@ test('several handwritings: switch the active one, it stays until switched again
   }
 });
 
+test('English: sample sheet, capture page and next-step command follow the language', { skip: !hasPython && 'needs Python with numpy' }, async () => {
+  const d = join(HOME, 'profiles', 'english');
+  mkdirSync(d, { recursive: true });
+  writeFileSync(join(d, 'profile.json'), JSON.stringify({ name: 'english', version: 1, languages: ['en'], sources: [], overrides: {} }));
+  const { startCapture } = await import('../lib/capture.js');
+  try {
+    assert.equal(C.profileLanguage('english'), 'en');
+    assert.equal(C.profileLanguage('demo'), 'de');
+    const env = { environment: { problems: [] } };
+    assert.match(C.status({ profile: 'english', ...env }).next.cli, /sample-sheet --lang en --out sheet\.pdf/);
+    assert.doesNotMatch(C.status({ profile: 'demo', ...env }).next.cli, /--lang/);
+    // sheet: --lang or the profile's language chooses the sentences, the manifest records it
+    const manifestOf = (o) => JSON.parse(readFileSync(C.sampleSheet(o).manifest, 'utf8'));
+    const en = manifestOf({ out: join(HOME, 'sheet-en.pdf'), lang: 'en' });
+    assert.equal(en.lang, 'en');
+    assert.ok(en.lines.some((l) => /\bthe\b/.test(l.text)) && !en.lines.some((l) => /[äöüß]/.test(l.text)));
+    assert.equal(manifestOf({ out: join(HOME, 'sheet-profile.pdf'), profile: 'english' }).lang, 'en');
+    assert.equal(manifestOf({ out: join(HOME, 'sheet-de.pdf'), lang: 'de' }).lang, 'de');
+    assert.equal(manifestOf({ out: join(HOME, 'sheet-default.pdf') }).lang, 'de', 'German stays the default');
+    assert.throws(() => C.sampleSheet({ out: join(HOME, 'x.pdf'), lang: 'fr' }), /no sample sentences for language "fr"; use de or en/);
+    // capture: an English profile gets an English page and English sentences; --lang overrides
+    const c = await startCapture({ profile: 'english', port: 0, host: '127.0.0.1' });
+    try {
+      const page = await (await fetch(c.url)).text();
+      assert.match(page, /<html lang="en">/);
+      assert.match(page, /Write each sentence on the line below it with the pen/);
+      assert.match(page, /<button id="done" class="primary">Done<\/button>/);
+      assert.doesNotMatch(page, /Schreibprobe|Rückgängig/);
+      const man = await (await fetch(c.url + 'sheet.json')).json();
+      assert.equal(man.lang, 'en');
+      assert.equal(c.doneLabel, 'Done');
+    } finally { c.stop(); }
+    const de = await startCapture({ profile: 'english', lang: 'de', port: 0, host: '127.0.0.1' });
+    try {
+      assert.match(await (await fetch(de.url)).text(), /<html lang="de">[\s\S]*Schreibprobe/);
+      assert.equal((await (await fetch(de.url + 'sheet.json')).json()).lang, 'de');
+    } finally { de.stop(); }
+    await assert.rejects(startCapture({ profile: 'english', lang: 'fr', port: 0, host: '127.0.0.1' }), /no capture page for language "fr"/);
+  } finally {
+    rmSync(d, { recursive: true, force: true });
+  }
+});
+
 test('capture falls back to a free port when default port is taken', { skip: !hasPython && 'needs Python with numpy' }, async () => {
   const { createServer } = await import('node:net');
   const { startCapture } = await import('../lib/capture.js');

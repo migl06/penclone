@@ -193,7 +193,7 @@ deinen eigenen Stiftstrichen in deiner Druckschrift; es ist keine Handschrift-Sc
 **Kann eine KI penclone verwenden?** Ja. Der MCP-Server und der Agent Skill ermöglichen kompatiblen KI-Apps, Schreib- und
 Arbeitsblatt-Werkzeuge aufzurufen. penclone selbst ist kein KI-Modell.
 
-**Welche Sprachen und Schriftarten unterstützt penclone?** Deutsch zuerst, Englisch ebenfalls. Es ist für Druckschrift
+**Welche Sprachen und Schriftarten unterstützt penclone?** Deutsch zuerst, Englisch ebenfalls (englisches Probeblatt und englische Aufnahmeseite inklusive; Silbentrennung gibt es nur für Deutsch). Es ist für Druckschrift
 gemacht, nicht für Schreibschrift.
 
 **Ist penclone produktionsreif?** penclone ist quelloffene Beta-Software, aktuell als `0.1.0-beta.2` auf npm veröffentlicht.
