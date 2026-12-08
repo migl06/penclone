@@ -31,7 +31,7 @@ def profile_report(profile_dir):
             **occ,
             'source': source_kind,
             'word': [line, word_index],
-            'evidence': 'visible_transition' if occ.get('join_out') is not None and occ.get('join_in') is not None else 'uncertain',
+            'lifted': source_kind == 'tablet' and occ.get('join_in') is None and occ.get('join_out') is None,
         })
     pairs = map_expected_occurrences(lines, enriched)
     return {'pairs': len(pairs), 'findings': discover(pairs)}

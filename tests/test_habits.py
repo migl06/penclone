@@ -84,3 +84,18 @@ def test_profile_capture_maps_known_text_to_occurrences():
 
         report = ph.profile_report(td)
         assert report['pairs'] >= 6
+        er_findings = [f for f in report['findings'] if f.get('pair') == 'er']
+        assert er_findings
+        assert er_findings[0]['classification'] == 'clearly_separate'
+        assert er_findings[0]['frequencies']['clearly_separate'] == 1.0
+        assert len(er_findings[0]['occurrences']) == 6
+
+
+def test_findings_include_frequencies_and_occurrence_examples():
+    lines, occurrences = synthetic_pairs()
+    pairs = habits.map_expected_occurrences(lines, occurrences)
+    findings = habits.discover(pairs)
+    er = next(f for f in findings if f['kind'] == 'pair' and f['pair'] == 'er')
+    assert len(er['occurrences']) == er['n']
+    assert abs(sum(er['frequencies'].values()) - 1.0) < 0.01
+    assert all({'id', 'word', 'context', 'ci', 'classification'}.issubset(occ.keys()) for occ in er['occurrences'])

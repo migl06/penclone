@@ -34,12 +34,29 @@ test('habits remain reviewable, persistent and do not change rendering', () => {
   const discovered = C.discoverHabits({ profile: 'demo', text, occurrences });
   assert.ok(discovered.findings.some((f) => f.pair === 'er'));
   assert.ok(discovered.findings.some((f) => f.pair === 'th'));
+  assert.equal(discovered.findings[0].occurrences, undefined);
   const listed = C.listHabits({ profile: 'demo' });
   assert.equal(listed.enabled, discovered.enabled);
   assert.deepEqual(listed.findings.map((f) => f.id), discovered.findings.map((f) => f.id));
+  assert.equal(listed.findings[0].occurrences, undefined);
 
-  const finding = discovered.findings[0];
+  const finding = discovered.findings.find((f) => f.pair === 'er');
+  const inspected = C.inspectHabit({ profile: 'demo', id: finding.id });
+  assert.equal(inspected.occurrences.length, finding.n);
+  const firstOcc = inspected.occurrences[0];
+  const corrected = C.correctHabitOccurrence({
+    profile: 'demo', id: finding.id, occurrenceId: firstOcc.id, classification: 'uncertain',
+  });
+  assert.equal(corrected.occurrence.corrected, true);
+  assert.equal(corrected.finding.counts.uncertain, finding.counts.uncertain + 1);
+  assert.equal(corrected.finding.counts.visible_transition, finding.counts.visible_transition - 1);
+
   assert.equal(C.decideHabit({ profile: 'demo', id: finding.id, decision: 'adopt' }).finding.status, 'adopted');
+  const rediscovered = C.discoverHabits({ profile: 'demo', text, occurrences });
+  const retained = rediscovered.findings.find((f) => f.id === finding.id);
+  assert.equal(retained.status, 'adopted');
+  assert.equal(retained.counts.uncertain, finding.counts.uncertain + 1);
+
   assert.equal(C.setHabitsEnabled({ profile: 'demo', enabled: false }).enabled, false);
   assert.equal(C.listHabits({ profile: 'demo' }).enabled, false);
 
