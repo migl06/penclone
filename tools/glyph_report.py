@@ -21,9 +21,11 @@ DOT_CHARS = set("ijäöüÄÖÜ:;.!?…·„“\"'%÷")
 
 
 def pts(g, only_body=False):
-    S = [np.array(s, dtype=float) for s in g['s']]
+    S = [np.array(s, dtype=float) for s in g['s'] if s]
     if only_body:  # strokes that reach the baseline zone (drops umlaut dots/dashes)
-        S = [s for s in S if s[:, 1].max() > -0.15]
+        body = [s for s in S if s[:, 1].max() > -0.15]
+        if body:
+            S = body
     return np.vstack(S)
 
 
@@ -33,12 +35,15 @@ def size(g, only_body=False):
 
 
 def mean(G, c, key, only_body=False):
-    return float(np.mean([size(g, only_body)[key] for g in G[c] if g]))
+    return float(np.mean([size(g, only_body)[key] for g in G[c] if g and g.get('s')]))
 
 
 def report(G):
-    xh = float(np.median([size(g, True)['h'] for c in XCHARS if c in G for g in G[c] if g]))
-    print(f'x-height (median of {XCHARS}): {xh:.3f} em\n')
+    xh_vals = [size(g, True)['h'] for c in XCHARS if c in G for g in G[c] if g and g.get('s')]
+    if xh_vals:
+        print(f'x-height (median of {XCHARS}): {float(np.median(xh_vals)):.3f} em\n')
+    else:
+        print('x-height: n/a (no x-height letters in this glyph set)\n')
 
     print('Umlaut body vs base letter (mean of variants):')
     for u, b in zip('äöüÄÖÜ', 'aouAOU'):
@@ -55,7 +60,7 @@ def report(G):
             flag = '  <- hard to tell apart' if tu < tl * 1.1 else ''
             print(f'  {U} {tu:.2f}  vs  {l} {tl:.2f}{flag}')
 
-    low = {c: mean(G, c, 'below') for c in G if c.isupper() and mean(G, c, 'below') > 0.06}
+    low = {c: mean(G, c, 'below') for c in G if c.isupper() and any(g and g.get('s') for g in G[c]) and mean(G, c, 'below') > 0.06}
     print('\nCapitals reaching below the baseline (> 0.06 em):', {k: round(v, 2) for k, v in low.items()})
 
     bad = []
@@ -71,17 +76,24 @@ def report(G):
     if ':' in G:
         print("\nParts of ':' per variant (points, width, height) - kept exactly as written:")
         for v, g in enumerate(G[':']):
-            print('  v%d' % v, [(len(s), round(float(np.ptp([p[0] for p in s])), 3),
-                                 round(float(np.ptp([p[1] for p in s])), 3)) for s in g['s']])
+            if g and g.get('s'):
+                print('  v%d' % v, [(len(s), round(float(np.ptp([p[0] for p in s])), 3),
+                                     round(float(np.ptp([p[1] for p in s])), 3)) for s in g['s']])
 
 
 def sheet(G, chars, out):
+    present = [c for c in chars if c in G and any(g and g.get('s') for g in G[c])]
+    if not present:
+        present = [c for c, vs in G.items() if any(g and g.get('s') for g in vs)][:len(chars)]
+    if not present:
+        print('contact sheet skipped: no glyphs to draw')
+        return
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
-    n = max(len(G[c]) for c in chars)
-    fig, ax = plt.subplots(len(chars), n, figsize=(1.5 * n, 1.5 * len(chars)), squeeze=False)
-    for r, c in enumerate(chars):
+    n = max(len(G[c]) for c in present)
+    fig, ax = plt.subplots(len(present), n, figsize=(1.5 * n, 1.5 * len(present)), squeeze=False)
+    for r, c in enumerate(present):
         for v in range(n):
             a = ax[r][v]
             a.set_xticks([]); a.set_yticks([])
@@ -104,7 +116,7 @@ def sheet(G, chars, out):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('glyphs', nargs='?', help='glyph JSON (or use --profile)')
-    ap.add_argument('--profile', help='handwriting profile name (uses its glyphs.json)')
+    ap.add_argument('--profile', help='handwriting profile name (checks all built glyph sets)')
     ap.add_argument('--sheet', help='write a contact sheet PNG')
     ap.add_argument('--chars', default=':kKNIläöü', help='characters for the contact sheet')
     a = ap.parse_args()
@@ -112,10 +124,49 @@ if __name__ == '__main__':
         import os, sys
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'pipeline'))
         import profiles
-        a.glyphs = profiles.glyphs_path(profiles.load(a.profile))
-    if not a.glyphs:
-        ap.error('give a glyph JSON file or --profile NAME')
-    G = json.load(open(a.glyphs, encoding='utf-8'))
-    report(G)
-    if a.sheet:
-        sheet(G, a.chars, a.sheet)
+        try:
+            P = profiles.load(a.profile)
+        except SystemExit as e:
+            sys.exit(str(e))
+        d = P['_dir']
+        sets = [
+            (label, fname, os.path.join(d, fname))
+            for label, fname in [('v1', 'glyphs.json'), ('v2', 'glyphs-v2.json'), ('v3', 'glyphs-v3.json'), ('chars', 'glyphs-chars.json')]
+            if os.path.isfile(os.path.join(d, fname))
+        ]
+        if not sets:
+            sys.exit(f"profile '{a.profile}' has no built glyph sets yet (run: penclone profile build {a.profile})")
+        labels = [label for label, _, _ in sets]
+        primary = 'v1' if 'v1' in labels else ('v2' if 'v2' in labels else None)
+        if primary:
+            auto_desc = f'{primary} + chars' if 'chars' in labels else primary
+        elif 'chars' in labels:
+            auto_desc = 'chars'
+        else:
+            auto_desc = f'none (only {labels[0]} built; auto renders v1 or v2 + chars)'
+        print('Profile:', a.profile)
+        print('Glyph sets:', ', '.join(f'{label} ({fname})' for label, fname, _ in sets))
+        print('auto renders with:', auto_desc)
+        print()
+        loaded = {}
+        for label, fname, fpath in sets:
+            with open(fpath, encoding='utf-8') as f:
+                G = json.load(f)
+            loaded[label] = G
+            print(f'=== {label} ({fname}) ===')
+            report(G)
+            print()
+        if a.sheet:
+            sheet_label = primary or labels[0]
+            sheet_G = dict(loaded[sheet_label])
+            if 'chars' in loaded and sheet_label != 'chars':
+                sheet_G.update(loaded['chars'])
+            sheet(sheet_G, a.chars, a.sheet)
+    else:
+        if not a.glyphs:
+            ap.error('give a glyph JSON file or --profile NAME')
+        with open(a.glyphs, encoding='utf-8') as f:
+            G = json.load(f)
+        report(G)
+        if a.sheet:
+            sheet(G, a.chars, a.sheet)

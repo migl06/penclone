@@ -582,3 +582,66 @@ test('several handwritings: switch the active one, it stays until switched again
     rmSync(join(HOME, 'config.json'), { force: true });
   }
 });
+
+test('glyph report and profile list handle v1-only, v2-only, and v1+v2 profiles', { skip: !hasPython && 'needs Python with numpy' }, async () => {
+  const mk = (name, files, sources) => {
+    const d = join(HOME, 'profiles', name);
+    mkdirSync(d, { recursive: true });
+    writeFileSync(join(d, 'profile.json'), JSON.stringify({ name, version: 1, languages: ['de'], sources, overrides: {} }));
+    for (const f of files) writeFileSync(join(d, f), JSON.stringify(glyphs()));
+    return d;
+  };
+  const dV2 = mk('only-v2', ['glyphs-v2.json'], [{ id: 'sample-v2', sheet: 'sample-v2' }]);
+  const dBoth = mk('both-v1-v2', ['glyphs.json', 'glyphs-v2.json'], [{ id: 'alphabet-v1', sheet: 'alphabet-v1' }, { id: 'sample-v2', sheet: 'sample-v2' }]);
+  const dUnbuilt = mk('unbuilt-v2', [], [{ id: 'sample-v2', sheet: 'sample-v2' }]);
+  try {
+    // CLI / C.glyphReport for v1-only, v2-only, and v1+v2
+    const sheetV1 = hasMatplotlib ? join(HOME, 'sheet-v1.png') : undefined;
+    const r1 = C.glyphReport({ profile: 'demo', sheet: sheetV1 });
+    assert.match(r1, /Glyph sets: v1 \(glyphs\.json\)/);
+    assert.match(r1, /auto renders with: v1/);
+    if (sheetV1) assert.ok(existsSync(sheetV1));
+
+    const sheetV2 = hasMatplotlib ? join(HOME, 'sheet-v2.png') : undefined;
+    const r2 = C.glyphReport({ profile: 'only-v2', sheet: sheetV2 });
+    assert.match(r2, /Glyph sets: v2 \(glyphs-v2\.json\)/);
+    assert.match(r2, /auto renders with: v2/);
+    assert.match(r2, /=== v2 \(glyphs-v2\.json\) ===/);
+    if (sheetV2) assert.ok(existsSync(sheetV2));
+
+    const rBoth = C.glyphReport({ profile: 'both-v1-v2' });
+    assert.match(rBoth, /Glyph sets: v1 \(glyphs\.json\), v2 \(glyphs-v2\.json\)/);
+    assert.match(rBoth, /auto renders with: v1/);
+    assert.match(rBoth, /=== v1 \(glyphs\.json\) ===/);
+    assert.match(rBoth, /=== v2 \(glyphs-v2\.json\) ===/);
+
+    // MCP glyph_report on v2-only and v1+v2
+    const mcpLines = [
+      { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 't', version: '1' } } },
+      { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'glyph_report', arguments: { profile: 'only-v2', preview: hasMatplotlib } } },
+      { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'glyph_report', arguments: { profile: 'both-v1-v2' } } },
+    ].map((m) => JSON.stringify(m)).join('\n') + '\n';
+    const mcpRes = spawnSync('node', ['bin/penclone.js', 'mcp'], { input: mcpLines, env: { ...process.env, PENCLONE_HOME: HOME }, encoding: 'utf8' });
+    assert.equal(mcpRes.status, 0, mcpRes.stderr);
+    const msgs = mcpRes.stdout.trim().split('\n').map((l) => JSON.parse(l));
+    const resV2 = msgs.find((m) => m.id === 2);
+    assert.equal(resV2.result.isError, undefined);
+    assert.match(resV2.result.content[0].text, /auto renders with: v2/);
+    if (hasMatplotlib) assert.ok(resV2.result.content.some((c) => c.type === 'image'));
+    const resBoth = msgs.find((m) => m.id === 3);
+    assert.equal(resBoth.result.isError, undefined);
+    assert.match(resBoth.result.content[0].text, /auto renders with: v1/);
+
+    // profile list reports built state per glyph set
+    const listRes = spawnSync('python3', ['pipeline/profiles.py', 'list'], { env: { ...process.env, PENCLONE_HOME: HOME }, encoding: 'utf8' });
+    assert.equal(listRes.status, 0, listRes.stderr);
+    assert.match(listRes.stdout, /demo\b.*built: v1/);
+    assert.match(listRes.stdout, /only-v2\b.*built: v2/);
+    assert.match(listRes.stdout, /both-v1-v2\b.*built: v1, v2/);
+    assert.match(listRes.stdout, /unbuilt-v2\b.*not built \(v2\)/);
+  } finally {
+    rmSync(dV2, { recursive: true, force: true });
+    rmSync(dBoth, { recursive: true, force: true });
+    rmSync(dUnbuilt, { recursive: true, force: true });
+  }
+});
