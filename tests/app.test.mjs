@@ -342,6 +342,88 @@ im.save(${JSON.stringify(sheet)}, dpi=(150, 150))`;
   assert.ok(existsSync(files2[0]));
 });
 
+test('MCP habit review exposes aggregate findings only and does not alter rendering', { skip: !hasPython && 'needs Python' }, async () => {
+  const habitDir = join(HOME, 'habit-mcp');
+  mkdirSync(habitDir, { recursive: true });
+  const text = join(habitDir, 'known.txt');
+  const lines = ['er er', 'other er', 'three er', 'other th', 'three th', 'more th'];
+  writeFileSync(text, `${lines.join('\n')}\n`);
+  const occurrences = join(habitDir, 'occurrences.json');
+  const rows = [];
+  for (const [li, textLine] of lines.entries()) {
+    for (const [wi, word] of textLine.split(' ').entries()) {
+      for (let ci = 0; ci < word.length; ci += 1) {
+        rows.push({
+          word: [li, wi],
+          ci,
+          char: word[ci],
+          source: 'tablet',
+          evidence: (word === 'er' || word === 'th') ? 'visible_transition' : 'uncertain',
+          strokes: [[[1.2, 3.4], [5.6, 7.8]]],
+          crop: '/tmp/private-crop-938.png',
+          image: 'data:image/png;base64,PRIVATE938',
+        });
+      }
+    }
+  }
+  writeFileSync(occurrences, JSON.stringify(rows));
+
+  const beforeRender = join(habitDir, 'before.svg');
+  const afterRender = join(habitDir, 'after.svg');
+  const first = await serveMcp([
+    { jsonrpc: '2.0', id: 1, method: 'tools/list' },
+    { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'render_handwriting', arguments: { text: 'other er', profile: 'demo', format: 'svg', seed: 7, out: beforeRender } } },
+    { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'discover_habits', arguments: { profile: 'demo', text, occurrences } } },
+    { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'list_habits', arguments: { profile: 'demo' } } },
+  ]);
+
+  const toolNames = first[1].result.tools.map((t) => t.name);
+  for (const n of ['list_habits', 'discover_habits', 'decide_habit', 'set_habits_enabled']) {
+    assert.ok(toolNames.includes(n), n);
+  }
+  assert.equal(toolNames.includes('inspect_habit'), false);
+  assert.equal(toolNames.includes('correct_habit_occurrence'), false);
+
+  for (const id of [3, 4]) {
+    const content = first[id].result.content;
+    assert.equal(content.some((c) => c.type === 'image'), false);
+    const raw = JSON.stringify(content);
+    for (const secret of ['"strokes"', '"occurrences"', 'private-crop-938', 'PRIVATE938', '"sources"', '"overrides"']) {
+      assert.equal(raw.includes(secret), false, `unexpected private field ${secret} in MCP response ${id}`);
+    }
+  }
+
+  const discovered = JSON.parse(first[3].result.content[0].text);
+  assert.ok(discovered.pair_occurrences > 0);
+  const erFinding = discovered.findings.find((f) => f.pair === 'er');
+  const thFinding = discovered.findings.find((f) => f.pair === 'th');
+  assert.ok(erFinding);
+  assert.ok(thFinding);
+  assert.equal(erFinding.occurrences, undefined);
+
+  const second = await serveMcp([
+    { jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'decide_habit', arguments: { profile: 'demo', id: erFinding.id, decision: 'adopt' } } },
+    { jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: 'set_habits_enabled', arguments: { profile: 'demo', enabled: false } } },
+    { jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'discover_habits', arguments: { profile: 'demo', text, occurrences } } },
+    { jsonrpc: '2.0', id: 8, method: 'tools/call', params: { name: 'list_habits', arguments: { profile: 'demo' } } },
+    { jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'render_handwriting', arguments: { text: 'other er', profile: 'demo', format: 'svg', seed: 7, out: afterRender } } },
+  ]);
+
+  for (const id of [5, 6, 7, 8]) {
+    assert.equal(second[id].result.content.some((c) => c.type === 'image'), false);
+    const raw = JSON.stringify(second[id].result.content);
+    assert.equal(raw.includes('"occurrences"'), false);
+    assert.equal(raw.includes('private-crop-938'), false);
+  }
+  assert.equal(JSON.parse(second[5].result.content[0].text).finding.status, 'adopted');
+  assert.equal(JSON.parse(second[6].result.content[0].text).enabled, false);
+  const rediscovered = JSON.parse(second[7].result.content[0].text);
+  assert.equal(rediscovered.enabled, false);
+  assert.equal(rediscovered.findings.find((f) => f.id === erFinding.id).status, 'adopted');
+  assert.equal(JSON.parse(second[8].result.content[0].text).enabled, false);
+  assert.equal(readFileSync(beforeRender, 'utf8'), readFileSync(afterRender, 'utf8'));
+});
+
 test('MCP server: invalid JSON values return Invalid Request and do not stop later lines', () => {
   const p = spawnSync(process.execPath, [join(import.meta.dirname, '..', 'bin', 'penclone.js'), 'mcp'], {
     env: process.env,
