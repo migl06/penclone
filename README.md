@@ -28,12 +28,18 @@ sentences. No account is needed. Your handwriting samples stay on your computer.
 > [docs/known-issues.md](docs/known-issues.md),
 > [docs/decisions.md](docs/decisions.md).
 
-Scanned handwriting import is experimental: it expects the filled-in penclone sample sheet and its manifest, supports print
-handwriting rather than joined cursive, and recovers approximate centre lines from the image. Scan imports contain no pen
-timing, pressure or tilt.
+**Glyph sets:** `auto` uses v1 when a profile has `glyphs.json`, otherwise v2. Current human comparisons are small and still
+distinguish generated writing from the writer's own.
 
-**Glyph sets:** `auto` still uses v1 when a profile has `glyphs.json`. v2 and v3 can be selected with `--glyph-set`, but remain
-experimental: current human comparisons are small and still distinguish generated writing from the writer's own.
+**Experimental (off by default).** These features are not part of the list above. They stay off unless you set
+`PENCLONE_EXPERIMENTAL=1` (or add `--experimental` to a command; for the MCP server, put the variable in its environment):
+
+- *Scanned handwriting import:* expects the filled-in penclone sample sheet and its manifest, supports print handwriting rather
+  than joined cursive, and recovers approximate centre lines from the image. Scan imports contain no pen timing, pressure or tilt.
+- *Glyph set v3* (`--glyph-set v3`): curated letters of the old alphabet sheet; not validated.
+- *Handwriting habit review* (`penclone habit`, four MCP tools): advisory only, never changes the rendering, not validated with other writers.
+
+The status of every feature, with evidence and limits, is in [docs/known-issues.md](docs/known-issues.md#feature-status-what-is-on-by-default-67).
 
 > **How it works:** Write a sample sheet → import → output any text as PDF or editable pen strokes.
 >

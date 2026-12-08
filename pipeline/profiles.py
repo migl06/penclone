@@ -46,6 +46,8 @@ import sys
 import tempfile
 import zipfile
 
+import experimental
+
 VERSION = 1
 SHEETS = {'alphabet-v1': 3}          # sample sheet type -> number of pages (sample-v2 has as many pages as its manifest)
 V2 = 'sample-v2'                     # sample sheet v2: sentences, needs the manifest written by make_sheet.py
@@ -173,6 +175,8 @@ def add_sample_v2(name, pdf, manifest):
     ext = os.path.splitext(pdf)[1].lower()
     if ext not in {'.json', '.pdf', '.png', '.jpg', '.jpeg', '.tif', '.tiff', '.bmp'}:
         sys.exit(f'unsupported sample format: {ext or "(no extension)"}')
+    if ext not in {'.json', '.pdf'}:
+        experimental.require('scan-import')       # an image is a scan
     digest = file_hash(pdf)
     for s in P['sources']:
         old = s.get('sha256')

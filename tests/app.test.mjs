@@ -374,6 +374,13 @@ im.save(${JSON.stringify(sheet)}, dpi=(150, 150))`;
 });
 
 test('MCP habit review exposes aggregate findings only and does not alter rendering', { skip: !hasPython && 'needs Python' }, async () => {
+  process.env.PENCLONE_EXPERIMENTAL = '1';          // habit review is opt-in (#67)
+  try {
+    await habitReviewTest();
+  } finally { delete process.env.PENCLONE_EXPERIMENTAL; }
+});
+
+async function habitReviewTest() {
   const habitDir = join(HOME, 'habit-mcp');
   mkdirSync(habitDir, { recursive: true });
   const text = join(habitDir, 'known.txt');
@@ -453,7 +460,7 @@ test('MCP habit review exposes aggregate findings only and does not alter render
   assert.equal(rediscovered.findings.find((f) => f.id === erFinding.id).status, 'adopted');
   assert.equal(JSON.parse(second[8].result.content[0].text).enabled, false);
   assert.equal(readFileSync(beforeRender, 'utf8'), readFileSync(afterRender, 'utf8'));
-});
+}
 
 test('MCP server: invalid JSON values return Invalid Request and do not stop later lines', () => {
   const p = spawnSync(process.execPath, [join(import.meta.dirname, '..', 'bin', 'penclone.js'), 'mcp'], {
@@ -502,8 +509,10 @@ test('CLI render refuses missing characters unless explicitly allowed', () => {
   assert.ok(existsSync(out));
 });
 
-test('sample sheet instructions describe experimental scan import and its limits', { skip: !hasPython && 'needs Python' }, () => {
-  const sheet = C.sampleSheet({ out: join(HOME, 'scan-guidance.pdf') });
+test('sample sheet instructions describe experimental scan import and its limits only when it is on', { skip: !hasPython && 'needs Python' }, () => {
+  assert.doesNotMatch(C.sampleSheet({ out: join(HOME, 'no-scan-guidance.pdf') }).howToWrite, /scan/i);
+  process.env.PENCLONE_EXPERIMENTAL = '1';
+  const sheet = (() => { try { return C.sampleSheet({ out: join(HOME, 'scan-guidance.pdf') }); } finally { delete process.env.PENCLONE_EXPERIMENTAL; } })();
   assert.match(sheet.howToWrite, /Experimental paper path/);
   assert.match(sheet.howToWrite, /Import the scanned PDF or image with this sheet manifest/);
   assert.match(sheet.howToWrite, /approximate centre lines only/);

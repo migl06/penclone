@@ -28,13 +28,18 @@ vorgegebenen Probensätze. Ein Konto ist nicht nötig. Deine Handschrift-Proben 
 > siehe [docs/paper/realism.md](docs/paper/realism.md). Details:
 > [docs/de/bekannte-probleme.md](docs/de/bekannte-probleme.md), [docs/de/entscheidungen.md](docs/de/entscheidungen.md).
 
-Der Import eingescannter Handschrift ist experimentell: Er erwartet das ausgefüllte penclone-Probeblatt samt Manifest,
-unterstützt Druckschrift statt verbundener Schreibschrift und rekonstruiert nur ungefähre Mittellinien. Zeit, Druck und
-Neigung des Stifts sind in Scans nicht enthalten.
+**Glyphen-Sets:** `auto` verwendet v1, wenn ein Profil `glyphs.json` hat, sonst v2. Die bisherigen kleinen Vergleiche können
+erzeugte Schrift noch von der echten Handschrift unterscheiden.
 
-**Glyphen-Sets:** `auto` verwendet weiterhin v1, wenn ein Profil `glyphs.json` hat. v2 und v3 lassen sich mit `--glyph-set`
-auswählen, bleiben aber experimentell: Die bisherigen kleinen Vergleiche können erzeugte Schrift noch von der echten
-Handschrift unterscheiden.
+**Experimentell (standardmäßig aus).** Diese Funktionen gehören nicht zur Liste oben. Sie bleiben aus, solange du nicht
+`PENCLONE_EXPERIMENTAL=1` setzt (oder `--experimental` an einen Befehl hängst; beim MCP-Server gehört die Variable in dessen Umgebung):
+
+- *Import eingescannter Handschrift:* Er erwartet das ausgefüllte penclone-Probeblatt samt Manifest, unterstützt Druckschrift
+  statt verbundener Schreibschrift und rekonstruiert nur ungefähre Mittellinien. Zeit, Druck und Neigung fehlen in Scans.
+- *Glyphen-Set v3* (`--glyph-set v3`): kuratierte Buchstaben des alten Alphabet-Blatts; nicht validiert.
+- *Gewohnheitsprüfung* (`penclone habit`, vier MCP-Werkzeuge): nur beratend, ändert nie das Rendern, nicht mit anderen Schreibenden geprüft.
+
+Der Stand jeder Funktion mit Beleg und Grenzen steht in [docs/de/bekannte-probleme.md](docs/de/bekannte-probleme.md#funktionsstand-was-standardmäßig-an-ist-67).
 
 > **So funktioniert’s:** Probeblatt schreiben → importieren → beliebigen Text als PDF oder editierbare Stiftzüge ausgeben.
 >

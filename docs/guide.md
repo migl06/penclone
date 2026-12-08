@@ -45,8 +45,8 @@ penclone sample-sheet --out sheet.pdf
   (GoodNotes, Notability, Xournal++ or similar), write with the pen and export the pages as PDF. The app must keep the strokes
   as vector lines in the export; that gives the cleanest result.
 - **Directly in the tablet's browser:** `penclone capture me` prints a link; open it in the browser on the tablet (same Wi-Fi),
-  write with the pen (the finger scrolls), tap “Fertig” – the strokes are imported at once, with time and pressure.
-- **Experimental: on paper and scan it:** fill in the penclone sample sheet, then import the scan or a raster PDF with its
+  write with the pen (the finger scrolls), tap “Done” (“Fertig” on the German page) – the strokes are imported at once, with time and pressure.
+- **Experimental, off by default: on paper and scan it:** (turn it on with `PENCLONE_EXPERIMENTAL=1` or `--experimental`) fill in the penclone sample sheet, then import the scan or a raster PDF with its
   `sheet.json` manifest: `penclone import me written.png --manifest sheet.json`. This recovers approximate centre lines and
   has no timing, pressure or tilt data. It is intended for print handwriting, not cursive; clean, evenly lit scans work best.
   Use a multi-page PDF for a multi-page sample sheet; a single image contains only one page. A scan of *empty* paper as a
@@ -133,6 +133,7 @@ penclone correction remove me c-...
 The correction records the exact word and reason in the local profile; it does not learn from previews or rerolls automatically.
 In MCP, use `save_correction` only after explicit confirmation, `list_corrections` to inspect, and `remove_correction` to undo.
 
+Habit review is experimental and off by default (set `PENCLONE_EXPERIMENTAL=1` or add `--experimental`; see [known issues](known-issues.md)).
 For a profile with a known-text `sample-v2` source, `penclone habit discover PROFILE` maps the expected text to local
 occurrences and finds recurring letter-pair or contextual-form candidates. Separate local `TEXT_FILE OCCURRENCES_JSON`
 arguments remain available for other occurrence sources. Review findings with `penclone habit list`, inspect matched local

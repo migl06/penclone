@@ -3,6 +3,24 @@
 Stand: 16.11.2026. Gefunden beim Aufbau der ersten Glyphen-Bibliothek mit Probeblatt v1 und beim Rendern ganzer Seiten damit.
 English version: [../known-issues.md](../known-issues.md).
 
+## Funktionsstand: was standardmäßig an ist (#67)
+
+Der Standardweg (`help`, die MCP-Werkzeugliste, der Skill, die README-Liste „Working“) enthält nur Funktionen mit einem
+Ende-zu-Ende-Test und einer genannten Grenze. Funktionen ohne Beleg sind **Opt-in**: aus, solange du nicht
+`PENCLONE_EXPERIMENTAL=1` setzt (oder `--experimental` an einen Befehl hängst; beim MCP-Server gehört die Variable in dessen
+Umgebung). Code und Tests bleiben. `penclone help` führt sie mit ihren Grenzen getrennt auf, sobald der Schalter an ist.
+
+| Funktion | Stand | Beleg oder Grenze |
+|---|---|---|
+| Profile aus Vektor-PDF oder Tablet-Aufnahme, Probeblätter (deutsch, englisch), Layout, Papiere, Stifte, PDF/SVG/PNG und bearbeitbare Tinte, `check`, MCP-Server und Skill | **fertig** | Test des installierten Pakets unter Linux und macOS (Job `installed-package`, #59); synthetische Rundläufe; menschliche Vergleiche sind noch klein ([Realismus-Notiz](../paper/realism.md)) |
+| Glyphensatz v2 (Standard für Profile aus Probeblatt v2) | **Standard, Beleg durch Menschen offen** | Nur synthetische Rundläufe; eine Standardbibliothek für alle Profile ist #65 |
+| Optischer und kontextabhängiger Abstand (#23) | **Standard, noch nicht belegt** | In jedem Render benutzt; noch kein gemessener Gewinn. Der Standard ändert sich nur mit den Messungen aus #62: behalten, wenn sie nicht schlechter werden, sonst zurück auf Clearance |
+| Glyphensatz v3 (`--glyph-set v3`) | **Opt-in** | Kuratierte Buchstaben des alten Alphabet-Blatts; kleine menschliche Vergleiche erkennen ihn noch von der eigenen Schrift |
+| Gewohnheitsprüfung (`penclone habit …`, MCP `list_habits`, `discover_habits`, `decide_habit`, `set_habits_enabled`, #43) | **Opt-in** | Nur beratend, ändert nie das Rendern, nicht mit anderen Schreibenden geprüft; `habit discover` findet bei aus PDF importierten Profilen keine Vorkommen (geht mit Capture-JSON oder Vorkommensdateien) |
+| Import gescannter Proben (Bild oder Raster-PDF, #4) | **Opt-in** | Nur Druckschrift, ungefähre Mittellinien, keine Zeit-, Druck- und Neigungsdaten; nicht mit echter Druckschrift geprüft. Gescanntes *Papier* (Vorlagen, `fill`) ist eine eigene, funktionierende Funktion |
+| Statistik der Aufnahmebewegung (#5) | **intern, Forschung** | Als Summen in `layout.json` gespeichert und von `tools/motion_eval.py` gelesen; nicht im Rendern, sonst nirgends sichtbar |
+| Wort bearbeiten (#26) | **nur API** | JavaScript-API ([Anleitung §9](anleitung.md)); kein CLI- oder MCP-Befehl, also gibt es nichts zu schalten |
+
 ## A. Glyphen-Bibliothek (Probeblatt v1)
 
 | # | Problem | Ursache | Stand |
@@ -60,7 +78,7 @@ English version: [../known-issues.md](../known-issues.md).
    bereits OCR-Zeichenfehlerrate, HWD/C2ST und Vergleichstests ([Forschungsnotiz](../paper/realism.md)); die bisherigen
    Blindtests hatten aber nur eine bewertende Person. Breitere Validierung bleibt nötig, bevor ein Glyphen-Set allgemein als
    zuverlässig gilt.
-8. **Lokale Gewohnheitsprüfung ist nicht validiert und nur hinweisend.** `penclone habit` (`list`, `discover`, `inspect`,
+8. **Lokale Gewohnheitsprüfung ist nicht validiert, nur hinweisend und Opt-in** (`PENCLONE_EXPERIMENTAL=1`). `penclone habit` (`list`, `discover`, `inspect`,
    `correct`, `adopt`, `ignore`, `enable`, `disable`) sowie die MCP-Tools (`list_habits`, `discover_habits`,
    `decide_habit`, `set_habits_enabled`) erkennen Kandidaten aus lokalen Known-Text-/Occurrence-Dateien oder
    Probeblatt-v2-Aufnahmen. Ergebnisse ändern das Rendering nie, ihre Genauigkeit ist nicht mit realen Schreibern
