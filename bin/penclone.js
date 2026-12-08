@@ -8,12 +8,14 @@ import { parseArgs } from 'node:util';
 import { createInterface } from 'node:readline/promises';
 import * as C from '../lib/commands.js';
 import { LAYOUT, PAPERS, PENS } from '../engine/index.js';
+import { describeEnvironment } from '../lib/environment.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 const HELP = `penclone - text in your own handwriting
 
 Getting started:
+  penclone setup [--python PATH] [--force]  make a private Python environment (numpy, scipy, pillow) and check poppler
   penclone status [--profile NAME]          what is there and what to do next
   penclone init [--profile NAME]            first start: asks language, output and paper, then shows the next step
 
@@ -165,7 +167,16 @@ const commands = {
       console.log(`profile ${st.profile}: ${st.sources.join(', ') || 'no samples'}${st.ready ? `, ${st.glyphChars} characters${st.measuredLayout ? ', line habits measured' : ''}` : ''}`);
       if (Object.keys(st.preferences).length) console.log(`  preferences: ${Object.entries(st.preferences).map(([k, v]) => `${k}=${v}`).join(' ')}`);
     } else if (st.profiles.length) console.log(`profiles: ${st.profiles.join(', ')}`);
+    console.log(`environment: ${describeEnvironment(st.environment)}`);
     printNext(st);
+  },
+  async setup(argv) {
+    const { values: a } = args(argv, { python: { type: 'string' }, force: { type: 'boolean' } });
+    const r = C.setupEnvironment({ python: a.python, force: a.force, log: (line) => console.log(line) });
+    console.log(r.summary);
+    for (const p of r.problems) console.log(`  ${p.required ? 'missing' : 'optional'}: ${p.say}\n    fix: ${p.fix}`);
+    console.log(r.ready ? 'Ready to import. Next: penclone status' : 'Not ready yet. Run the fix commands above, then: penclone status');
+    if (!r.ready) process.exitCode = 1;
   },
   async init(argv) {
     const { values: a } = args(argv, { profile: { type: 'string' } });

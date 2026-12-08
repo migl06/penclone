@@ -1,6 +1,9 @@
 // End-to-end test of an installed penclone package with synthetic handwriting (issue #59).
 //
-//   node tests/e2e/installed.mjs --bin /path/to/node_modules/.bin/penclone
+//   node tests/e2e/installed.mjs --bin /path/to/node_modules/.bin/penclone [--setup]
+//
+// With --setup the Python environment is not prepared by hand: PYTHON is not passed on, and `penclone setup` creates the
+// private environment (it needs network access to PyPI), as a new user would do it (issue #60).
 //
 // Runs the whole user flow the way a user does: profile, sample sheet, "written" sheet, import, render in every format,
 // check, fill, templates, report, validate, export/import, corrections, capture and the MCP server. It uses only the
@@ -11,28 +14,30 @@
 // Every step asserts the exit status and that no Python traceback reaches the user.
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-const { values } = parseArgs({ options: { bin: { type: 'string' }, keep: { type: 'boolean' } } });
+const { values } = parseArgs({ options: { bin: { type: 'string' }, keep: { type: 'boolean' }, setup: { type: 'boolean' } } });
 if (!values.bin) {
   console.error('usage: node tests/e2e/installed.mjs --bin PATH_TO_INSTALLED_penclone [--keep]');
   process.exit(2);
 }
 const BIN = resolve(values.bin);
 const HERE = import.meta.dirname;
-const PYTHON = process.env.PYTHON || 'python3';
+const BASE_PYTHON = process.env.PYTHON || 'python3';
+let PYTHON = BASE_PYTHON;                       // runs the helper scripts; with --setup it becomes the private environment
 const work = mkdtempSync(join(tmpdir(), 'penclone-e2e-'));
 const at = (...p) => join(work, ...p);
 const env = { ...process.env, PENCLONE_HOME: at('home'), PENCLONE_OUT: at('mcp-out'), NO_COLOR: '1' };
+if (values.setup) delete env.PYTHON;
 
 const noTraceback = (text, what) => assert.ok(!/Traceback \(most recent call last\)|ModuleNotFoundError|FileNotFoundError/.test(text), `${what}: a Python traceback reached the user:\n${text}`);
 
 /** Run the installed penclone; asserts the exit status and the absence of tracebacks. */
-function pc(args, { expect = 0, input } = {}) {
-  const r = spawnSync(BIN, args, { env, input, encoding: 'utf8', timeout: 300000 });
+function pc(args, { expect = 0, input, env: extra } = {}) {
+  const r = spawnSync(BIN, args, { env: extra ?? env, input, encoding: 'utf8', timeout: 900000 });
   const label = `penclone ${args.join(' ')}`;
   if (r.error) throw new Error(`${label}: ${r.error.message}`);
   noTraceback(r.stdout + r.stderr, label);
@@ -55,6 +60,26 @@ function py(script, args) {
 const steps = [];
 const step = (name, fn) => steps.push([name, fn]);
 const TEXT = 'Hallo Welt, das ist ein kurzer Test. Zahlen 12 und 345; Klammern (so) und Fragen?\nZweite Zeile mit Umlauten: ä ö ü ß.';
+
+if (values.setup) {
+  step('setup makes a private Python environment and says it is ready', () => {
+    assert.equal(JSON.parse(pc(['status', '--json'], { expect: 0 })).environment.python.source === 'PYTHON', false);
+    const out = pc(['setup', '--python', BASE_PYTHON]);
+    assert.match(out, /Ready to import/);
+    PYTHON = join(env.PENCLONE_HOME, 'venv', process.platform === 'win32' ? 'Scripts' : 'bin', process.platform === 'win32' ? 'python.exe' : 'python');
+    assert.ok(existsSync(PYTHON), `no ${PYTHON}`);
+    assert.match(pc(['setup']), /Ready to import/, 'a second setup must be harmless');
+  });
+}
+
+step('status checks Node, Python, packages and poppler', () => {
+  const st = JSON.parse(pc(['status', '--json']));
+  assert.equal(st.environment.ok, true, JSON.stringify(st.environment.problems));
+  assert.equal(st.environment.python.found, true);
+  assert.deepEqual(st.environment.packages.filter((p) => !p.ok), []);
+  assert.deepEqual(st.environment.poppler.filter((t) => !t.ok), []);
+  assert.match(pc(['status']), /^environment: Node .*poppler$/m);
+});
 
 step('version and help start', () => {
   assert.match(pc(['--version']), /^\d+\.\d+\.\d+/);
@@ -259,6 +284,44 @@ step('MCP server: initialize, tools/list, render_handwriting, glyph_report', asy
   assertFiles(JSON.parse(by[3].result.content[0].text).files);
   assert.match(JSON.parse(by[4].result.content[0].text).report, /Glyph sets: v2/);
   assert.equal(JSON.parse(by[5].result.content[0].text).ready, true);
+});
+
+step('missing Python packages: status names the fix, import stops before changing the profile', () => {
+  const bare = at('bare-venv');
+  assert.equal(spawnSync(BASE_PYTHON, ['-m', 'venv', '--without-pip', bare], { encoding: 'utf8' }).status, 0, 'could not make a bare venv');
+  const broken = { ...env, PYTHON: join(bare, process.platform === 'win32' ? 'Scripts' : 'bin', process.platform === 'win32' ? 'python.exe' : 'python') };
+  pc(['profile', 'create', 'nopkg'], { env: broken });                       // needs no packages
+  const st = JSON.parse(pc(['status', '--profile', 'nopkg', '--json'], { env: broken }));
+  assert.equal(st.next.id, 'fix-environment');
+  assert.match(st.next.cli, /pip install -r .*requirements\.txt/);
+  assert.deepEqual(st.environment.problems.filter((p) => p.required).map((p) => p.part), ['python-packages']);
+  const sources = () => JSON.parse(readFileSync(join(env.PENCLONE_HOME, 'profiles', 'nopkg', 'profile.json'), 'utf8')).sources.length;
+  for (const args of [['import', 'nopkg', at('written.pdf'), '--manifest', at('sheet.json')], ['report', 'nopkg'], ['profile', 'build', 'nopkg'], ['validate', 'nopkg'],
+    ['template', 'add', 'x', '--profile', 'nopkg', '--from', at('paper-scan.png')], ['fill', at('worksheet.png'), '--fields', at('fields.json'), '--profile', 't']]) {
+    const r = spawnSync(BIN, args, { env: broken, encoding: 'utf8' });
+    assert.equal(r.status, 1, `${args[0]} should stop`);
+    assert.match(r.stderr, /^penclone: Python packages? .*numpy.* Fix: .*pip install/m, `${args[0]}: ${r.stderr}`);
+    noTraceback(r.stderr, args[0]);
+  }
+  assert.equal(sources(), 0, 'a stopped import must not register a sample source');
+  assertFiles(json(['render', '--profile', 't', '--text', TEXT, '--out', at('no-python-needed.pdf')], { env: broken }).files);
+});
+
+step('missing poppler: PNG output and PDF import stop with the install command', () => {
+  const bin = at('no-poppler');
+  mkdirSync(bin);
+  symlinkSync(process.execPath, join(bin, 'node'));
+  const bare = { ...env, PATH: bin, PYTHON: PYTHON.startsWith('/') || /^[A-Za-z]:/.test(PYTHON) ? PYTHON : spawnSync('which', [PYTHON], { encoding: 'utf8' }).stdout.trim() };
+  const st = JSON.parse(pc(['status', '--profile', 'nopkg', '--json'], { env: bare }));
+  assert.ok(st.environment.problems.some((p) => p.part === 'poppler' && p.required && p.fix), JSON.stringify(st.environment.problems));
+  for (const args of [['render', '--profile', 't', '--text', 'Hallo', '--out', at('nopop.png')], ['import', 'nopkg', at('written.pdf'), '--manifest', at('sheet.json')]]) {
+    const r = spawnSync(BIN, args, { env: bare, encoding: 'utf8' });
+    assert.equal(r.status, 1, args[0]);
+    assert.match(r.stderr, /^penclone: poppler \(.*\) is missing; needed to .* Fix: \S+/m, `${args[0]}: ${r.stderr}`);
+    noTraceback(r.stderr, args[0]);
+  }
+  assert.ok(!existsSync(at('nopop.png')));
+  assertFiles(json(['render', '--profile', 't', '--text', TEXT, '--out', at('no-poppler.pdf')], { env: bare }).files);
 });
 
 step('a missing profile fails with one line, not a traceback', () => {

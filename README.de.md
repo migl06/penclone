@@ -65,24 +65,31 @@ Vollständige Liste mit Links und wie tief jede Quelle gelesen wurde: [docs/de/r
 
 ## Installieren
 
-Installiere die veröffentlichte npm-Beta mit Node.js 22, 24 oder 26. Zum Erstellen von Profilen und Importieren von Proben
-brauchst du zusätzlich Python 3 mit `numpy scipy pillow`; Scan- und Arbeitsblatt-Werkzeuge brauchen außerdem poppler
-(`pdftocairo`, `pdftoppm`). Das Rendern eines vorhandenen Profils läuft selbst in Node.js.
+penclone braucht Node.js 22, 24 oder 26. Zum Erstellen von Profilen und Importieren von Proben läuft außerdem Python 3.9 oder
+neuer mit `numpy scipy pillow` (und `matplotlib` für `penclone report --sheet`), und poppler (`pdftocairo`, `pdftoppm`) für
+PDFs, Scans und PNG-Ausgabe. Das Rendern eines vorhandenen Profils läuft allein in Node.js.
+
+```bash
+npm install -g penclone
+penclone setup      # legt eine eigene Python-Umgebung an und installiert die Pakete von PyPI (etwa eine Minute)
+penclone status     # zeigt, was fehlt, mit dem einen Befehl, der es auf deinem System behebt
+```
+
+`setup` kann poppler nicht installieren. `status` nennt den Befehl für dein System, zum Beispiel `sudo apt install poppler-utils`
+oder `brew install poppler`. Setzt du `PYTHON` auf ein eigenes Python, nutzt penclone dieses statt der eigenen Umgebung. Fehlt
+ein Paket oder Programm, bricht ein Befehl mit einer Zeile und dem Fix ab, bevor etwas geändert wird. Windows ist noch nicht
+getestet (#73); `status` sagt das.
+
+`penclone setup` gibt es ab 0.2.0. Für die veröffentlichte Beta `0.1.0-beta.2` legst du die Umgebung von Hand an:
 
 ```bash
 npm install -g penclone@beta
 python3 -m venv "$HOME/.venvs/penclone"
-"$HOME/.venvs/penclone/bin/python" -m pip install numpy scipy pillow
-export PYTHON="$HOME/.venvs/penclone/bin/python"
-sudo apt install poppler-utils              # macOS: brew install poppler
-penclone status                             # erster Schritt nach der Installation
+"$HOME/.venvs/penclone/bin/python" -m pip install numpy scipy pillow matplotlib
+export PYTHON="$HOME/.venvs/penclone/bin/python"      # diese Zeile in deine Shell-Startdatei übernehmen
+sudo apt install poppler-utils                        # macOS: brew install poppler
+penclone status
 ```
-
-Der Tag `beta` verweist auf die aktuelle Beta. Für diese Version kannst du fest `npm install -g penclone@0.1.0-beta.2` verwenden.
-Damit penclone die Python-Umgebung auch in künftigen Terminals verwendet, übernimm `PYTHON` in deine Shell-Startdatei.
-Für `penclone report` installiere zusätzlich `matplotlib` mit
-`"$HOME/.venvs/penclone/bin/python" -m pip install matplotlib`.
-Windows gehört derzeit nicht zum dokumentierten Installations- und Prüfpfad.
 
 ## Drei Zugänge
 

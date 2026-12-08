@@ -23,6 +23,7 @@ Follow `next` (one step). Mention the `optional` steps briefly; do not push them
 
 | next.id | what to do |
 |---|---|
+| `fix-environment` | Python, a Python package or poppler is missing (`next.problems` and `environment.problems` list each with its `fix`). For Python packages ask first, then run `penclone setup` (downloads numpy, scipy, pillow and matplotlib from PyPI into a private environment). Python and poppler cannot be installed by `setup`: give the user the `fix` command (it may need `sudo`), then run `penclone status` again. Never hide the cause behind a retry. |
 | `create-profile` | ask for a profile name, `penclone profile create NAME`, then step `write-samples` |
 | `write-samples` | iPad in the same Wi-Fi: `penclone capture NAME`, give the user the link, wait until it reports the import. Otherwise `penclone sample-sheet --out sheet.pdf`, explain the tablet/vector option and the experimental paper-scan option ([references/writing-samples.md](references/writing-samples.md)), wait for the exported PDF or scan, then `penclone import NAME written.pdf --manifest sheet.json` (or use the image path for a one-page scan). Scan import expects the penclone sheet, is for print handwriting, and has no motion data. |
 | `build` / `build-chars` | `penclone profile build NAME` (with `--only chars` for build-chars) |

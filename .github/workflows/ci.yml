@@ -158,6 +158,8 @@ jobs:
         env:
           PYTHON: ${{ runner.temp }}/venv/bin/python
         run: node tests/e2e/installed.mjs --bin "$RUNNER_TEMP/pkg/install/node_modules/.bin/penclone"
+      - name: Same flow with the environment made by `penclone setup` (no PYTHON variable)
+        run: PYTHON="$(command -v python)" node tests/e2e/installed.mjs --setup --bin "$RUNNER_TEMP/pkg/install/node_modules/.bin/penclone"
 
   publish:
     name: publish to npm
