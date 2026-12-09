@@ -13,6 +13,16 @@ For any non-trivial bug fix, feature, documentation improvement, research task, 
 
 Tiny conversational answers and trivial one-line edits do not need a new issue unless the user asks for an auditable history.
 
+## Research and sources
+
+When you research for an issue, a document or a decision, follow the evidence policy in `docs/decisions.md` §5.
+
+- **Do not limit the search to well-known venues.** Look for theses, student project reports and seminar papers, preprints, project documentation and well-described community experiments as well. For print handwriting, German text and small data they may be the only study.
+- **Use a source only if it is legitimate:** identifiable author or institution, method and data described well enough to check the claim, and a claim the source measured or argues itself. Skip anonymous claims without a method, content farms and pages that only repeat another source; cite the original.
+- **Mark every source with its grade and how deeply you read it:** `peer-reviewed`, `preprint/docs`, `student` or `informal` (definitions in §5), and full text, abstract or summary only. Put the marks in the issue, the pull request and `docs/research.md`, so a reader can tell a standard from a forum post.
+- **A default value or a number in the docs does not rest on a `student` or `informal` source alone.** Mark it as an assumption until it is measured or a source of a higher grade agrees. Prefer the higher grade when two sources agree.
+- Say plainly when you could not read a source in full or could not confirm its venue; do not upgrade a grade to make a claim look stronger.
+
 ## Take only work that fits your model
 
 Each open issue has one `difficulty: 1` to `difficulty: 5` label. The label rates the AI work still to do in that issue, not the work already merged.

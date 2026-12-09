@@ -1,7 +1,9 @@
 # Research: how to render text in someone's own handwriting (with German in mind)
 
 Status: 2026-11-16. Each source states **how deeply it was read**: full text, slides, README, or only an abstract/summary.
-Numbers are only taken from sources that were actually read. German version: [de/recherche.md](de/recherche.md).
+Numbers are only taken from sources that were actually read. Sources added since 2026-12-09 also carry a **grade** in code
+style, `peer-reviewed`, `preprint/docs`, `student` or `informal`, defined in the
+[evidence policy](decisions.md#5-evidence-policy) (#97); an entry without a grade has not been graded yet. German version: [de/recherche.md](de/recherche.md).
 
 ## 1. Glyph-based synthesis: “My Text in Your Handwriting” (Haines, Mac Aodha, Brostow, ACM TOG 2016)
 

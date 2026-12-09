@@ -19,8 +19,9 @@ body:
     attributes:
       label: Evidence
       description: |
-        penclone builds on research (see docs/decisions.md, "Evidence policy"). If you know a paper, standard, specification or
-        measurement that supports the idea, link it here. Otherwise say so – it will be marked as an assumption.
+        penclone builds on research (see docs/decisions.md, "Evidence policy"). If you know a paper, standard, specification,
+        thesis, student project or measurement that supports the idea, link it here and tag each source as peer-reviewed,
+        preprint/docs, student or informal. Otherwise say so – it will be marked as an assumption.
   - type: textarea
     id: alternatives
     attributes:
