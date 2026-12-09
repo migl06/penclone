@@ -133,11 +133,37 @@ iPad, in the CLI and MCP server (Node), and in existing HTML pages. Python stays
 
 Every feature and every default value must come from one of three places, and the docs say which:
 
-1. **a cited source** – paper, standard or specification ([research.md](research.md));
+1. **a cited source** – paper, standard, specification or another legitimate source, marked with its grade (below)
+   ([research.md](research.md));
 2. **a measurement of your own samples** – e.g. your letter proportions or your writing size relative to the line;
 3. otherwise it is marked as an **assumption** in the docs and in the config, so it can be checked later (P4: measure).
 
 The README lists the facts behind each feature.
+
+**Source grades (#97).** A source does not have to come from a well-known venue. For print handwriting, German text and small
+data the only study can be a thesis or a student project. Every cited source carries one tag, next to how deeply it was read:
+
+| Tag | What it is |
+|---|---|
+| `peer-reviewed` | journal or conference paper, standard, specification |
+| `preprint/docs` | preprint or technical report, official documentation, README or model card of a maintained project |
+| `student` | bachelor, master or seminar thesis, student project report, course paper |
+| `informal` | blog post, forum or Q&A answer, tutorial, talk, community experiment |
+
+A source of any grade is usable if it is **legitimate**: the author or institution can be identified, method and data are
+described well enough to check the claim, and the claim is something the source measured or argues itself. Anonymous claims
+without a method, content farms and sources that only repeat another one are not used (cite the original). Prefer the higher
+grade when two sources say the same. The questions to ask come from the grey-literature checklist of Garousi et al.
+([research.md §16](research.md#16-sources-that-are-not-peer-reviewed-how-others-handle-them-checked-2026-12-09)): authority of
+the producer, methodology (stated aim, method, limits), objectivity (vested interest, conclusions supported by the data) and
+date. If a thesis was later published as a paper or book, cite the published version. State a claim from a `student` or
+`informal` source with its source ("according to a bachelor thesis"), not as a plain fact.
+
+Any grade can motivate a hypothesis, a design or a test, and its numbers can be quoted with the grade. A **default value or a
+number in the docs does not rest on a `student` or `informal` source alone**: until it is measured on the writer's samples, or a
+source of a higher grade agrees, it stays marked as an assumption (point 3). The four grades are themselves an assumption about
+what is enough to tell sources apart; entries in `research.md` written before this rule are graded when they are touched,
+unmarked means not yet graded.
 
 **Only what works is on by default (#67).** A feature without an end-to-end test and evidence stays behind an explicit
 opt-in: `PENCLONE_EXPERIMENTAL=1` or `--experimental` (one switch in `lib/experimental.js` and `pipeline/experimental.py`).

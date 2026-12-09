@@ -48,8 +48,11 @@ AI-assisted contributions must also follow the repository-wide issue and history
 ## Evidence policy
 
 penclone tries to base every feature and default on facts ([docs/decisions.md](docs/decisions.md#5-evidence-policy)):
-a cited source (paper, standard, specification), a measurement of real samples, or – if neither exists – a clearly marked
-assumption. Please say in your pull request which of the three applies, and add new sources to `docs/research.md`.
+a cited source (paper, standard, specification, or another legitimate source such as a thesis, a student project or project
+documentation), a measurement of real samples, or – if neither exists – a clearly marked assumption. Please say in your pull
+request which of the three applies, and add new sources to `docs/research.md`. Mark each source with its grade
+(`peer-reviewed`, `preprint/docs`, `student` or `informal`) and how deeply you read it; a default value does not rest on a
+`student` or `informal` source alone (see the evidence policy).
 
 ## Your own files
 
