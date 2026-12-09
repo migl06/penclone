@@ -12,6 +12,6 @@
 
 - [ ] No handwriting samples, glyph files or profiles are included
 - [ ] CI checks pass
-- [ ] Docs updated (English in `docs/`, German in `docs/de/` if the German docs cover the topic)
+- [ ] Docs updated (in English, in `docs/`)
 - [ ] Commit messages in English, imperative mood ("Add …", "Fix …")
 - [ ] No AI attribution in commits or this description (no `Co-authored-by:` for Claude or Copilot, no "Generated with …")
