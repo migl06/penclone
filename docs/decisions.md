@@ -153,7 +153,11 @@ data the only study can be a thesis or a student project. Every cited source car
 A source of any grade is usable if it is **legitimate**: the author or institution can be identified, method and data are
 described well enough to check the claim, and the claim is something the source measured or argues itself. Anonymous claims
 without a method, content farms and sources that only repeat another one are not used (cite the original). Prefer the higher
-grade when two sources say the same.
+grade when two sources say the same. The questions to ask come from the grey-literature checklist of Garousi et al.
+([research.md §16](research.md#16-sources-that-are-not-peer-reviewed-how-others-handle-them-checked-2026-12-09)): authority of
+the producer, methodology (stated aim, method, limits), objectivity (vested interest, conclusions supported by the data) and
+date. If a thesis was later published as a paper or book, cite the published version. State a claim from a `student` or
+`informal` source with its source ("according to a bachelor thesis"), not as a plain fact.
 
 Any grade can motivate a hypothesis, a design or a test, and its numbers can be quoted with the grade. A **default value or a
 number in the docs does not rest on a `student` or `informal` source alone**: until it is measured on the writer's samples, or a

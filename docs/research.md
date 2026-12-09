@@ -418,3 +418,30 @@ evaluation, and limitations criteria have been met with real study results; this
 Treat the first sessions as feasibility work: confirm the instructions, local handling, and rating task are understood,
 and estimate variability for a later sample-size calculation. Do not use this pilot alone to claim that one renderer is
 generally more faithful.
+
+## 16. Sources that are not peer-reviewed: how others handle them (checked 2026-12-09)
+
+Why: the evidence policy ([decisions.md §5](decisions.md#5-evidence-policy), #97) lets penclone cite theses, student work,
+documentation and informal sources if they are marked by grade. This section records what the method and the other
+projects it draws on say. Grades and reading depth as defined in §5.
+
+| Source | Grade | Read | What it says that penclone uses |
+|---|---|---|---|
+| Garousi, Felderer, Mäntylä, *Guidelines for including grey literature and conducting multivocal literature reviews in software engineering*, Information and Software Technology 106, 2019 ([arXiv pre-print](https://arxiv.org/abs/1707.02553)) | `peer-reviewed` | The pre-print text: definition, tier model, Guideline 11 with Table 7, and the worked example. Not the whole paper | Grey literature is graded, not excluded. Two dimensions: expertise of the producer and outlet control, on a continuous range. 1st tier (high control and credibility): books, magazines, **theses**, government reports, white papers; 2nd tier: annual reports, news, presentations, videos, Q&A sites, wiki articles; 3rd tier: blogs, emails, tweets. The tier can differ from the type of source depending on content. Quality checklist (Table 7): authority of the producer, methodology, objectivity, date, position among related sources, novelty, impact, outlet type; scored yes = 1, partly = 0.5, no = 0; "there is no one-size-fits-all quality model". In their example a BSc thesis scores low on authority because the author published nothing else in the field |
+| Adams, Smart, Huff, *Shades of Grey*, Int. J. Management Reviews 19, 2017 (DOI 10.1111/ijmr.12102) | `peer-reviewed` | **Not read**: four hosts refused the fetch (HTTP 403). Its tier model is known only through Garousi et al., who adopted it | – |
+| AACODS checklist (Tyndall, Flinders University; origin a 2008 conference paper) as taught in university library guides, for example [Monash](https://guides.lib.monash.edu/grey-literature/evaluatinggeyliterature) and [UBC](https://guides.library.ubc.ca/greylitforhealth/eval) | `preprint/docs` | Search summaries of the library guides only; the original paper was not read | Six questions for any grey source: authority, accuracy, coverage, objectivity, date, significance. Guides advise cross-checking, because such sources are not peer-reviewed |
+| [Wikipedia, *Reliable sources*](https://en.wikipedia.org/wiki/Wikipedia:Reliable_sources) | `preprint/docs` | About the first half of the page verbatim, the rest as a machine summary | Completed doctoral theses "can be used but care should be exercised"; prefer ones cited in the literature, supervised by recognised specialists or reviewed by independent parties. Unfinished ones are generally not reliable. Master's theses count only if they had significant scholarly influence. Bachelor's theses are not mentioned. A published version of a thesis is usually preferable. arXiv-type preprints are "seldom reliable" but can meet the rules for self-published expert sources. Reliability depends on the claim; a weaker source is attributed in the text ("according to …"), not stated as fact |
+| Library guides to finding theses, for example [QUT](https://www.library.qut.edu.au/search/getstarted/howtofind/theses/) and [University of Duisburg-Essen](https://www.uni-due.de/ub/en/edissertationen_recherche.php) | `preprint/docs` | Search summaries only | Search engines for theses: BASE (with a "theses" filter), OATD (graduate level), NDLTD, CORE; OpenDOAR lists institutional repositories; German dissertations are in the catalogue of the German National Library. Bachelor theses are indexed less well than master and doctoral work. One guide says the DART-Europe portal closed on 1 February 2025; not checked |
+
+**What penclone takes from this.**
+
+1. Keep the type of source apart from its credibility. The tag says what a source is (`student`, `informal`, …); the
+   checklist questions (authority, methodology, objectivity, date) decide whether it is usable. Garousi puts theses in the top
+   grey tier by outlet control, Wikipedia is stricter about master's theses, and one thesis scores low on authority in
+   Garousi's own example. A separate `student` tag keeps these views apart.
+2. A weaker source is allowed but attributed in the text, and does not alone carry a default value.
+3. If a thesis became a paper or book, cite that.
+4. Where to look is listed in `AGENTS.md`.
+
+Limits: the scoring of Garousi et al. is not adopted (no scores, only the questions); the tier model of Adams et al. was
+not read at source; none of this was tested on handwriting topics.
