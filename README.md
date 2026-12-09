@@ -7,7 +7,7 @@
 penclone is an open-source, local text-to-handwriting and handwriting-synthesis tool. It turns your own pen strokes into
 personal print handwriting and editable digital ink. German and English are supported.
 
-[Project page](https://migl06.github.io/penclone/) · [Deutsch](README.de.md) · [User guide](docs/guide.md) · [What's new](CHANGELOG.md) · [Accessibility](ACCESSIBILITY.md)
+[Project page](https://migl06.github.io/penclone/) · [User guide](docs/guide.md) · [What's new](CHANGELOG.md) · [Accessibility](ACCESSIBILITY.md)
 
 penclone turns your sample sentences into reusable letter shapes, then writes typed text with those shapes. Unlike a font
 converter, it uses your own print handwriting and exports editable strokes as well as PDFs and images. It is designed for

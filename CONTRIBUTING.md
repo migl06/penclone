@@ -60,8 +60,7 @@ Put personal scripts, notes and anything tied to your own documents into `local/
 
 ## Documentation
 
-English docs live in `docs/`, German ones in `docs/de/`. If you change a topic that exists in both, update both or say in the
-pull request that the German part still needs updating.
+Write docs in English, in `docs/`. German text is not required: do not add or update German translations with your change.
 
 ## Publishing to npm
 
