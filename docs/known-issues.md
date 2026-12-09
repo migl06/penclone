@@ -1,7 +1,6 @@
 # Known issues
 
 Status: 2026-11-16. Found while building the first glyph library with sample sheet v1 and rendering full pages with it.
-German version: [de/bekannte-probleme.md](de/bekannte-probleme.md).
 
 ## Feature status: what is on by default (#67)
 

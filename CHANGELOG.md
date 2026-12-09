@@ -22,5 +22,4 @@ First packaged beta preview of penclone.
 
 Known limits: generated writing can still be distinguished from the writer's own; quality evaluation across writers and raters
 is incomplete. Joined cursive is unsupported. Scan import is experimental and expects a penclone sample sheet. Installation
-requires Node.js, Python packages, and Poppler for scan and worksheet operations; see the [English guide](docs/guide.md) and
-[German guide](docs/de/anleitung.md).
+requires Node.js, Python packages, and Poppler for scan and worksheet operations; see the [guide](docs/guide.md).

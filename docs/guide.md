@@ -1,6 +1,6 @@
 # User guide
 
-From zero to text in your own handwriting. Deutsch: [de/anleitung.md](de/anleitung.md).
+From zero to text in your own handwriting.
 
 ## 1. Install
 

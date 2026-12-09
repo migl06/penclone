@@ -1,7 +1,6 @@
 # Decisions and roadmap
 
 Status: 2026-11-16. Four open questions, each with the decision and its reasoning. Sources: [research.md](research.md).
-German version: [de/entscheidungen.md](de/entscheidungen.md).
 
 ## 1. German only, or German + English?
 
@@ -18,8 +17,7 @@ German version: [de/entscheidungen.md](de/entscheidungen.md).
 | Important letter pairs | er, en, ch, de, ei, nd, te, in, ie, ge, sch, ck, tz | th, he, in, er, an, re, … |
 
 - Cost of English afterwards: one config file + English sample sentences.
-- Repository, README, code and commits are in English so the project can be found internationally; German docs live in `docs/de/`
-  and `README.de.md`.
+- Repository, README, code and commits are in English so the project can be found internationally.
 
 ## 2. CLI, MCP server or skill?
 
