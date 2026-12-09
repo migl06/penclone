@@ -22,8 +22,7 @@
     "pipeline/*.py",
     "pipeline/requirements.txt",
     "tools/glyph_report.py",
-    "docs/guide.md",
-    "docs/de/anleitung.md"
+    "docs/guide.md"
   ],
   "publishConfig": {
     "access": "public"

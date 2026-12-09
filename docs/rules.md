@@ -1,7 +1,5 @@
 # General glyph rules
 
-German version: [de/regeln.md](de/regeln.md).
-
 These rules are built into the pipeline (`pipeline/build_glyphs.py`). They are **the same for everyone**, users cannot change
 them, and they are changed only through reviewed pull requests. Each rule states its evidence type
 ([evidence policy](decisions.md#5-evidence-policy)): **S** = cited source, **M** = measured on the writer's own samples,
