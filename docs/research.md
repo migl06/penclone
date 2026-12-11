@@ -167,11 +167,41 @@ alone. Keep A8 open. See
 
 ## 9. Neural methods – why not (yet)
 
+Pixel-image generators and an older sequence model (not re-read in #92; the entries are carried over, so treat them as
+assumptions until checked):
+
 | Method | Problem for penclone |
 |---|---|
 | Graves RNN ([sjvasquez/handwriting-synthesis](https://github.com/sjvasquez/handwriting-synthesis)) | English character set without umlauts/ß; no German weights found. |
 | VATr (Pippi et al., CVPR 2023, [paper](https://openaccess.thecvf.com/content/CVPR2023/papers/Pippi_Handwritten_Text_Generation_From_Visual_Archetypes_CVPR_2023_paper.pdf)) | Can generate rare characters via Unifont “archetypes” (interesting for umlauts), but outputs **pixel images** of words, trained on English data. |
-| Diffusion models (DiffusionPen, DiffInk, …) | Pixel images or Chinese script, heavy compute, hard to fit into a page layout. |
+| DiffusionPen and other image diffusion models | Pixel images of words, heavy compute, hard to fit into a page layout. |
+
+**Line-level pen-trajectory generators (checked 2026-12-11, #92).** Two recent models do not fit the one-liner “pixel images
+or Chinese script”: they write a whole line or sentence as a pen trajectory. Both were read from the arXiv HTML and the
+project repository; the PDFs were not fetched, and parts were only read through a machine summary (marked *summary*).
+
+| | DiffInk | CASHG, renamed BoundInk |
+|---|---|---|
+| Source and grade | Paper, arXiv:2509.23624: `peer-reviewed` (arXiv comment “Accepted by ICLR 2026”; the OpenReview page could not be opened). [Repository](https://github.com/awei669/DiffInk) README and LICENSE: `preprint/docs` | arXiv:2604.02103 (J. Shin, S. Hong, J. Bak): `preprint/docs`, no venue stated. v1 (2 Apr 2026) is titled *CASHG: Context-Aware Stylized Online Handwriting Generation*; v3 (20 Sep 2026, “major revision”) is renamed *BoundInk: Boundary-Aware Online Handwriting Generation* |
+| Read | Abstract page, README and LICENSE; about 60 % of the paper text verbatim, the rest (appendices on compute, IAM-OnDB and limits) as *summary* | v1: the first ~30 % verbatim, the rest *summary*; v3: about 80 % verbatim, the end (parts of appendices D–F) *summary*; repository page and README |
+| Output | Pen **trajectory of a whole line**: points (x, y) plus a pen state: pen down, pen up or end of character | Pen **trajectory of a whole sentence**: point deltas (x, y) plus a pen state: PM, PU, EOC (end of character) and CursiveEOC (end of character with the pen still down, i.e. an explicit join) |
+| Style input | Text plus **one reference trajectory** (with its text) | Reference **images** (binary, one channel) in the main model; a trajectory reference only in an exploratory variant. Number of references at inference not stated |
+| Training data and script | Main experiments Chinese: CASIA-OLHWDB 2.0–2.2, 500 sampled writers (400 train, 100 test). English IAM-OnDB only in an appendix (*summary*); the paper says other languages need retraining (*summary*) | English: IAM-OnDB and BRUSH merged; Chinese CASIA-OLHWDB only for comparisons. The paper does not label the data as print or cursive; its method is about cursive joins and word spacing |
+| German, umlauts, print | Not found in the text read verbatim; the summarised part reports none either | Not found in the text read; the summarised parts report none either |
+| Compute | Training from scratch on 4 × RTX A6000: about 16 h (autoencoder) plus about 3 days (diffusion model) (*summary*). Inference: 5 DDIM steps (*summary*); the paper reports 17× the speed of SDT and gives no latency per line | One H100, about 10 days (the paper's wording: “approximately 10 days”). Autoregressive inference; no inference time stated |
+| Licence and weights | Code MIT. Pretrained weights are released (Google Drive, Baidu), but “follow the original license” of CASIA-OLHWDB (the dataset terms were not read) | Repository public (`jinsu0000/cashg-official`), no LICENSE file found, so no licence is stated. No weights found |
+| Stated limits | Latin scripts need retraining (*summary*); paragraph level and other languages are left to the appendix | Broader scripts, unseen character combinations and scarce or mismatched references are future work |
+
+**Conclusion for penclone.** Both models stay off the default path: neither has been shown on German, umlauts or print
+handwriting, each needs days of GPU training on such data first, and the CASHG repository states no licence and offers no
+weights (an assumption from what the text and repositories say, not a test). They could later serve as a comparison baseline
+for line-level tests (#62) and as a source of missing characters; that would change if weights trained on print German exist
+under a licence that allows the use, or a model can be fitted to a few pages of the writer's samples at modest compute, and a
+blind test shows it beating the glyph output. Check the CASIA terms before DiffInk's weights go into any test.
+
+Because these models output trajectories, the old objection “pixel images, hard to fit into a page layout” does not apply to
+them. What remains is control: notes with tables, boxes and formulas need every character placed, which the glyph approach
+does (this is an inference, not a claim of the papers).
 
 For notes with tables, boxes and formulas, the glyph approach is the right choice. Neural models might later help to fill
 **missing characters** in the writer's style.

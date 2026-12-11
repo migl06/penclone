@@ -65,7 +65,7 @@ pen leaves the paper there and the gap has to be inferred.
 text generation write in a style given by a few examples. They are evaluated with image statistics. FID was found
 unsuitable for text images, and the Handwriting Distance (HWD) [6] compares sets of word images in the feature space of a
 network trained on 10,400 synthetic handwriting fonts. It is stable with few samples, which matters for a single writer.
-Sentence-level work points at the boundaries between characters: CASHG [7] adds connectivity and spacing metrics because
+Sentence-level work points at the boundaries between characters: CASHG [7] (later renamed BoundInk) adds connectivity and spacing metrics because
 "even minor boundary artifacts (e.g., spacing or unintended stroke breaks) become salient in long sentences".
 
 **Variation.** Within-writer variation consists of allograph choice and motor noise [8]. Perturbing the parameters of the
@@ -535,7 +535,7 @@ Setup of the HWD environment: [research/README.md](../../research/README.md). Th
 4. J. Wang, C. Wu, Y.-Q. Xu, H.-Y. Shum, L. Ji. *Learning-based cursive handwriting synthesis.* Proc. 8th Int. Workshop on Frontiers in Handwriting Recognition (IWFHR), 2002.
 5. A. Graves. *Generating sequences with recurrent neural networks.* arXiv:1308.0850, 2013.
 6. V. Pippi, F. Quattrini, S. Cascianelli, R. Cucchiara. *HWD: A Novel Evaluation Score for Styled Handwritten Text Generation.* BMVC 2023. arXiv:2310.20316
-7. J. Shin, S. Hong, J. Bak. *CASHG: Context-Aware Stylized Online Handwriting Generation.* arXiv:2604.02103, 2026.
+7. J. Shin, S. Hong, J. Bak. *CASHG: Context-Aware Stylized Online Handwriting Generation.* arXiv:2604.02103v1, April 2026 (preprint, no venue stated). Renamed *BoundInk: Boundary-Aware Online Handwriting Generation* in v3, September 2026; the quotation is from v1.
 8. L. Schomaker. Lecture on within-writer variability, 7th Conference of the International Graphonomics Society, 1995. https://www.ai.rug.nl/~lambert/papers/igs7-1995-TR-lecture.pdf
 9. A. Martín-Albo, R. Plamondon, E. Vidal. *Training of on-line handwriting text recognizers with synthetic text generated using the kinematic theory of rapid human movements.* ICFHR 2014.
 10. D. Lopez-Paz, M. Oquab. *Revisiting Classifier Two-Sample Tests.* ICLR 2017. arXiv:1610.06545
