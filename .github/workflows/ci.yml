@@ -62,7 +62,7 @@ jobs:
             echo "$matches"
             exit 1
           fi
-      - name: Install Python and npm dependencies (no poppler: PDFs are read with pypdfium2, PNG is made in Node)
+      - name: Install Python and npm dependencies (no poppler needed)
         run: |
           pip install -r pipeline/requirements.txt
           npm ci
