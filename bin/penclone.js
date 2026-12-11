@@ -28,7 +28,7 @@ Experimental (on because PENCLONE_EXPERIMENTAL=1 or --experimental is set):
 const helpText = () => `penclone - text in your own handwriting
 
 Getting started:
-  penclone setup [--python PATH] [--force]  make a private Python environment (numpy, scipy, pillow, pypdfium2)
+  penclone setup [--python P|--managed]     make a private Python environment (downloads Python if the system has none)
   penclone status [--profile NAME]          what is there and what to do next
   penclone init [--profile NAME]            first start: asks language, output and paper, then shows the next step
 
@@ -186,8 +186,8 @@ const commands = {
     printNext(st);
   },
   async setup(argv) {
-    const { values: a } = args(argv, { python: { type: 'string' }, force: { type: 'boolean' } });
-    const r = C.setupEnvironment({ python: a.python, force: a.force, log: (line) => console.log(line) });
+    const { values: a } = args(argv, { python: { type: 'string' }, force: { type: 'boolean' }, managed: { type: 'boolean' } });
+    const r = await C.setupEnvironment({ python: a.python, force: a.force, managed: a.managed, log: (line) => console.log(line) });
     console.log(r.summary);
     for (const p of r.problems) console.log(`  ${p.required ? 'missing' : 'optional'}: ${p.say}\n    fix: ${p.fix}`);
     console.log(r.ready ? 'Ready to import. Next: penclone status' : 'Not ready yet. Run the fix commands above, then: penclone status');

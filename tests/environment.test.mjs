@@ -128,20 +128,20 @@ test('the real status of this computer lists every part and never throws', () =>
   assert.match(E.describeEnvironment(st.environment), /^Node \d+\./);
 });
 
-test('setup with PYTHON set does not make a second environment', { skip: skipWindows }, () => {
+test('setup with PYTHON set does not make a second environment', { skip: skipWindows }, async () => {
   process.env.PYTHON = fakePython('py-no-pillow', { missing: ['pillow'] });
   const lines = [];
-  const env = E.setup({ log: (l) => lines.push(l) });
+  const env = await E.setup({ log: (l) => lines.push(l) });
   assert.match(lines.join('\n'), /PYTHON is set, so penclone uses .*py-no-pillow/);
   assert.match(lines.join('\n'), /-m pip install -r/);
   assert.equal(env.ok, false);
 });
 
-test('setup stops with the install command when Python is missing or too old', { skip: skipWindows }, () => {
+test('setup with --python stops with the install command when that Python is missing or too old', { skip: skipWindows }, async () => {
   delete process.env.PYTHON;
-  assert.throws(() => E.setup({ python: join(HOME, 'nothing-here') }), /Python 3 was not found \(".*nothing-here" does not start\)\. Fix: .*then run: penclone setup/);
+  await assert.rejects(E.setup({ python: join(HOME, 'nothing-here') }), /Python 3 was not found \(".*nothing-here" does not start\)\. Fix: .*then run: penclone setup/);
   const old = join(HOME, 'old-python');
   writeFileSync(old, '#!/bin/sh\necho "3 8"\n');
   chmodSync(old, 0o755);
-  assert.throws(() => E.setup({ python: old }), /Python 3\.8 is too old; penclone needs 3\.9 or newer/);
+  await assert.rejects(E.setup({ python: old }), /Python 3\.8 is too old; penclone needs 3\.9 or newer/);
 });
