@@ -1,4 +1,5 @@
 numpy
 scipy
 pillow      # scanned paper and worksheets (scan_paper.py)
+pypdfium2   # reading and rendering PDFs (pdf_strokes.py); PDFium as wheels, no poppler
 matplotlib  # only for tools/glyph_report.py --sheet

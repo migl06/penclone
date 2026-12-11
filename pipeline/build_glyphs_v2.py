@@ -15,12 +15,10 @@ Not yet applied: rules R3 and R5 of docs/rules.md (they were calibrated on sheet
 import argparse
 import json
 import os
-import subprocess
-import tempfile
 
 import numpy as np
 
-from svg_strokes import load
+import pdf_strokes
 from segment_v2 import segment
 from shapes import raster
 from scan_strokes import pages_from_scan
@@ -479,26 +477,20 @@ def pages_from_pdf(pdf, n_pages, manifest=None):
         experimental.require('scan-import')
         return pages_from_scan(pdf, manifest, n_pages)
     res, raster_pages = {}, None
-    with tempfile.TemporaryDirectory() as d:
-        for p in range(1, n_pages + 1):
-            fn = os.path.join(d, f'pg{p}.svg')
-            try:
-                subprocess.run(['pdftocairo', '-svg', '-f', str(p), '-l', str(p), pdf, fn], check=True, capture_output=True)
-            except subprocess.CalledProcessError as e:
-                why = (e.stderr or b'').decode(errors='replace').strip().splitlines()
-                raise SystemExit(f'cannot read page {p} of {os.path.basename(pdf)} as a PDF ({why[-1] if why else "pdftocairo failed"}); '
-                                 'export the written pages again as a PDF without a password')
-            strokes = load(fn)
-            with open(fn, encoding='utf-8') as svg_file:
-                has_image = '<image' in svg_file.read().lower()
-            vector_words = segment({p: strokes}, manifest)[1]['words_ok'] if has_image and manifest else 0
-            if manifest is not None and (not strokes or (has_image and not vector_words)):
-                if raster_pages is None:
-                    experimental.require('scan-import')
-                    raster_pages = pages_from_scan(pdf, manifest, n_pages)
-                res[p] = raster_pages.get(p, [])
-            else:
-                res[p] = strokes
+    try:
+        read = pdf_strokes.read_pages(pdf, range(1, n_pages + 1))
+    except pdf_strokes.PdfReadError as e:
+        raise SystemExit(f'cannot read page {e.page} of {os.path.basename(pdf)} as a PDF ({e}); '
+                         'export the written pages again as a PDF without a password')
+    for p, (strokes, has_image) in read.items():
+        vector_words = segment({p: strokes}, manifest)[1]['words_ok'] if has_image and manifest else 0
+        if manifest is not None and (not strokes or (has_image and not vector_words)):
+            if raster_pages is None:
+                experimental.require('scan-import')
+                raster_pages = pages_from_scan(pdf, manifest, n_pages)
+            res[p] = raster_pages.get(p, [])
+        else:
+            res[p] = strokes
     return res
 
 

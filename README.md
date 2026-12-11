@@ -73,8 +73,9 @@ Full list with links and how deeply each source was read: [docs/research.md](doc
 ## Install
 
 penclone needs Node.js 22, 24, or 26. Creating profiles and importing samples also run Python 3.9 or newer with
-`numpy scipy pillow` (and `matplotlib` for `penclone report --sheet`), and poppler (`pdftocairo`, `pdftoppm`) for PDFs, scans
-and PNG output. Rendering an existing profile itself runs in Node.js alone.
+`numpy scipy pillow pypdfium2` (and `matplotlib` for `penclone report --sheet`). PDFs are read with PDFium, which pip installs
+as part of `pypdfium2`, and PNG output is made in Node.js, so there is no system program to install. Rendering an existing
+profile itself runs in Node.js alone.
 
 ```bash
 npm install -g penclone
@@ -82,12 +83,13 @@ penclone setup      # makes a private Python environment and installs the packag
 penclone status     # lists what is missing, with the one command that fixes it on your system
 ```
 
-`setup` cannot install poppler. `status` names the command for your system, for example `sudo apt install poppler-utils` or
-`brew install poppler`. If you set `PYTHON` to a Python of your own, penclone uses that one instead of the private
-environment. A missing package or program stops a command with one line and its fix before anything is changed. Windows is
+`setup` cannot install Python itself. `status` names the command for your system, for example `sudo apt install python3 python3-venv`
+or `brew install python`. If you set `PYTHON` to a Python of your own, penclone uses that one instead of the private
+environment. A missing package stops a command with one line and its fix before anything is changed. Windows is
 not tested yet (#73); `status` says so.
 
-`penclone setup` exists from 0.2.0. For the published beta, `0.1.0-beta.2`, make the environment by hand:
+`penclone setup` and the poppler-free PDF and PNG handling exist from 0.2.0. The published beta, `0.1.0-beta.2`, still needs
+poppler; make the environment by hand:
 
 ```bash
 npm install -g penclone@beta

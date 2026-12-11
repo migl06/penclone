@@ -5,8 +5,8 @@ From zero to text in your own handwriting.
 ## 1. Install
 
 penclone needs Node.js 22, 24, or 26. Profile creation and sample import also run Python 3.9 or newer with
-`numpy scipy pillow` (and `matplotlib` for `penclone report --sheet`), and poppler (`pdftocairo`, `pdftoppm`) for PDFs, scans
-and PNG output.
+`numpy scipy pillow pypdfium2` (and `matplotlib` for `penclone report --sheet`). PDFs are read with PDFium (installed by pip with
+`pypdfium2`) and PNG output is made in Node.js, so no system program is needed.
 
 ```bash
 npm install -g penclone
@@ -14,11 +14,11 @@ penclone setup      # private Python environment in penclone's data folder, pack
 penclone status     # what is missing, with the one command that fixes it on your system
 ```
 
-`setup` cannot install poppler; `status` names the command (`sudo apt install poppler-utils`, `brew install poppler`, ...).
-Set `PYTHON` to use a Python of your own instead of the private environment. When a package or program is missing, a command
+`setup` cannot install Python itself; `status` names the command (`sudo apt install python3 python3-venv`, `brew install python`, ...).
+Set `PYTHON` to use a Python of your own instead of the private environment. When a package is missing, a command
 stops with one line and its fix before it changes anything. Windows is not tested yet (#73), and `status` says so.
 
-`penclone setup` exists from 0.2.0. With the published beta `0.1.0-beta.2`, make the environment by hand:
+`penclone setup` and the poppler-free PDF and PNG handling exist from 0.2.0. The published beta `0.1.0-beta.2` still needs poppler; make the environment by hand:
 
 ```bash
 npm install -g penclone@beta

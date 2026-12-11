@@ -10,7 +10,7 @@ Nobody measures by hand (docs/decisions.md §12): penclone measures rather than 
 lines and vision-language models are unreliable with exact geometry.
 
 Method (axis-aligned scans; documented as standard image-analysis steps, the parameters are assumptions):
-  1. grey image at 150 dpi (PDF via pdftoppm; images via Pillow, size from their dpi or --width-mm)
+  1. grey image at 150 dpi (PDF via PDFium, see pdf_strokes.py; images via Pillow, size from their dpi or --width-mm)
   2. skew: rotate in 0.1 degree steps within +-3 degrees and keep the angle whose row profile has the largest variance
      (projection-profile deskewing; ruled lines and text rows give sharp peaks only when level)
   3. ink = how much darker a pixel is than the paper (90th percentile of the page); dark = ink > 20 of 255
@@ -24,11 +24,11 @@ Field boxes (worksheets): inside each box, rows where at least 50 % of the box w
 import argparse
 import json
 import os
-import subprocess
-import tempfile
 
 import numpy as np
 from PIL import Image
+
+import pdf_strokes
 
 DPI = 150
 DARK = 20            # ink level (0-255 darker than the paper) that counts as printed (assumption)
@@ -39,13 +39,10 @@ BOX_FRAC = 0.5       # an answer line covers at least this part of its field box
 def load(path, page=1, width_mm=None):
     """Grey image (numpy uint8) and its pixels per mm."""
     if path.lower().endswith('.pdf'):
-        with tempfile.TemporaryDirectory() as d:
-            base = os.path.join(d, 'p')
-            subprocess.run(['pdftoppm', '-r', str(DPI), '-gray', '-png', '-f', str(page), '-l', str(page), '-singlefile',
-                            path, base], check=True)
-            im = Image.open(base + '.png').convert('L')
-            im.load()
-        return np.array(im), DPI / 25.4
+        try:
+            return np.array(pdf_strokes.render_gray(path, page, DPI)), DPI / 25.4
+        except pdf_strokes.PdfReadError as e:
+            raise SystemExit(f'cannot read page {page} of {os.path.basename(path)} as a PDF ({e})')
     im = Image.open(path)
     dpi = im.info.get('dpi', (0, 0))[0]
     im = im.convert('L')

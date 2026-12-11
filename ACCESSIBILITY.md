@@ -4,7 +4,7 @@ penclone aims to make its text-to-handwriting tools usable by as many people as 
 
 ## Supported environments
 
-The documented command-line setup requires a supported Node.js LTS release (22, 24, or 26), Python 3, and Poppler. The README documents package installation examples for Linux and macOS. Other environments may work when these dependencies are available, but are not systematically tested.
+The documented command-line setup requires a supported Node.js LTS release (22, 24, or 26) and Python 3 (from 0.2.0; the beta also needs Poppler). The README documents package installation examples for Linux and macOS. Other environments may work when these dependencies are available, but are not systematically tested.
 
 ## Known limitations
 
@@ -25,7 +25,7 @@ penclone soll seine Werkzeuge zur Umwandlung von Text in Handschrift möglichst 
 
 ## Unterstützte Umgebungen
 
-Die dokumentierte Kommandozeileninstallation benötigt eine unterstützte Node.js-LTS-Version (22, 24 oder 26), Python 3 und Poppler. Die README nennt Installationsbeispiele für Linux und macOS. Andere Umgebungen können funktionieren, wenn diese Abhängigkeiten verfügbar sind, werden aber nicht systematisch getestet.
+Die dokumentierte Kommandozeileninstallation benötigt eine unterstützte Node.js-LTS-Version (22, 24 oder 26) und Python 3 (ab 0.2.0; die Beta braucht zusätzlich Poppler). Die README nennt Installationsbeispiele für Linux und macOS. Andere Umgebungen können funktionieren, wenn diese Abhängigkeiten verfügbar sind, werden aber nicht systematisch getestet.
 
 ## Bekannte Einschränkungen
 

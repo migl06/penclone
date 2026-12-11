@@ -405,6 +405,51 @@ iPad capture page (`lib/capture.js`, P1): a small web server in the local networ
 
 Not done in P3: detect-fields, highlighter, ballpoint ink model (Franke & Rose), pencil grain in PDF.
 
+## 15. PDFs and PNG without poppler (#78)
+
+**Decision: PDFs are read with PDFium through `pypdfium2` (pip), and PNG output is made in Node by rasterising the engine's own
+SVG with resvg compiled to WebAssembly (`@resvg/resvg-wasm`, npm). Poppler is no longer needed.** Poppler was the one dependency
+that neither pip nor npm could install: Homebrew on macOS, a package name that varies on Linux, and no official Windows
+installer (#73).
+
+| Use | Before | Now | File |
+|---|---|---|---|
+| Pen strokes from a vector PDF (sample sheets v1 and v2) | `pdftocairo -svg`, then a parser for the SVG | PDFium page objects: every stroked path, its matrix, its segments | `pipeline/pdf_strokes.py` |
+| Rasterising a scan, a worksheet or an empty page (`scan_paper.py`) | `pdftoppm` | PDFium, grey, at 150 dpi | `pipeline/pdf_strokes.py` |
+| PNG pages and previews | `pdftoppm` on the PDF | resvg on the SVG of the same document | `engine/preview.js` |
+
+**Why these two.** For the Python side the issue named pypdfium2; the alternative PyMuPDF is AGPL-licensed, which does not fit
+penclone's MIT distribution. For PNG there were three options. (a) Rasterise through the Python helper: PNG output would then
+need Python, although rendering is plain Node today and `penclone/node` users would lose it. (c) `pdfjs-dist` with a canvas
+package: the canvas packages are native libraries, which is the kind of dependency this change removes. (b) resvg as WebAssembly
+has no native part, works the same on all three systems, and needs no PDF round trip because the engine already writes the same
+geometry, paper, pen and colour as SVG. Its output differs from poppler's only in anti-aliasing: on a synthetic A4 page at
+200 dpi both images have the same size (1654 x 2339) and a mean absolute grey difference of 0.07 of 255 (measured once on
+synthetic handwriting; the pencil grain filter and a scanned background render as well).
+
+**What changed for the strokes.** PDFium reads the numbers in the file, which poppler's SVG route did not exactly. Measured on
+the synthetic sample sheets (1712 strokes on three A4 pages) and on hand-made PDFs with curves, rectangles, closed paths, several
+sub-paths, filled outlines, form XObjects (also nested), rotated pages, crop boxes and an image:
+
+- the strokes agree with `pdftocairo -svg` to 0.0005 pt (its rounding) wherever the page has a whole-number size and no point lies on
+  a straight line;
+- on A4 (595.28 x 841.89 pt) `pdftocairo -svg` drew the page 0.12 % smaller (it rounds the page up to 596 pt wide), so every
+  coordinate was off by up to 0.7 pt; PDFium agrees with the PDF file itself to 0.005 pt (the PDF has two decimals);
+- `pdftocairo` dropped points that lie exactly on a straight line (cairo merges collinear segments); PDFium keeps them;
+- filled-only paths (outline pens, text, backgrounds) are not strokes, as before; they leave a page without strokes, which is
+  the raster-scan fallback case as before.
+
+`tests/test_pdf_strokes.py` checks the first points against the written strokes, the edge cases, and, where poppler happens to be
+installed, the old route as well. Rule positions measured by `scan_paper.py` on a synthetic worksheet moved by up to 0.17 mm
+(PDFium's are closer to the drawn lines). Profiles already built keep working: their `pgN.svg` files are read as before.
+
+**Licences of the new dependencies** (recorded as the issue asks; read from the package metadata of the versions in use,
+`preprint/docs` grade, not legal advice). `pypdfium2` 5.15.2: BSD-3-Clause and Apache-2.0 for the bindings; the wheel bundles PDFium
+(BSD-3-Clause, The PDFium Authors) and the builds of pdfium-binaries (MIT), with the licence texts of the libraries inside
+PDFium shipped in the wheel. `@resvg/resvg-wasm` 2.6.2: MPL-2.0, no dependencies, about 2.5 MB. MPL-2.0 is a file-level licence:
+penclone installs the package unmodified through npm and copies none of its files, so penclone itself stays MIT. The package is
+pinned to one exact version.
+
 ## Target architecture
 
 ```
@@ -413,7 +458,7 @@ writing sample ─┬─ iPad web capture (strokes + time + pressure, character 
                       │
                 pipeline/ (Python) ──► glyph library (JSON, local, private)
                                               │
-engine/ (JavaScript ES modules with type comments, no DOM, no dependencies):
+engine/ (JavaScript ES modules with type comments, no DOM; only the Node-only PNG writer preview.js has a dependency, §15):
   text ─► layout (line breaking + hyphenation) ─► writer model (glyph choice, spacing, baseline)
        ─► pen renderer (ballpoint | pencil | fineliner | ipad) ─► paper (blank | lined | squared | dotted) ─► SVG/PDF
                                               │
@@ -435,5 +480,5 @@ outputs: pdf · svg · png · xopp · excalidraw · inkml
 | **P3** ✓ | Paper (built-in + own scans) + pens + iPad style; worksheets; CLI, MCP server and skill with full parity | done: [§14](#14-paper-pens-worksheets-mcp-server-and-skill-p3); open: detect-fields, highlighter, ink model |
 | P4 | Measure: OCR error rate (German TrOCR), HWD, blind test | parameters justified |
 | P5 | **Validate the general rules with other writers**, privacy-preserving: `penclone validate` computes only anonymous statistics (no strokes, no images) that volunteers post in an issue | stage 1 (IAM-OnDB) done; tool + issue form done; collecting answers open |
-| P6 | **Packaging and user guide**: one npm package (CLI + MCP server; pipeline ported to TypeScript or shipped via pipx so users need no manual Python setup) + end-user guide (EN/DE) | beta `0.1.0-beta.1` and guide published; `penclone setup` and the dependency checks of `penclone status` (#60) make the Python packages automatic, while Python itself and poppler are still installed by hand (#79, #78), so this roadmap item is still open |
+| P6 | **Packaging and user guide**: one npm package (CLI + MCP server; pipeline ported to TypeScript or shipped via pipx so users need no manual Python setup) + end-user guide (EN/DE) | beta `0.1.0-beta.1` and guide published; `penclone setup` and the dependency checks of `penclone status` (#60) make the Python packages automatic, and poppler is no longer needed (#78, [decisions.md §15](decisions.md#15-pdfs-and-png-without-poppler-78)), while Python itself is still installed by hand (#79), so this roadmap item is still open |
 | later | English language pack, OpenType export | – |

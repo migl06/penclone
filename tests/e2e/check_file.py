@@ -1,14 +1,12 @@
 """Check that a file penclone wrote parses as what its extension says. Exit 1 with a message when it does not.
 
 Usage: python3 check_file.py FILE...
-PDF pages are rasterised with pdftoppm (poppler), the same way penclone's PNG output is made.
+PDF pages are rasterised with PDFium (pypdfium2), the reader that penclone itself uses for PDFs.
 """
 import gzip
 import json
 import os
-import subprocess
 import sys
-import tempfile
 import xml.etree.ElementTree as ET
 
 from PIL import Image
@@ -19,10 +17,12 @@ def check(path):
         raise ValueError('missing or empty')
     ext = path.rsplit('.', 1)[-1].lower()
     if ext == 'pdf':
-        with tempfile.TemporaryDirectory() as d:
-            subprocess.run(['pdftoppm', '-r', '30', '-png', path, os.path.join(d, 'p')], check=True, capture_output=True)
-            if not os.listdir(d):
-                raise ValueError('pdftoppm produced no page')
+        import pypdfium2 as pdfium
+        with pdfium.PdfDocument(path) as doc:
+            if not len(doc):
+                raise ValueError('the PDF has no page')
+            for page in doc:
+                page.render(scale=30 / 72).to_pil().load()
     elif ext == 'svg':
         if not ET.parse(path).getroot().tag.endswith('svg'):
             raise ValueError('not an SVG document')
