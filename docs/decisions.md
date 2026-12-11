@@ -450,6 +450,46 @@ PDFium shipped in the wheel. `@resvg/resvg-wasm` 2.6.2: MPL-2.0, no dependencies
 penclone installs the package unmodified through npm and copies none of its files, so penclone itself stays MIT. The package is
 pinned to one exact version.
 
+## 16. A private Python with a pinned uv (#79)
+
+**Decision: when the computer has no suitable Python 3, `penclone setup` downloads one release of uv from its GitHub releases,
+checks its SHA-256 against a table in the code, and lets uv install a private CPython 3.12 and create the environment.**
+This is option (b) of the issue. A new user then needs only Node.js: `npm i -g penclone && penclone setup && penclone status`.
+
+| Option | Verdict |
+|---|---|
+| (a) ask the user to install uv | moves the hard step, does not remove it |
+| **(b) penclone downloads a pinned uv, checksum checked** | chosen: one small program per OS, no admin rights, one place to audit |
+| (c) keep requiring a system Python and name the exact fix | stays as the fallback when offline and as `--python` / `PYTHON` |
+
+**Order.** `PYTHON` always wins, `--python PATH` is used or refused (never replaced). Otherwise the system Python is tried first, so
+users who have one download nothing; the private Python is used when there is none, when it is older than 3.9, when it cannot
+make a venv, or when pip finds no wheels for it (a Python newer than numpy and scipy support; pip runs with `--only-binary`, so
+this fails in seconds, not after a source build). `--managed` skips the system Python. If the download fails too (offline), the
+message gives both reasons and the system install command.
+
+**What is pinned.** The uv version, the SHA-256 of the archive of each of eight targets (Linux gnu and musl, macOS, Windows; x86-64
+and arm64), and the Python minor version, 3.12, which CI tests. The uv release carries the list of Python builds with their
+SHA-256 inside the binary, so pinning uv also pins the Python patch release (0.13.14: 3.12.16, build 20261201). Checked on that
+version: an archive that does not match is rejected with the expected and the computed hash, tested with a mirror serving a modified archive. The pinned
+checksums were taken from the release's `sha256.sum`, agree with the digest GitHub shows for each asset and, for all eight archives,
+with a hash computed from a fresh download; CI compares the table with the release (`tests/e2e/check_uv_pins.mjs`).
+
+**How it is kept private.** uv and its Python go to `$PENCLONE_HOME/uv`, the environment to `$PENCLONE_HOME/venv` (created with
+`--managed-python`, so the system Python is never taken, and `--no-config`, so a user's `uv.toml` changes nothing). The environment
+is seeded with pip, so it behaves like any venv. The archive is unpacked in a temporary folder next to the target and moved into
+place only after the checksum matched; a failed setup removes the half-made environment.
+
+**Measured** (Linux x86-64, 2026-12-11, PATH holding only `node` and `tar`): `penclone setup` took 49 s on a home
+connection: uv 17.7 MB, CPython 33 MB, then the wheels; the data folder grew by about 150 MB (uv and Python) plus 321 MB for the
+environment, which is the size of numpy, scipy, matplotlib and pypdfium2 themselves. All 28 steps of the installed-package flow
+(`tests/e2e/installed.mjs --private-python`) passed on it.
+
+**Not covered.** Windows is built (`uv.exe`, the zip unpacked with the `tar.exe` of Windows 10 and newer, `Scripts\python.exe`) and CI
+runs `setup --managed` plus `status` on `windows-latest`, but the rest of the flow on Windows is #73. Targets without a pinned
+build (32-bit, FreeBSD, s390x and others) need a system Python; `status` then names the system command. Sources: the uv documentation
+and release assets (`preprint/docs`, read in part), and measurements on synthetic files above.
+
 ## Target architecture
 
 ```

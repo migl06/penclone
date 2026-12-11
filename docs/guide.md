@@ -14,9 +14,14 @@ penclone setup      # private Python environment in penclone's data folder, pack
 penclone status     # what is missing, with the one command that fixes it on your system
 ```
 
-`setup` cannot install Python itself; `status` names the command (`sudo apt install python3 python3-venv`, `brew install python`, ...).
-Set `PYTHON` to use a Python of your own instead of the private environment. When a package is missing, a command
-stops with one line and its fix before it changes anything. Windows is not tested yet (#73), and `status` says so.
+You do not have to install Python first. `setup` uses a Python 3.9 or newer from the system; without one it downloads a pinned
+uv (checked against a SHA-256 in penclone) and lets it install a private Python 3.12 into penclone's data folder, about 50 MB, no
+admin rights. `penclone setup --managed` always does that, `--python PATH` or the `PYTHON` variable use a Python of your own
+and never download one. Offline, `setup` says what it could not fetch and names the system command
+(`sudo apt install python3 python3-venv`, `brew install python`, ...). Everything `setup` adds is in `$PENCLONE_HOME`
+(`venv/` and `uv/`; default `~/.local/share/penclone`): delete both folders to remove it. Node does not read `HTTP_PROXY` for the uv download
+unless `NODE_USE_ENV_PROXY=1` is set (recent Node versions); behind a proxy set it, or install Python yourself. When a package is missing, a command stops with one line and its
+fix before it changes anything. Windows is not tested yet (#73), and `status` says so.
 
 `penclone setup` and the poppler-free PDF and PNG handling exist from 0.2.0. The published beta `0.1.0-beta.2` still needs poppler; make the environment by hand:
 

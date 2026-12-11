@@ -1,9 +1,13 @@
 // End-to-end test of an installed penclone package with synthetic handwriting (issue #59).
 //
-//   node tests/e2e/installed.mjs --bin /path/to/node_modules/.bin/penclone [--setup]
+//   node tests/e2e/installed.mjs --bin /path/to/node_modules/.bin/penclone [--setup | --private-python]
 //
 // With --setup the Python environment is not prepared by hand: PYTHON is not passed on, and `penclone setup` creates the
 // private environment (it needs network access to PyPI), as a new user would do it (issue #60).
+//
+// With --private-python the computer is a fresh account with only Node: the PATH holds nothing but node and tar (and the
+// poppler shims below), so there is no system Python, and `penclone setup` has to download uv and a Python itself (issue #79;
+// needs network access to GitHub and PyPI). The flow then runs on that private Python.
 //
 // Runs the whole user flow the way a user does: profile, sample sheet, "written" sheet, import, render in every format,
 // check, fill, templates, report, validate, export/import, corrections, capture and the MCP server. It uses only the
@@ -16,14 +20,14 @@
 // Every step asserts the exit status and that no Python traceback reaches the user.
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-const { values } = parseArgs({ options: { bin: { type: 'string' }, keep: { type: 'boolean' }, setup: { type: 'boolean' } } });
+const { values } = parseArgs({ options: { bin: { type: 'string' }, keep: { type: 'boolean' }, setup: { type: 'boolean' }, 'private-python': { type: 'boolean' } } });
 if (!values.bin) {
-  console.error('usage: node tests/e2e/installed.mjs --bin PATH_TO_INSTALLED_penclone [--keep]');
+  console.error('usage: node tests/e2e/installed.mjs --bin PATH_TO_INSTALLED_penclone [--keep] [--setup | --private-python]');
   process.exit(2);
 }
 const BIN = resolve(values.bin);
@@ -43,8 +47,16 @@ if (process.platform !== 'win32') {
     chmodSync(file, 0o755);
   }
   env.PATH = `${shims}${delimiter}${process.env.PATH}`;
+  if (values['private-python']) {
+    const only = at('only-node');                  // no python3, no python, nothing else a fresh account would not have
+    mkdirSync(only);
+    symlinkSync(process.execPath, join(only, 'node'));
+    const tar = spawnSync('sh', ['-c', 'command -v tar'], { encoding: 'utf8' }).stdout.trim();
+    if (tar) symlinkSync(tar, join(only, 'tar'));
+    env.PATH = `${shims}${delimiter}${only}`;
+  }
 }
-if (values.setup) delete env.PYTHON;
+if (values.setup || values['private-python']) delete env.PYTHON;
 
 const noTraceback = (text, what) => assert.ok(!/Traceback \(most recent call last\)|ModuleNotFoundError|FileNotFoundError/.test(text), `${what}: a Python traceback reached the user:\n${text}`);
 
@@ -73,6 +85,25 @@ function py(script, args) {
 const steps = [];
 const step = (name, fn) => steps.push([name, fn]);
 const TEXT = 'Hallo Welt, das ist ein kurzer Test. Zahlen 12 und 345; Klammern (so) und Fragen?\nZweite Zeile mit Umlauten: ä ö ü ß.';
+
+if (values['private-python']) {
+  step('with no Python on the computer, status says `penclone setup` fixes it, and setup downloads a private Python', () => {
+    const before = JSON.parse(pc(['status', '--json']));
+    assert.equal(before.environment.python.found, false, 'the PATH of this test must hold no Python');
+    assert.equal(before.environment.problems.find((p) => p.part === 'python').fix, 'penclone setup');
+    assert.equal(before.next.cli, 'penclone setup');
+    const out = pc(['setup']);
+    assert.match(out, /Downloading uv \d+\.\d+\.\d+ .* from https:\/\/github\.com\/astral-sh\/uv\/releases\/download\//);
+    assert.match(out, /Ready to import/);
+    const after = JSON.parse(pc(['status', '--json'])).environment;
+    assert.equal(after.python.source, 'private environment');
+    assert.equal(after.ok, true, JSON.stringify(after.problems));
+    assert.ok(realpathSync(after.python.executable).startsWith(realpathSync(env.PENCLONE_HOME)), `the Python is not inside the penclone data folder: ${after.python.executable}`);
+    PYTHON = join(env.PENCLONE_HOME, 'venv', process.platform === 'win32' ? 'Scripts' : 'bin', process.platform === 'win32' ? 'python.exe' : 'python');
+    assert.match(pc(['setup']), /Ready to import/, 'a second setup must be harmless and must not download again');
+    assert.doesNotMatch(pc(['setup']), /Downloading/);
+  });
+}
 
 if (values.setup) {
   step('setup makes a private Python environment and says it is ready', () => {
