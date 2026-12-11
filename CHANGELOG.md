@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **No system Python needed (#79):** `penclone setup` builds the environment from a system Python 3.9 or newer when there is one, and otherwise (or when pip finds no wheels for it) downloads a pinned uv from its GitHub release, checks the SHA-256, and lets uv install a private Python 3.12 into penclone's data folder. `penclone setup --managed` always does this; `--python PATH` and `PYTHON` still win and never download. `penclone status` now answers a missing or too old Python with `penclone setup`. CI runs the whole user flow on Linux and macOS with no Python on the `PATH`. Every download is listed in [SECURITY.md](SECURITY.md#downloads); the decision is in [docs/decisions.md §16](docs/decisions.md#16-a-private-python-with-a-pinned-uv-79).
+
 - **No more poppler (#78):** PDFs are read with PDFium through `pypdfium2` (a pip package, now in `pipeline/requirements.txt`) and PNG output and previews are made in Node.js with `@resvg/resvg-wasm` (npm). `pdftocairo` and `pdftoppm` are no longer called, `penclone status` no longer asks for poppler, and `penclone setup` installs `pypdfium2`. Stroke coordinates now equal the numbers in the PDF; the old route drew an A4 page 0.12 % smaller. Profiles already built keep working. Rationale, measurements and licences: [docs/decisions.md §15](docs/decisions.md#15-pdfs-and-png-without-poppler-78).
 
 ## 0.1.0-beta.2 — Spacing, habit review, motion evaluation & MCP Registry metadata

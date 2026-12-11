@@ -85,6 +85,15 @@ so rerunning the workflow is safe. When you release a new version, set `version`
 `server.json` (a test checks that they match). To update the pinned `mcp-publisher`, change `MCP_PUBLISHER_VERSION` in
 `.github/workflows/ci.yml` to a release tag you have looked at.
 
+## Updating the pinned uv
+
+`penclone setup` can download a private Python with a pinned uv ([SECURITY.md](SECURITY.md#downloads)). To move to a newer uv, look
+at its release page, then set `UV_VERSION` in `lib/uv.js` and copy the SHA-256 of each archive from the release's `sha256.sum` into
+`UV_ASSETS`. `node tests/e2e/check_uv_pins.mjs` compares the table with the release (CI runs it), and
+`node tests/e2e/installed.mjs --private-python --bin bin/penclone.js` runs the whole user flow on a PATH without Python. The uv version also
+fixes the Python patch release, so test the pipeline on it (`PRIVATE_PYTHON` is the minor version CI tests) and mention the new
+versions in the pull request.
+
 ## Code of conduct
 
 Be kind and constructive. See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).

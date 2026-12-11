@@ -83,10 +83,14 @@ penclone setup      # makes a private Python environment and installs the packag
 penclone status     # lists what is missing, with the one command that fixes it on your system
 ```
 
-`setup` cannot install Python itself. `status` names the command for your system, for example `sudo apt install python3 python3-venv`
-or `brew install python`. If you set `PYTHON` to a Python of your own, penclone uses that one instead of the private
-environment. A missing package stops a command with one line and its fix before anything is changed. Windows is
-not tested yet (#73); `status` says so.
+You do not need to install Python first. `setup` uses a Python 3.9 or newer that is already on the computer; when there is none
+(or its packages have no wheels), it downloads a pinned [uv](https://github.com/astral-sh/uv) from its GitHub release, checks the
+SHA-256, and lets uv install a private Python 3.12 into penclone's data folder (about 50 MB, no admin rights, nothing outside
+that folder). [SECURITY.md](SECURITY.md#downloads) lists every download. `penclone setup --managed` always takes the private
+Python, `--python PATH` or the `PYTHON` variable use a Python of your own and never download one, and offline `setup` says so
+and names the install command of your system, for example `sudo apt install python3 python3-venv` or `brew install python`.
+A missing package stops a command with one line and its fix before anything is changed. Windows is not tested yet (#73);
+`status` says so.
 
 `penclone setup` and the poppler-free PDF and PNG handling exist from 0.2.0. The published beta, `0.1.0-beta.2`, still needs
 poppler; make the environment by hand:
