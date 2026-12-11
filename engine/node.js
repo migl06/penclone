@@ -124,9 +124,9 @@ export async function writeDocument(doc, file, o = {}) {
       return names;
     }
     case 'png': {
-      const { pdfToPng } = await import('./preview.js');
+      const { pagesToPng } = await import('./preview.js');
       const names = many(doc.pages.length, 'png');
-      await pdfToPng(pdf(), names, o.dpi ?? 200);
+      (await pagesToPng(doc, o, o.dpi ?? 200)).forEach((png, i) => writeFileSync(names[i], png));
       return names;
     }
     case 'xopp': writeFileSync(file, gzipSync(toXournal(doc, o))); return [file];

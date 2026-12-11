@@ -62,5 +62,8 @@
     "print-handwriting",
     "personal-handwriting",
     "editable-digital-ink"
-  ]
+  ],
+  "dependencies": {
+    "@resvg/resvg-wasm": "2.6.2"
+  }
 }

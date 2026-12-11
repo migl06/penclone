@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **No more poppler (#78):** PDFs are read with PDFium through `pypdfium2` (a pip package, now in `pipeline/requirements.txt`) and PNG output and previews are made in Node.js with `@resvg/resvg-wasm` (npm). `pdftocairo` and `pdftoppm` are no longer called, `penclone status` no longer asks for poppler, and `penclone setup` installs `pypdfium2`. Stroke coordinates now equal the numbers in the PDF; the old route drew an A4 page 0.12 % smaller. Profiles already built keep working. Rationale, measurements and licences: [docs/decisions.md §15](docs/decisions.md#15-pdfs-and-png-without-poppler-78).
+
 ## 0.1.0-beta.2 — Spacing, habit review, motion evaluation & MCP Registry metadata
 
 - **Optical & contextual spacing (experimental):** Add profile-measured letter/punctuation pair clearance, operator spacing, matched delimiter selection, and held-out spacing evaluation (`tools/spacing_eval.py`). No spacing gain has been shown across writers yet.

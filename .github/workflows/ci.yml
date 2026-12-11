@@ -62,16 +62,16 @@ jobs:
             echo "$matches"
             exit 1
           fi
-      - name: Install Python dependencies and poppler
+      - name: Install Python and npm dependencies (no poppler: PDFs are read with pypdfium2, PNG is made in Node)
         run: |
           pip install -r pipeline/requirements.txt
-          sudo apt-get update -q && sudo apt-get install -y -q poppler-utils
+          npm ci
       - name: No handwriting data in the repository
         run: |
           bad=$(git ls-files | grep -P '\.(pdf|svg|png|zip)$|glyphs[^/]*\.json$|^(samples/(?!README\.md)|profiles/|data/|scans/|local/)' || true)
           if [ -n "$bad" ]; then echo "Personal handwriting data must not be committed:"; echo "$bad"; exit 1; fi
       - name: Python compiles
-        run: python -m py_compile pipeline/*.py tools/*.py tests/e2e/*.py tests/test_multi_sheet.py
+        run: python -m py_compile pipeline/*.py tools/*.py tests/e2e/*.py tests/test_multi_sheet.py tests/test_pdf_strokes.py
       - name: Command line tools start
         run: |
           python pipeline/profiles.py --help
@@ -82,6 +82,8 @@ jobs:
           python pipeline/measure_layout.py --help
           python pipeline/scan_paper.py --help
           python pipeline/validate_profile.py --help
+      - name: Reading PDFs with PDFium (synthetic PDFs)
+        run: python tests/test_pdf_strokes.py
       - name: Sample sheet v2 round trip (synthetic handwriting)
         run: python tests/test_sheet_v2.py
       - name: Scanned handwriting round trip (synthetic scans)
@@ -140,13 +142,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
-      - name: Install poppler
-        run: |
-          if [ "$RUNNER_OS" = macOS ]; then
-            brew install poppler
-          else
-            sudo apt-get update -q && sudo apt-get install -y -q poppler-utils
-          fi
       - name: Create the Python environment a user would make
         run: |
           python -m venv "$RUNNER_TEMP/venv"

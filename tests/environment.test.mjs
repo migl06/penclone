@@ -37,39 +37,38 @@ before(() => {
 after(() => rmSync(HOME, { recursive: true, force: true }));
 
 test('the fix names the install command of the detected system', () => {
-  assert.equal(E.systemFix('poppler', 'darwin'), 'brew install poppler');
-  assert.equal(E.systemFix('python', 'darwin'), 'brew install python');
-  assert.equal(E.systemFix('poppler', 'linux', 'ubuntu debian'), 'sudo apt install poppler-utils');
-  assert.equal(E.systemFix('python', 'linux', 'debian '), 'sudo apt install python3 python3-venv');
-  assert.equal(E.systemFix('poppler', 'linux', 'fedora '), 'sudo dnf install poppler-utils');
-  assert.equal(E.systemFix('poppler', 'linux', 'arch '), 'sudo pacman -S poppler');
-  assert.equal(E.systemFix('poppler', 'linux', 'opensuse-tumbleweed suse opensuse'), 'sudo zypper install poppler-tools');
-  assert.match(E.systemFix('poppler', 'linux', 'someos '), /package manager/);
-  assert.match(E.systemFix('poppler', 'win32'), /scoop install poppler/);
+  assert.equal(E.systemFix('darwin'), 'brew install python');
+  assert.equal(E.systemFix('linux', 'debian '), 'sudo apt install python3 python3-venv');
+  assert.equal(E.systemFix('linux', 'fedora '), 'sudo dnf install python3');
+  assert.equal(E.systemFix('linux', 'arch '), 'sudo pacman -S python');
+  assert.equal(E.systemFix('linux', 'opensuse-tumbleweed suse opensuse'), 'sudo zypper install python3');
+  assert.match(E.systemFix('linux', 'someos '), /package manager/);
+  assert.match(E.systemFix('win32'), /winget install Python/);
 });
 
 test('each pipeline step names what it needs', () => {
   const core = ['numpy', 'scipy', 'pillow'];
+  const withPdf = [...core, 'pypdfium2'];
   assert.deepEqual(E.needsOf('pipeline/make_sheet.py', ['--out', 'a.pdf']).packages, []);
   assert.deepEqual(E.needsOf('pipeline/profiles.py', ['create', 'x']).packages, []);
   assert.deepEqual(E.needsOf('pipeline/profiles.py', ['list']).packages, []);
   assert.deepEqual(E.needsOf('pipeline/profiles.py', ['export', 'x', 'x.zip']).packages, []);
   const add = E.needsOf('pipeline/profiles.py', ['add-sample', 'x', '--pdf', 'w.PDF', '--manifest', 's.json']);
-  assert.deepEqual([add.packages, add.poppler], [core, true]);
-  assert.equal(E.needsOf('pipeline/profiles.py', ['add-sample', 'x', '--pdf', 'w.json', '--manifest', 's.json']).poppler, false, 'a capture needs no poppler');
-  assert.equal(E.needsOf('pipeline/profiles.py', ['add-sample', 'x', '--pdf', 'w.png', '--manifest', 's.json']).poppler, false);
-  assert.equal(E.needsOf('pipeline/profiles.py', ['build', 'demo']).poppler, true, 'demo has a PDF source');
-  assert.equal(E.needsOf('pipeline/profiles.py', ['build', 'nobody']).poppler, false);
+  assert.deepEqual(add.packages, withPdf);
+  assert.deepEqual(E.needsOf('pipeline/profiles.py', ['add-sample', 'x', '--pdf', 'w.json', '--manifest', 's.json']).packages, core, 'a capture needs no PDF reader');
+  assert.deepEqual(E.needsOf('pipeline/profiles.py', ['add-sample', 'x', '--pdf', 'w.png', '--manifest', 's.json']).packages, core);
+  assert.deepEqual(E.needsOf('pipeline/profiles.py', ['build', 'demo']).packages, withPdf, 'demo has a PDF source');
+  assert.deepEqual(E.needsOf('pipeline/profiles.py', ['build', 'nobody']).packages, core);
   assert.deepEqual(E.needsOf('tools/glyph_report.py', ['--profile', 'x']).packages, core);
   assert.deepEqual(E.needsOf('tools/glyph_report.py', ['--profile', 'x', '--sheet', 'a.png']).packages, [...core, 'matplotlib']);
-  assert.equal(E.needsOf('pipeline/scan_paper.py', ['--input', 'a.pdf']).poppler, true);
-  assert.equal(E.needsOf('pipeline/scan_paper.py', ['--input', 'a.png']).poppler, false);
+  assert.deepEqual(E.needsOf('pipeline/scan_paper.py', ['--input', 'a.pdf']).packages, withPdf);
+  assert.deepEqual(E.needsOf('pipeline/scan_paper.py', ['--input', 'a.png']).packages, core);
 });
 
 test('a Python without numpy: one problem with the fix, and the step stops before it starts', { skip: skipWindows }, () => {
   process.env.PYTHON = fakePython('py-no-numpy', { missing: ['numpy', 'scipy'] });
   const env = E.inspectEnvironment();
-  const bad = env.problems.filter((p) => p.required && p.part !== 'poppler');
+  const bad = env.problems.filter((p) => p.required);
   assert.deepEqual(bad.map((p) => p.part), ['python-packages']);
   assert.match(bad[0].say, /numpy, scipy/);
   assert.match(bad[0].fix, /-m pip install -r ".*requirements\.txt"/);
@@ -88,6 +87,16 @@ test('a Python without numpy: one problem with the fix, and the step stops befor
   assert.match(C.python('pipeline/profiles.py', ['list']), /executable/);
 });
 
+test('a Python without pypdfium2 stops PDF import only; captures and PNG scans still run', { skip: skipWindows }, () => {
+  process.env.PYTHON = fakePython('py-no-pdfium', { missing: ['pypdfium2'] });
+  const env = E.inspectEnvironment();
+  assert.deepEqual(env.problems.filter((p) => p.required).map((p) => p.part), ['python-packages']);
+  assert.match(env.problems[0].say, /Python packages missing: pypdfium2/);
+  const stops = () => { try { C.python('pipeline/profiles.py', ['add-sample', 'empty', '--pdf', 'w.pdf', '--manifest', 's.json']); } catch (e) { return e; } return assert.fail('should have thrown'); };
+  assert.match(stops().message, /^Python package pypdfium2 is missing; needed to import a written sample sheet\. Fix: /);
+  assert.match(C.python('pipeline/profiles.py', ['add-sample', 'empty', '--pdf', 'w.json', '--manifest', 's.json']), /executable/, 'a capture needs no PDF reader');
+});
+
 test('a Python that is too old, and a PYTHON that does not start', { skip: skipWindows }, () => {
   process.env.PYTHON = fakePython('py-old', { version: [3, 8, 10] });
   const old = E.inspectEnvironment().problems.find((p) => p.part === 'python');
@@ -100,10 +109,10 @@ test('a Python that is too old, and a PYTHON that does not start', { skip: skipW
 });
 
 test('status makes a missing piece the next step before the first import, never after', () => {
-  const required = { problems: [{ part: 'poppler', required: true, say: 'poppler is missing.', fix: 'sudo apt install poppler-utils' }] };
+  const required = { problems: [{ part: 'python', required: true, say: 'Python 3 was not found.', fix: 'sudo apt install python3 python3-venv' }] };
   const st = C.status({ profile: 'empty', environment: required });
   assert.equal(st.next.id, 'fix-environment');
-  assert.equal(st.next.cli, 'sudo apt install poppler-utils');
+  assert.equal(st.next.cli, 'sudo apt install python3 python3-venv');
   assert.equal(st.ready, false);
   assert.equal(C.status({ profile: 'empty', environment: { problems: [] } }).next.id, 'write-samples');
   const optional = { problems: [{ part: 'platform', required: false, say: 'Windows is not tested yet.', fix: 'use WSL' }] };
@@ -113,8 +122,8 @@ test('status makes a missing piece the next step before the first import, never 
 test('the real status of this computer lists every part and never throws', () => {
   delete process.env.PYTHON;
   const st = C.status({ profile: 'empty' });
-  assert.deepEqual(st.environment.packages.map((p) => p.name), ['numpy', 'scipy', 'pillow', 'matplotlib']);
-  assert.deepEqual(st.environment.poppler.map((t) => t.name), ['pdftocairo', 'pdftoppm']);
+  assert.deepEqual(st.environment.packages.map((p) => p.name), ['numpy', 'scipy', 'pillow', 'pypdfium2', 'matplotlib']);
+  assert.equal('poppler' in st.environment, false, 'poppler is no longer needed (#78)');
   assert.equal(st.environment.node.ok, true);
   assert.match(E.describeEnvironment(st.environment), /^Node \d+\./);
 });

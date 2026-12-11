@@ -15,7 +15,6 @@ process.env.PENCLONE_HOME = HOME;
 process.env.PENCLONE_OUT = join(HOME, 'out');
 const C = await import('../lib/commands.js');
 const hasPython = !spawnSync('python3', ['-c', 'import numpy, PIL']).status;
-const hasPoppler = !spawnSync('pdftoppm', ['-v']).error;
 const hasMatplotlib = spawnSync('python3', ['-c', 'import matplotlib']).status === 0;
 
 function glyphs() {
@@ -42,6 +41,24 @@ before(() => {
   writeFileSync(join(d, 'glyphs.json'), JSON.stringify(glyphs()));
 });
 after(() => rmSync(HOME, { recursive: true, force: true }));
+
+test('PNG output is made in Node: the page size at the dpi, one file per page, ink on white (#78)', async () => {
+  mkdirSync(join(HOME, 'png'));
+  const size = (file) => { const b = readFileSync(file); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
+  const one = await C.render({ text: 'Hallo Welt § @', out: join(HOME, 'png', 'one.png'), allowMissing: true });
+  assert.deepEqual(one.files.map((f) => f.split('/').pop()), ['one.png']);
+  assert.deepEqual(size(one.files[0]), [1654, 2339], 'A4 at 200 dpi');
+  assert.deepEqual([...readFileSync(one.files[0]).subarray(0, 4)], [0x89, 0x50, 0x4e, 0x47]);
+  const blank = await C.render({ text: ' ', out: join(HOME, 'png', 'blank.png'), allowMissing: true });
+  assert.notDeepEqual(readFileSync(one.files[0]), readFileSync(blank.files[0]), 'the handwriting is drawn');
+  const many = await C.render({ text: 'Hallo Welt. '.repeat(900), out: join(HOME, 'png', 'many.png'), allowMissing: true });
+  assert.ok(many.files.length > 1);
+  assert.deepEqual(many.files.map((f) => f.split('/').pop().replace(/\d+/, 'N')), many.files.map(() => 'many-N.png'));
+  for (const style of [{ pen: 'pencil', output: 'ipad' }, { paper: 'squared' }]) {
+    const r = await C.render({ text: 'Hallo', out: join(HOME, 'png', `${style.pen ?? style.paper}.png`), allowMissing: true, ...style });
+    assert.ok(readFileSync(r.files[0]).length > 1000, JSON.stringify(style));
+  }
+});
 
 test('status: ready, with optional steps for preferences and missing common characters', () => {
   const st = C.status({ environment: { problems: [] } });           // independent of what this computer has installed
@@ -275,7 +292,7 @@ test('MCP server: handshake, tools, a call, errors', async () => {
     { jsonrpc: '2.0', method: 'notifications/initialized' },
     { jsonrpc: '2.0', id: 2, method: 'tools/list' },
     { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'render_handwriting', arguments: { text: 'Hallo §', out: join(HOME, 'out', 'mcp-no-preview.pdf') } } },
-    { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'render_handwriting', arguments: { text: 'Hallo §', out: join(HOME, 'out', 'mcp-preview.pdf'), preview: hasPoppler, allow_missing: true } } },
+    { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'render_handwriting', arguments: { text: 'Hallo §', out: join(HOME, 'out', 'mcp-preview.pdf'), preview: true, allow_missing: true } } },
     { jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'render_handwriting', arguments: { text: 'x', output: 'tablet' } } },
     { jsonrpc: '2.0', id: 6, method: 'unknown/method' },
     { jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'glyph_report', arguments: { profile: 'demo' } } },
@@ -296,7 +313,7 @@ test('MCP server: handshake, tools, a call, errors', async () => {
   assert.match(c3[1].text, /Ask the user/);
   assert.equal(c3.some((c) => c.type === 'image'), false);
   const c4 = res[4].result.content;
-  assert.equal(c4.some((c) => c.type === 'image'), hasPoppler);
+  assert.ok(c4.some((c) => c.type === 'image'), 'the preview is a PNG image');
   const { files: files3, ...data3 } = noConsent;
   const { files: files4, ...data4 } = JSON.parse(c4[0].text);
   delete data3.confirmationRequired;
@@ -351,11 +368,11 @@ im.save(${JSON.stringify(sheet)}, dpi=(150, 150))`;
   const firstOut = join(HOME, 'out', 'fill-no-preview.pdf');
   const res = await serveMcp([
     { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'fill_page', arguments: { sheet, fields, out: firstOut } } },
-    { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'fill_page', arguments: { sheet, fields, out: join(HOME, 'out', 'fill-preview.pdf'), preview: hasPoppler, allow_missing: true } } },
+    { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'fill_page', arguments: { sheet, fields, out: join(HOME, 'out', 'fill-preview.pdf'), preview: true, allow_missing: true } } },
   ]);
   const c1 = res[1].result.content, c2 = res[2].result.content;
   assert.equal(c1.some((c) => c.type === 'image'), false);
-  assert.equal(c2.some((c) => c.type === 'image'), hasPoppler);
+  assert.ok(c2.some((c) => c.type === 'image'), 'the preview is a PNG image');
   const json1 = JSON.parse(c1[0].text), json2 = JSON.parse(c2[0].text);
   assert.equal(json1.confirmationRequired, true);
   assert.deepEqual(json1.files, []);

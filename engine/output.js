@@ -1,6 +1,6 @@
 // @ts-check
 /* Output writers from the geometry of layout.js: SVG, PDF, and editable ink (Xournal++, InkML, Excalidraw).
- * No DOM and no dependencies; compression (PDF streams, .xopp) is passed in by the caller (node:zlib in node.js).
+ * No DOM and no dependencies (the Node-only PNG writer preview.js is the one exception); compression (PDF streams, .xopp) is passed in by the caller (node:zlib in node.js).
  *
  * Strokes of one line that share a stroke width are joined into one path (docs/known-issues.md, C3). Strokes are written as
  * straight segments: compared at 600 dpi, smoothing them with quadratic curves through the segment midpoints made no visible

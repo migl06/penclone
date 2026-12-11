@@ -1,4 +1,7 @@
-"""Read pen strokes from an SVG page exported from an iPad PDF (pdftocairo -svg).
+"""Read pen strokes from an SVG page of sample sheet v1 (pgN.svg).
+
+Profiles made before penclone used PDFium (pdf_strokes.py) hold SVG files that pdftocairo wrote; new ones hold the SVG that
+pdf_strokes.write_svg writes. This reader takes both.
 
 Every stroked <path> becomes one stroke: an (N, 2) array of points in page
 coordinates. Cubic Bezier segments are flattened into 6 line segments each.

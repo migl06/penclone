@@ -21,11 +21,14 @@ AI-assisted contributions must also follow the repository-wide issue and history
 3. Run the checks locally (the same ones CI runs):
    ```bash
    pip install -r pipeline/requirements.txt
+   npm install
    python3 -m py_compile pipeline/*.py tools/*.py
    node --check engine/handwriting.js
    ```
    CI also installs the packed npm package into an empty folder and runs the whole user flow with synthetic handwriting
-   (job `installed-package`, Ubuntu and macOS). To run it yourself, with poppler and the Python packages installed:
+   (job `installed-package`, Ubuntu and macOS). Poppler is not needed: PDFs are read with `pypdfium2` and PNG is made by
+   `@resvg/resvg-wasm`. The test puts programs named `pdftoppm` and `pdftocairo` that fail on the `PATH`, so any new call to
+   poppler is caught. To run it yourself, with the Python packages installed:
    ```bash
    npm pack --pack-destination /tmp/pkg && npm install --prefix /tmp/pkg/install --ignore-scripts /tmp/pkg/penclone-*.tgz
    PYTHON=python3 node tests/e2e/installed.mjs --bin /tmp/pkg/install/node_modules/.bin/penclone

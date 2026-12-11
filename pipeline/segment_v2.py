@@ -1,6 +1,6 @@
 """Assign the strokes of a written sample sheet v2 to characters (the sentence of every line is known).
 
-Input : strokes per page (svg_strokes.load of a pdftocairo SVG) + the manifest written by make_sheet.py.
+Input : strokes per page (pdf_strokes.read_pages) + the manifest written by make_sheet.py.
 Output: occurrences, one per character that could be matched safely:
         {char, pos (position in the word: initial|medial|final|single), strokes (pt), baseline (pt), line, page}
 

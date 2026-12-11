@@ -1,7 +1,7 @@
 """Build the glyph library (glyphs.json) from three handwritten sample pages.
 
 Usage:
-    pdftocairo -svg -f N -l N samples.pdf <svg-dir>/pgN.svg   # for N = 1..3
+    python3 profiles.py create NAME --pdf samples.pdf   # writes the strokes of pages 1..3 as <svg-dir>/pgN.svg
     python3 build_glyphs.py --svg-dir <svg-dir> --out glyphs.json
 
 Each sample page contains every character once, so every character gets one

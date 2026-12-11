@@ -123,11 +123,17 @@ def create(name, pdf=None, sheet='alphabet-v1', langs=('de',)):
         return P
     if sheet not in SHEETS:
         sys.exit(f'unknown sample sheet {sheet!r}; known: {", ".join(SHEETS)}')
+    import pdf_strokes          # needs numpy, which profile management otherwise does not
     src = os.path.join(d, 'samples', sheet)
     os.makedirs(src)
+    try:
+        pages = pdf_strokes.read_pages(pdf, range(1, SHEETS[sheet] + 1))
+    except pdf_strokes.PdfReadError as e:
+        shutil.rmtree(d, ignore_errors=True)
+        sys.exit(f'cannot read page {e.page} of {os.path.basename(pdf)} as a PDF ({e})')
     shutil.copy(pdf, os.path.join(src, os.path.basename(pdf)))
-    for n in range(1, SHEETS[sheet] + 1):
-        subprocess.run(['pdftocairo', '-svg', '-f', str(n), '-l', str(n), pdf, os.path.join(src, f'pg{n}.svg')], check=True)
+    for n, (strokes, _) in pages.items():          # pgN.svg: the strokes of page N, read back by svg_strokes.load
+        pdf_strokes.write_svg(strokes, os.path.join(src, f'pg{n}.svg'), *pdf_strokes.page_size(pdf, n))
     P = {'name': name, 'version': VERSION, 'created': datetime.date.today().isoformat(), 'languages': list(langs),
          'sources': [{'id': sheet, 'sheet': sheet, 'file': os.path.basename(pdf), 'pages': SHEETS[sheet],
                       'added': datetime.date.today().isoformat()}],

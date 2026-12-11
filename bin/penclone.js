@@ -28,7 +28,7 @@ Experimental (on because PENCLONE_EXPERIMENTAL=1 or --experimental is set):
 const helpText = () => `penclone - text in your own handwriting
 
 Getting started:
-  penclone setup [--python PATH] [--force]  make a private Python environment (numpy, scipy, pillow) and check poppler
+  penclone setup [--python PATH] [--force]  make a private Python environment (numpy, scipy, pillow, pypdfium2)
   penclone status [--profile NAME]          what is there and what to do next
   penclone init [--profile NAME]            first start: asks language, output and paper, then shows the next step
 
