@@ -3,7 +3,7 @@
 A profile keeps everything penclone knows about one person's handwriting,
 outside the repository so it survives updates and re-downloads:
 
-    $PENCLONE_HOME/profiles/<name>/          (default: ~/.local/share/penclone, on Windows %LOCALAPPDATA%\penclone)
+    $PENCLONE_HOME/profiles/<name>/          (default: ~/.local/share/penclone, on Windows %LOCALAPPDATA%/penclone)
         profile.json        name, languages, sample sources, rules, change log
         samples/<source>/   the sample PDF and its extracted pages (pg1.svg ...)
         glyphs.json         glyph library built from the samples + rules
