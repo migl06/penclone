@@ -1,7 +1,7 @@
 // @ts-check
 /* Node-only helpers: find profiles, read glyph libraries, measured layout and paper templates, write every output format.
  * Profiles live outside the repository (docs/decisions.md §6): $PENCLONE_HOME/profiles/<name>/, default
- * ~/.local/share/penclone (same rule as pipeline/profiles.py). */
+ * ~/.local/share/penclone, on Windows %LOCALAPPDATA%\\penclone (same rule as pipeline/profiles.py). */
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve as resolvePath } from 'node:path';
@@ -12,7 +12,9 @@ import { toExcalidraw, toInkML, toPDF, toSVG, toXournal } from './output.js';
 
 export function profilesHome() {
   const base = process.env.PENCLONE_HOME
-    || join(process.env.XDG_DATA_HOME || join(homedir(), '.local', 'share'), 'penclone');
+    || join(process.platform === 'win32'
+      ? (process.env.LOCALAPPDATA || join(homedir(), 'AppData', 'Local'))
+      : (process.env.XDG_DATA_HOME || join(homedir(), '.local', 'share')), 'penclone');
   return join(base, 'profiles');
 }
 

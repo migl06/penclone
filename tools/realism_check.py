@@ -41,7 +41,8 @@ TWIN_PCT = 5
 
 def profile_dir(name):
     base = os.environ.get('PENCLONE_HOME') or os.path.join(
-        os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share'), 'penclone')
+        (os.environ.get('LOCALAPPDATA') or os.path.expanduser('~/AppData/Local')) if os.name == 'nt'
+        else (os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share')), 'penclone')
     return name if os.path.exists(os.path.join(name, 'profile.json')) else os.path.join(base, 'profiles', name)
 
 
