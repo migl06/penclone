@@ -22,7 +22,7 @@ import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { delimiter, join, resolve } from 'node:path';
+import { delimiter, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 const { values } = parseArgs({ options: { bin: { type: 'string' }, keep: { type: 'boolean' }, setup: { type: 'boolean' }, 'private-python': { type: 'boolean' } } });
@@ -59,6 +59,12 @@ if (process.platform !== 'win32') {
     if (tar) symlinkSync(tar, join(only, 'tar'));
     env.PATH = `${shims}${delimiter}${only}`;
   }
+}
+if (process.platform === 'win32' && values['private-python']) {
+  // A fresh account: Node and the Windows system folder (tar.exe, which unpacks uv) only, no Python launcher, no hosted-toolcache Python.
+  const sys32 = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32');
+  env.PATH = [dirname(process.execPath), sys32, process.env.SystemRoot ?? 'C:\\Windows'].join(delimiter);
+  env.Path = env.PATH;
 }
 if (values.setup || values['private-python']) delete env.PYTHON;
 
