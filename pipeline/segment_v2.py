@@ -148,3 +148,37 @@ def segment(pages_strokes, manifest, templates=None, scale=None, limit=0.9, mean
                                 'line': li, 'page': page, 'word': (li, k), 'ci': ci, 'join_in': None, 'join_out': None})
                     stats['chars'] += 1
     return occ, stats
+
+
+GATE_MIN_IOU = 0.6             # boxes of the two cuts of one letter must overlap at least this much (assumption, #63)
+
+
+def _box(o):
+    a = np.concatenate([np.asarray(s, float) for s in o['strokes']])
+    return a[:, 0].min(), a[:, 1].min(), a[:, 0].max(), a[:, 1].max()
+
+
+def _iou(a, b):
+    w = min(a[2], b[2]) - max(a[0], b[0])
+    h = min(a[3], b[3]) - max(a[1], b[1])
+    inter = max(w, 0.0) * max(h, 0.0)
+    union = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter
+    if union <= 0:                                   # a cut that is a point or a straight line has no area
+        return 1.0 if max(abs(x - y) for x, y in zip(a, b)) < 1e-6 else 0.0
+    return inter / union
+
+
+def agreement_gate(aligned, strict, min_iou=GATE_MIN_IOU):
+    """Keep a letter cut of the template alignment only if the cluster counting (no templates) cut the same letter of the
+    same word at the same place: same character, and the boxes of the two cuts overlap with IoU >= min_iou.
+    Both run on the same strokes, so no person has to look at a cut. Words that only the alignment could cut (joined
+    letters, where cluster counting finds the wrong number of groups) are rejected as well: the gate trades coverage for
+    clean letters (#63); coverage has to come from more written text, not from a looser gate.
+    Returns (kept, rejected); the input order is kept, so the result is deterministic."""
+    ref = {(o['word'], o['ci']): o for o in strict if o.get('word') is not None}
+    kept, rejected = [], []
+    for o in aligned:
+        r = ref.get((o.get('word'), o.get('ci')))
+        ok = r is not None and r['char'] == o['char'] and _iou(_box(o), _box(r)) >= min_iou
+        (kept if ok else rejected).append(o)
+    return kept, rejected
