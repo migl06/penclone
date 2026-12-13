@@ -19,7 +19,7 @@ import os
 import numpy as np
 
 import pdf_strokes
-from segment_v2 import segment
+from segment_v2 import segment, agreement_gate
 from shapes import raster
 from scan_strokes import pages_from_scan
 import experimental
@@ -406,20 +406,25 @@ def letter_spacing(occ, sc, xh_em=XH_EM, samples=False):
     return (res, v) if samples else res
 
 
-def build(occ, max_variants=MAX_VARIANTS, max_cost=None, narrow=NARROW, links=False):
+def build(occ, max_variants=MAX_VARIANTS, max_cost=None, narrow=NARROW, links=False, rejected=()):
     """max_variants: variants kept per character (farthest-point choice); None keeps every occurrence that passed the
     outlier checks, so letter shapes appear as often as the writer used them.
     max_cost: occurrences whose alignment cost (align_v2) is higher are not used as variants (they still count for the
     measurements); a word is accepted up to the alignment limit, but its least certain letters may be cut wrongly.
     narrow: horizontal scale of the glyphs (0.9 was set by eye early on; 1.0 keeps the writer's proportions).
     links: give every variant an id and, where the next letter of the same source word is a variant too, its id ('nx')
-    and the clearance between the two in em ('ng'), so the renderer can continue a source word (unit selection)."""
+    and the clearance between the two in em ('ng'), so the renderer can continue a source word (unit selection).
+    rejected: cuts that the agreement gate (segment_v2.agreement_gate) removed before the build. They only appear in the
+    report: 'gate_rejected' per character, and 'found' counts them too (found = passed the gate + rejected)."""
     norm, sc, xh_pt = normalise(occ)
     by = {}
     for o in norm:
         by.setdefault(o['char'], []).append(o)
     report = {'scale_em_per_pt': sc, 'xheight_pt': xh_pt, 'chars': {}, 'proportions': {}}
     out, ids = {}, {}
+    gate_rej = {}
+    for o in rejected:
+        gate_rej[o['char']] = gate_rej.get(o['char'], 0) + 1
     for ch, items in by.items():
         if max_cost is not None:
             items = [o for o in items if o.get('cost') is None or o['cost'] <= max_cost]
@@ -436,7 +441,10 @@ def build(occ, max_variants=MAX_VARIANTS, max_cost=None, narrow=NARROW, links=Fa
             out[ch].append(g)
             if links and o.get('word') is not None:
                 ids[(o['word'], o.get('ci'))] = g
-        report['chars'][ch] = {'found': len(items), 'kept': len(keep), 'variants': len(chosen)}
+        report['chars'][ch] = {'found': len(items) + gate_rej.get(ch, 0), 'kept': len(keep), 'variants': len(chosen),
+                               'gate_rejected': gate_rej.get(ch, 0)}
+    for ch, n in gate_rej.items():                   # every cut of this character was rejected
+        report['chars'].setdefault(ch, {'found': n, 'kept': 0, 'variants': 0, 'gate_rejected': n})
 
     def med_top(chars):
         v = [-np.concatenate(o['strokes'])[:, 1].min() for c in chars for o in by.get(c, [])]
@@ -501,15 +509,22 @@ def xheight_pt(occ):
     return normalise(occ)[2]
 
 
-def sheet_occurrences(pdf, man, templates=None, limit=0.9):
-    """Segment one written sheet into letters; with templates a strict first pass gives the size for the aligned second pass."""
+def sheet_occurrences(pdf, man, templates=None, limit=0.9, gate=True):
+    """Segment one written sheet into letters; with templates a strict first pass gives the size for the aligned second pass.
+    With templates and gate=True the aligned cuts must agree with the strict cuts (segment_v2.agreement_gate); the result
+    then carries the rejected cuts in stats['gate_rejected']. Without templates there is only one segmentation and no gate."""
     pages = pages_from_pdf(pdf, max(l['page'] for l in man['lines']), man)
     occ, stats = segment(pages, man)
     if templates:
         from align_v2 import Templates
         sc = normalise(occ)[1]                      # size from the strictly matched words
         print(f'strict pass: {stats["words_ok"]}/{stats["words"]} words, scale {sc:.4f} em/pt')
+        strict = occ
         occ, stats = segment(pages, man, Templates(json.load(open(templates, encoding='utf-8'))), sc, limit)
+        if gate:
+            occ, rejected = agreement_gate(occ, strict)
+            stats['gate_rejected'] = rejected
+            print(f'agreement gate: {len(occ)} of {len(occ) + len(rejected)} cuts kept')
     return occ, stats
 
 
@@ -535,6 +550,8 @@ def merge_sheets(sheets):
         for key in ('lines', 'words', 'words_ok', 'chars'):
             stats[key] += st[key]
         stats['skipped'] += [(li + line_off, why) for li, why in st['skipped']]
+        if 'gate_rejected' in st:
+            stats.setdefault('gate_rejected', []).extend(st['gate_rejected'])
         line_off += len(man['lines'])
         page_off += max(l['page'] for l in man['lines'])
     return merged, stats, xhs
@@ -547,6 +564,8 @@ def main():
     ap.add_argument('--manifest', required=True, action='append', help='sheet.json written by make_sheet.py (one per --pdf)')
     ap.add_argument('--templates', help='glyph JSON used as templates to align joined letters (e.g. a sheet-v1 glyphs.json)')
     ap.add_argument('--limit', type=float, default=0.9, help='largest accepted shape cost of one character with --templates (stricter = cleaner, fewer words)')
+    ap.add_argument('--no-gate', action='store_true',
+                    help='with --templates, keep every aligned cut (default: keep a cut only if cluster counting cut the same letter at the same place, #63)')
     ap.add_argument('--out', default='glyphs.json')
     ap.add_argument('--report', help='write the coverage report as JSON')
     ap.add_argument('--max-variants', type=int, default=None,
@@ -558,14 +577,16 @@ def main():
     sheets = []
     for pdf, manifest in zip(a.pdf, a.manifest):
         man = json.load(open(manifest, encoding='utf-8'))
-        occ, st = sheet_occurrences(pdf, man, a.templates, a.limit)
+        occ, st = sheet_occurrences(pdf, man, a.templates, a.limit, gate=not a.no_gate)
         sheets.append((occ, st, man))
     occ, stats, xhs = merge_sheets(sheets)
     for li, why in stats['skipped'][:10]:
         print('  skipped line', li, why)
     # every occurrence, unsqueezed, with links to the next letter of the source word (docs/paper/realism.md, I2, B2, B3)
-    glyphs, rep = build(occ, a.max_variants, narrow=a.narrow, links=True)
-    rep['segmentation'] = {k: v for k, v in stats.items() if k != 'skipped'} | {'skipped': len(stats['skipped'])}
+    glyphs, rep = build(occ, a.max_variants, narrow=a.narrow, links=True, rejected=stats.get('gate_rejected', ()))
+    rep['segmentation'] = {k: v for k, v in stats.items() if k not in ('skipped', 'gate_rejected')} | {'skipped': len(stats['skipped'])}
+    if 'gate_rejected' in stats:
+        rep['segmentation']['gate_rejected'] = len(stats['gate_rejected'])
     if len(sheets) > 1:
         rep['sheets'] = [{'xheight_pt': x} for x in xhs]       # per sheet, before the sizes were matched (measure_layout.py)
     json.dump(glyphs, open(a.out, 'w', encoding='utf-8'), separators=(',', ':'), ensure_ascii=False)

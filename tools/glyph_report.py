@@ -13,6 +13,7 @@ Usage:
 """
 import argparse
 import json
+import os
 
 import numpy as np
 
@@ -113,6 +114,22 @@ def sheet(G, chars, out):
     print('contact sheet ->', out)
 
 
+def gate_report(profile_dir):
+    """Per character: letters found, rejected by the agreement gate (#63) and kept; nothing is printed without a gate."""
+    fn = os.path.join(profile_dir, 'report-v2.json')
+    if not os.path.isfile(fn):
+        return
+    with open(fn, encoding='utf-8') as f:
+        chars = json.load(f).get('chars', {})
+    if not any(v.get('gate_rejected') for v in chars.values()) and not all('gate_rejected' in v for v in chars.values()):
+        return
+    found = sum(v['found'] for v in chars.values()); rej = sum(v.get('gate_rejected', 0) for v in chars.values())
+    kept = sum(v['kept'] for v in chars.values())
+    print(f'=== Agreement gate (report-v2.json): {found} letters found, {rej} rejected by the gate, {kept} kept ===')
+    print('  ' + ' '.join(f"{c}:{v['found']}/{v.get('gate_rejected', 0)}/{v['kept']}" for c, v in sorted(chars.items())))
+    print('  (character: found / rejected by the gate / kept)\n')
+
+
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('glyphs', nargs='?', help='glyph JSON (or use --profile)')
@@ -148,6 +165,7 @@ if __name__ == '__main__':
         print('Glyph sets:', ', '.join(f'{label} ({fname})' for label, fname, _ in sets))
         print('auto renders with:', auto_desc)
         print()
+        gate_report(d)
         loaded = {}
         for label, fname, fpath in sets:
             with open(fpath, encoding='utf-8') as f:
