@@ -485,8 +485,7 @@ connection: uv 17.7 MB, CPython 33 MB, then the wheels; the data folder grew by 
 environment, which is the size of numpy, scipy, matplotlib and pypdfium2 themselves. All 28 steps of the installed-package flow
 (`tests/e2e/installed.mjs --private-python`) passed on it.
 
-**Not covered.** Windows is built (`uv.exe`, the zip unpacked with the `tar.exe` of Windows 10 and newer, `Scripts\python.exe`) and CI
-runs `setup --managed` plus `status` on `windows-latest`, but the rest of the flow on Windows is #73. Targets without a pinned
+**Windows (#73).** `uv.exe`, the zip unpacked with the `tar.exe` of Windows 10 and newer, `Scripts\python.exe`; CI runs the whole user flow on `windows-latest`, with a system Python and with the private one. The data folder is `%LOCALAPPDATA%\penclone`. Not tested: the Windows Firewall prompt of `penclone capture` (CI binds 127.0.0.1). **Not covered.** Targets without a pinned
 build (32-bit, FreeBSD, s390x and others) need a system Python; `status` then names the system command. Sources: the uv documentation
 and release assets (`preprint/docs`, read in part), and measurements on synthetic files above.
 

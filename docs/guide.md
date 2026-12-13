@@ -21,7 +21,7 @@ and never download one. Offline, `setup` says what it could not fetch and names 
 (`sudo apt install python3 python3-venv`, `brew install python`, ...). Everything `setup` adds is in `$PENCLONE_HOME`
 (`venv/` and `uv/`; default `~/.local/share/penclone`): delete both folders to remove it. Node does not read `HTTP_PROXY` for the uv download
 unless `NODE_USE_ENV_PROXY=1` is set (recent Node versions); behind a proxy set it, or install Python yourself. When a package is missing, a command stops with one line and its
-fix before it changes anything. Windows is not tested yet (#73), and `status` says so.
+fix before it changes anything. On Windows the data folder is `%LOCALAPPDATA%\penclone`, and the whole user flow runs in CI on `windows-latest` (#73). `penclone capture` listens on your network; if Windows Firewall asks, allow Node on private networks, or use `--host 127.0.0.1` for this computer only.
 
 `penclone setup` and the poppler-free PDF and PNG handling exist from 0.2.0. The published beta `0.1.0-beta.2` still needs poppler; make the environment by hand:
 
