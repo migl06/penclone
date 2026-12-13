@@ -61,9 +61,9 @@ if (process.platform !== 'win32') {
   }
 }
 if (process.platform === 'win32' && values['private-python']) {
-  // A fresh account: Node and the Windows system folder (tar.exe, which unpacks uv) only, no Python launcher, no hosted-toolcache Python.
+  // A fresh account: Node and System32 (tar.exe, which unpacks uv) only. C:\\Windows stays out because the `py` launcher lives there.
   const sys32 = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32');
-  env.PATH = [dirname(process.execPath), sys32, process.env.SystemRoot ?? 'C:\\Windows'].join(delimiter);
+  env.PATH = [dirname(process.execPath), sys32].join(delimiter);
   env.Path = env.PATH;
 }
 if (values.setup || values['private-python']) delete env.PYTHON;
