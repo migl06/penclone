@@ -23,6 +23,7 @@ from segment_v2 import segment, agreement_gate
 from shapes import raster
 from scan_strokes import pages_from_scan
 import experimental
+import cut_defects
 
 XH_EM = 0.42                       # x-height in em (same as sheet v1)
 XH_CHARS = 'acemnorsuvwxz'
@@ -454,6 +455,7 @@ def build(occ, max_variants=MAX_VARIANTS, max_cost=None, narrow=NARROW, links=Fa
                              'capital_over_xheight': cap / XH_EM if cap else None,
                              'ascender_over_xheight': asc / XH_EM if asc else None}
     report['letter_spacing'] = letter_spacing(occ, sc)
+    report['cut_defects'] = cut_defects.count(occ)       # of the cuts that reached the build, i.e. after the agreement gate
     if links:
         for n, g in enumerate(ids.values()):
             g['id'] = n

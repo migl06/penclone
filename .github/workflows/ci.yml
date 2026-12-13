@@ -88,6 +88,8 @@ jobs:
         run: python tests/test_sheet_v2.py
       - name: Agreement gate for letter cuts (synthetic cuts)
         run: python tests/test_gate.py
+      - name: Cut-defect counters (synthetic cuts)
+        run: python tests/test_cut_defects.py
       - name: Scanned handwriting round trip (synthetic scans)
         run: python tests/test_scan_strokes.py
       - name: Several written sheets per profile (synthetic handwriting)
