@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Cut-defect counters (#108):** `pipeline/cut_defects.py` counts four kinds of defective letter cuts automatically: stubs, overlap with the neighbouring cut, size outliers and slant outliers (thresholds are assumptions). The build writes the counts of the cuts that reach it into `report-v2.json` (`cut_defects`), and `research/cut_defect_share.py PROFILE` compares all, kept and rejected cuts of a local profile with the agreement gate of #63. Only aggregate counts are printed. The counters are not validated by eye yet.
+
 - **Agreement gate for letter cuts (#63):** when a profile has v1 glyphs to use as templates, the sample-v2 build now keeps a letter cut of the template alignment only if cluster counting (no templates) cut the same letter of the same word at the same place (box overlap of at least 0.6, an assumption). Words that only the alignment could cut are rejected too: fewer letters, cleaner letters. It is on by default, deterministic and needs no review step; `build_glyphs_v2.py --no-gate` turns it off. `report-v2.json` and `penclone report` list per character how many letters were found, rejected by the gate and kept. The defect share of the kept cuts is not measured yet (target at most 5 %, assumption; needs the counters of #62).
 
 - **Windows (#73):** the data folder is `%LOCALAPPDATA%\penclone`, the Python pipeline runs in UTF-8 mode (the console code page turned `§` into `?`), and `penclone status` no longer calls Windows untested. CI runs the whole user flow on `windows-latest`, with a system Python and with the private one.
