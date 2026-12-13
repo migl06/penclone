@@ -3,7 +3,7 @@
 A profile keeps everything penclone knows about one person's handwriting,
 outside the repository so it survives updates and re-downloads:
 
-    $PENCLONE_HOME/profiles/<name>/          (default: ~/.local/share/penclone)
+    $PENCLONE_HOME/profiles/<name>/          (default: ~/.local/share/penclone, on Windows %LOCALAPPDATA%/penclone)
         profile.json        name, languages, sample sources, rules, change log
         samples/<source>/   the sample PDF and its extracted pages (pg1.svg ...)
         glyphs.json         glyph library built from the samples + rules
@@ -65,7 +65,8 @@ def empty_overrides():
 
 def home():
     base = os.environ.get('PENCLONE_HOME') or os.path.join(
-        os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share'), 'penclone')
+        (os.environ.get('LOCALAPPDATA') or os.path.expanduser('~/AppData/Local')) if os.name == 'nt'
+        else (os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share')), 'penclone')
     return os.path.join(base, 'profiles')
 
 

@@ -22,7 +22,7 @@ import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { delimiter, join, resolve } from 'node:path';
+import { delimiter, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 const { values } = parseArgs({ options: { bin: { type: 'string' }, keep: { type: 'boolean' }, setup: { type: 'boolean' }, 'private-python': { type: 'boolean' } } });
@@ -31,6 +31,10 @@ if (!values.bin) {
   process.exit(2);
 }
 const BIN = resolve(values.bin);
+// A `.js` path is run with this Node (Windows has no executable `.bin/penclone`, only a .cmd shim).
+const [CMD, PRE] = BIN.endsWith('.js') ? [process.execPath, [BIN]] : [BIN, []];
+const runPc = (args, opts) => spawnSync(CMD, [...PRE, ...args], opts);
+const startPc = (args, opts) => spawn(CMD, [...PRE, ...args], opts);
 const HERE = import.meta.dirname;
 const BASE_PYTHON = process.env.PYTHON || 'python3';
 let PYTHON = BASE_PYTHON;                       // runs the helper scripts; with --setup it becomes the private environment
@@ -56,13 +60,19 @@ if (process.platform !== 'win32') {
     env.PATH = `${shims}${delimiter}${only}`;
   }
 }
+if (process.platform === 'win32' && values['private-python']) {
+  // A fresh account: Node and System32 (tar.exe, which unpacks uv) only. C:\\Windows stays out because the `py` launcher lives there.
+  const sys32 = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32');
+  env.PATH = [dirname(process.execPath), sys32].join(delimiter);
+  env.Path = env.PATH;
+}
 if (values.setup || values['private-python']) delete env.PYTHON;
 
 const noTraceback = (text, what) => assert.ok(!/Traceback \(most recent call last\)|ModuleNotFoundError|FileNotFoundError/.test(text), `${what}: a Python traceback reached the user:\n${text}`);
 
 /** Run the installed penclone; asserts the exit status and the absence of tracebacks. */
 function pc(args, { expect = 0, input, env: extra } = {}) {
-  const r = spawnSync(BIN, args, { env: extra ?? env, input, encoding: 'utf8', timeout: 900000 });
+  const r = runPc(args, { env: extra ?? env, input, encoding: 'utf8', timeout: 900000 });
   const label = `penclone ${args.join(' ')}`;
   if (r.error) throw new Error(`${label}: ${r.error.message}`);
   noTraceback(r.stdout + r.stderr, label);
@@ -172,12 +182,12 @@ step('a second written sheet joins the profile; the same file twice and a broken
   const glyphsAfter = readFileSync(join(env.PENCLONE_HOME, 'profiles', 't', 'glyphs-v2.json'), 'utf8');
   assert.ok(Object.keys(JSON.parse(glyphsAfter)).length >= Object.keys(JSON.parse(glyphsBefore)).length);
   assert.ok(JSON.parse(glyphsAfter).e.length > JSON.parse(glyphsBefore).e.length, 'the letters of both sheets are pooled');
-  const twice = spawnSync(BIN, ['import', 't', at('written2.pdf'), '--manifest', at('sheet2.json')], { env, encoding: 'utf8' });
+  const twice = runPc(['import', 't', at('written2.pdf'), '--manifest', at('sheet2.json')], { env, encoding: 'utf8' });
   assert.equal(twice.status, 1);
   assert.match(twice.stderr, /already in profile t as sample-v2-2/);
   const withTwo = state();
   writeFileSync(at('broken.pdf'), 'this is not a pdf');
-  const broken = spawnSync(BIN, ['import', 't', at('broken.pdf'), '--manifest', at('sheet2.json')], { env, encoding: 'utf8' });
+  const broken = runPc(['import', 't', at('broken.pdf'), '--manifest', at('sheet2.json')], { env, encoding: 'utf8' });
   assert.equal(broken.status, 1);
   assert.match(broken.stderr, /cannot read page 1 .* as a PDF/);
   assert.match(broken.stderr, /the profile is exactly as it was before/);
@@ -286,7 +296,7 @@ step('preferences and use; experimental habit review is off unless asked for (#6
   assertFiles(json(['render', '--text', TEXT, '--out', at('prefs.pdf')]).files);
   pc(['prefs', 't', 'output=', 'pen=']);
   assert.match(pc(['use', 't']), /active handwriting: t/);
-  const refused = spawnSync(BIN, ['habit', 'list', 't'], { env, encoding: 'utf8' });
+  const refused = runPc(['habit', 'list', 't'], { env, encoding: 'utf8' });
   assert.equal(refused.status, 1);
   assert.match(refused.stderr, /handwriting habit review is experimental and off by default/);
   assert.doesNotMatch(pc(['help']), /penclone habit/);
@@ -310,7 +320,7 @@ step('profile export and import', () => {
 
 step('remove-source needs the confirmation, then rebuilds without that sheet; export carried every source (#61)', () => {
   assert.equal(pc(['profile', 'sources', 'copy']).trim().split('\n').length, 3, 'export and import carry all sources');
-  const unconfirmed = spawnSync(BIN, ['profile', 'remove-source', 'copy', 'sample-v2-2'], { env, encoding: 'utf8' });
+  const unconfirmed = runPc(['profile', 'remove-source', 'copy', 'sample-v2-2'], { env, encoding: 'utf8' });
   assert.equal(unconfirmed.status, 1);
   assert.match(unconfirmed.stdout + unconfirmed.stderr, /Run again with --confirm/);
   assert.equal(pc(['profile', 'sources', 'copy']).trim().split('\n').length, 3);
@@ -327,7 +337,7 @@ step('profile build rebuilds from the stored samples', () => {
 
 step('capture: start, page and sheet over HTTP, upload, import', async () => {
   pc(['profile', 'create', 'cap']);
-  const child = spawn(BIN, ['capture', 'cap', '--host', '127.0.0.1', '--port', '0'], { env });
+  const child = startPc(['capture', 'cap', '--host', '127.0.0.1', '--port', '0'], { env });
   let out = '', err = '';
   child.stderr.on('data', (d) => { err += d; });
   const url = await new Promise((res, rej) => {
@@ -363,7 +373,7 @@ step('capture stops cleanly on a busy port with a clear message', async () => {
   await new Promise((res) => blocker.listen(0, '127.0.0.1', res));
   const port = blocker.address().port;
   try {
-    const r = spawnSync(BIN, ['capture', 'cap', '--host', '127.0.0.1', '--port', String(port)], { env, encoding: 'utf8', timeout: 30000 });
+    const r = runPc(['capture', 'cap', '--host', '127.0.0.1', '--port', String(port)], { env, encoding: 'utf8', timeout: 30000 });
     assert.equal(r.status, 1);
     assert.match(r.stderr, /already in use/);
     noTraceback(r.stdout + r.stderr, 'capture on a busy port');
@@ -381,7 +391,7 @@ step('MCP server: initialize, tools/list, render_handwriting, glyph_report', asy
     { jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: 'list_sources', arguments: { profile: 't' } } },
     { jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'remove_source', arguments: { profile: 't', id: 'sample-v2-2', confirmed: false } } },
   ];
-  const child = spawn(BIN, ['mcp'], { env: { ...env, PENCLONE_OUT: work } });
+  const child = startPc(['mcp'], { env: { ...env, PENCLONE_OUT: work } });
   child.stdin.end(calls.map((m) => JSON.stringify(m)).join('\n') + '\n');
   let stdout = '', stderr = '';
   child.stderr.on('data', (d) => { stderr += d; });
@@ -413,7 +423,7 @@ step('missing Python packages: status names the fix, import stops before changin
   const sources = () => JSON.parse(readFileSync(join(env.PENCLONE_HOME, 'profiles', 'nopkg', 'profile.json'), 'utf8')).sources.length;
   for (const args of [['import', 'nopkg', at('written.pdf'), '--manifest', at('sheet.json')], ['report', 'nopkg'], ['profile', 'build', 'nopkg'], ['validate', 'nopkg'],
     ['template', 'add', 'x', '--profile', 'nopkg', '--from', at('paper-scan.png')], ['fill', at('worksheet.png'), '--fields', at('fields.json'), '--profile', 't']]) {
-    const r = spawnSync(BIN, args, { env: broken, encoding: 'utf8' });
+    const r = runPc(args, { env: broken, encoding: 'utf8' });
     assert.equal(r.status, 1, `${args[0]} should stop`);
     assert.match(r.stderr, /^penclone: Python packages? .*numpy.* Fix: .*pip install/m, `${args[0]}: ${r.stderr}`);
     noTraceback(r.stderr, args[0]);

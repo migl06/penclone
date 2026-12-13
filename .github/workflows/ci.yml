@@ -134,7 +134,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -146,7 +149,9 @@ jobs:
       - name: Create the Python environment a user would make
         run: |
           python -m venv "$RUNNER_TEMP/venv"
-          "$RUNNER_TEMP/venv/bin/pip" install --quiet -r pipeline/requirements.txt
+          if [ "$RUNNER_OS" = Windows ]; then VBIN=Scripts; else VBIN=bin; fi
+          echo "VENV_PYTHON=$RUNNER_TEMP/venv/$VBIN/python" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/venv/$VBIN/python" -m pip install --quiet -r pipeline/requirements.txt
       - name: Install the packed npm package into a clean prefix
         run: |
           tmp="$RUNNER_TEMP/pkg"
@@ -155,10 +160,14 @@ jobs:
           npm install --quiet --prefix "$tmp/install" --ignore-scripts "$tmp"/penclone-*.tgz
       - name: Whole user flow with synthetic handwriting (tests/e2e/installed.mjs)
         env:
-          PYTHON: ${{ runner.temp }}/venv/bin/python
-        run: node tests/e2e/installed.mjs --bin "$RUNNER_TEMP/pkg/install/node_modules/.bin/penclone"
+          PYTHON: ${{ env.VENV_PYTHON }}
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then BIN="$RUNNER_TEMP/pkg/install/node_modules/penclone/bin/penclone.js"; else BIN="$RUNNER_TEMP/pkg/install/node_modules/.bin/penclone"; fi
+          node tests/e2e/installed.mjs --bin "$BIN"
       - name: Same flow with the environment made by `penclone setup` (no PYTHON variable)
-        run: PYTHON="$(command -v python)" node tests/e2e/installed.mjs --setup --bin "$RUNNER_TEMP/pkg/install/node_modules/.bin/penclone"
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then BIN="$RUNNER_TEMP/pkg/install/node_modules/penclone/bin/penclone.js"; else BIN="$RUNNER_TEMP/pkg/install/node_modules/.bin/penclone"; fi
+          PYTHON="$(command -v python)" node tests/e2e/installed.mjs --setup --bin "$BIN"
 
   private-python:
     # A fresh account with only Node (issue #79): no setup-python step, and on Linux and macOS the test removes every Python from
@@ -190,12 +199,16 @@ jobs:
         if: runner.os != 'Windows'
         shell: bash
         run: node tests/e2e/installed.mjs --private-python --bin "$RUNNER_TEMP/pkg/install/node_modules/.bin/penclone"
-      - name: Windows. `penclone setup --managed` makes a private Python and status accepts it (the full flow is #73)
+      - name: Whole user flow on Windows with a private Python (tests/e2e/installed.mjs --private-python)
         if: runner.os == 'Windows'
         shell: bash
-        env:
-          PENCLONE_HOME: ${{ runner.temp }}/penclone-home
         run: |
+          tmp="$RUNNER_TEMP/pkg"
+          mkdir -p "$tmp"
+          npm pack --silent --pack-destination "$tmp" >/dev/null
+          npm install --quiet --prefix "$tmp/install" --ignore-scripts "$tmp"/penclone-*.tgz
+          node tests/e2e/installed.mjs --private-python --bin "$tmp/install/node_modules/penclone/bin/penclone.js"
+
           npm ci
           node bin/penclone.js setup --managed
           node bin/penclone.js status --json > status.json

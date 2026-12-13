@@ -89,8 +89,8 @@ SHA-256, and lets uv install a private Python 3.12 into penclone's data folder (
 that folder). [SECURITY.md](SECURITY.md#downloads) lists every download. `penclone setup --managed` always takes the private
 Python, `--python PATH` or the `PYTHON` variable use a Python of your own and never download one, and offline `setup` says so
 and names the install command of your system, for example `sudo apt install python3 python3-venv` or `brew install python`.
-A missing package stops a command with one line and its fix before anything is changed. Windows is not tested yet (#73);
-`status` says so.
+A missing package stops a command with one line and its fix before anything is changed. Windows works (CI runs the whole user flow on `windows-latest`, #73): the data
+folder is `%LOCALAPPDATA%\penclone`, `winget install Python.Python.3.12` or `penclone setup` provides Python, and nothing else is needed.
 
 `penclone setup` and the poppler-free PDF and PNG handling exist from 0.2.0. The published beta, `0.1.0-beta.2`, still needs
 poppler; make the environment by hand:
