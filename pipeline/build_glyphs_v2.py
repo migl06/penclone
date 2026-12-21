@@ -492,7 +492,11 @@ def pages_from_pdf(pdf, n_pages, manifest=None):
     except pdf_strokes.PdfReadError as e:
         raise SystemExit(f'cannot read page {e.page} of {os.path.basename(pdf)} as a PDF ({e}); '
                          'export the written pages again as a PDF without a password')
+    used = {line['page'] for line in manifest['lines']} if manifest else None
     for p, (strokes, has_image) in read.items():
+        if used is not None and p not in used:      # a page taken out of the source (profiles.remove_page): not read
+            res[p] = []
+            continue
         vector_words = segment({p: strokes}, manifest)[1]['words_ok'] if has_image and manifest else 0
         if manifest is not None and (not strokes or (has_image and not vector_words)):
             if raster_pages is None:
