@@ -52,6 +52,12 @@ def main():
     assert classify([cut(40, [[0, -1.0], [0.5, 0.0]], ch='q')])[0] == set()
     assert count([])['share'] is None
 
+    # a character whose clean cuts vary a lot in slant gets a wider limit; the same lean is still a defect for a steady one
+    lean = lambda i, deg, ch: cut(i, [[0, 0], [4.5 * np.tan(np.radians(deg)), -4.5], [9 * np.tan(np.radians(deg)), -9.0]], ch=ch)
+    wide = [lean(50 + i, d, 'n') for i, d in enumerate((-16, -12, -6, 0, 0, 6, 12, 16))]
+    steady = [lean(60 + i, d, 't') for i, d in enumerate((-2, -1, -1, 0, 0, 1, 1, 2))]
+    assert classify(wide + [lean(70, 25, 'n')])[-1] == set() and classify(steady + [lean(71, 25, 't')])[-1] == {'slant'}
+
     # the build report carries the counts
     _, rep = build(base + [cases['slant']])
     assert rep['cut_defects']['cuts'] == 9 and rep['cut_defects']['classes']['slant'] == 1
