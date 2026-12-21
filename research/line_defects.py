@@ -31,6 +31,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import harness as H  # noqa: E402
 from build_glyphs_v2 import ink_profile, line_baselines, XH_EM  # noqa: E402
 from cut_defects import MIN_N, SIZE_RANGE, SLANT_DEG, STUB_RATIO  # noqa: E402
+from measure_layout import measure  # noqa: E402
 from segment_v2 import assign_lines, segment, split_words  # noqa: E402
 
 RANGE = (2.5, 97.5)        # the writer's middle 95 %
@@ -226,6 +227,47 @@ def line_features(pages, man, xh_pt, L, wgaps, ref):
     return out
 
 
+HABITS = ('join_rate', 'size_cv', 'width_cv', 'baseline_sd')
+
+
+def habit_rows(pages, man, xh_pt, L):
+    """Per line what the habits are computed from: {line: (letters [(char, height, width)], joined pairs, pairs, baseline SD)}."""
+    rows = {li: [[], 0, 0, None] for li in range(len(man['lines']))}
+    for x in L:
+        rows[x['line']][0].append((x['char'], x['h'], x['w']))
+    for li, mark, joined, _ in neighbour_gaps(L):
+        if not mark:
+            rows[li][1] += joined; rows[li][2] += 1
+    for li, ln in enumerate(man['lines']):
+        sd = measure(pages, {**man, 'lines': [ln]}, xh_pt)['baseline_residual_sd']
+        rows[li][3] = sd['median'] if sd else None
+    return rows
+
+
+def habits(rows):
+    """The habits of a set of lines, as in harness.evaluate: CVs are medians over the characters with 5 letters or more."""
+    by, sd = {}, [r[3] for r in rows if r[3] is not None]
+    for r in rows:
+        for ch, h, w in r[0]:
+            by.setdefault(ch, []).append((h, w))
+    cv = lambda k, ok: [float(np.std(v) / np.mean(v)) for v in ([x[k] for x in xs] for ch, xs in by.items() if ok(ch) and len(xs) >= 5)]
+    size, width, pairs = cv(0, lambda c: c in H.XH_CHARS), cv(1, str.isalpha), sum(r[2] for r in rows)
+    return {'join_rate': sum(r[1] for r in rows) / pairs if pairs else None, 'size_cv': float(np.median(size)) if size else None,
+            'width_cv': float(np.median(width)) if width else None, 'baseline_sd': float(np.median(sd)) if sd else None}
+
+
+def habit_range(folds, n=1000, seed=0):
+    """95 % range of the writer's habits (mean of the folds) when the lines are drawn again with replacement."""
+    rng, out = np.random.default_rng(seed), {k: [] for k in HABITS}
+    for _ in range(n):
+        hs = [habits([rows[i] for i in rng.integers(0, len(rows), len(rows))]) for rows in folds]
+        for k in HABITS:
+            v = [h[k] for h in hs if h[k] is not None]
+            if v:
+                out[k].append(np.mean(v))
+    return {k: [round(float(x), 4) for x in np.percentile(v, RANGE)] if v else None for k, v in out.items()}
+
+
 def resample(s, step=0.1):
     """A stroke as points of equal distance (x-heights), so that pen sampling does not show in the features."""
     d = np.r_[0, np.cumsum(np.hypot(*np.diff(s, axis=0).T))]
@@ -296,7 +338,8 @@ def job(args):
                                  c['style'], c['ms'], t['xh_pt'], W.man, legacy=not c.get('app'))
     L, wg, st = judge(pages, man, t, ref)
     feats = line_features(pages, man, t['xh_pt'], L, wg, ref)
-    return cid, f, seed, count_defects(L, wg, ref, st['words'], st['words_ok']), {te[li]: v for li, v in feats.items()}
+    return (cid, f, seed, count_defects(L, wg, ref, st['words'], st['words_ok']), {te[li]: v for li, v in feats.items()},
+            list(habit_rows(pages, man, t['xh_pt'], L).values()))
 
 
 def summary(counts):
@@ -322,13 +365,18 @@ def main():
         ref = dict(pool.map(train_ref, (0, 1)))
         jobs = [('writer', f, 0, ref[f]) for f in (0, 1)] + [(c, f, s, ref[f]) for c in conds for f in (0, 1) for s in range(1, a.seeds + 1)]
         done = pool.map(job, jobs, chunksize=1)
-    real = {li: v for cid, _, _, _, F in done if cid == 'writer' for li, v in F.items()}
+    real = {li: v for cid, _, _, _, F, _ in done if cid == 'writer' for li, v in F.items()}
     out = {'protocol': 'held-out lines, 2 folds; ranges from the train lines', 'seeds': a.seeds, 'conditions': {}}
     for c in ['writer'] + conds:
-        out['conditions'][c] = {'defects': summary([n for cid, _, _, n, _ in done if cid == c])}
-        if c != 'writer':
+        out['conditions'][c] = {'defects': summary([n for cid, _, _, n, _, _ in done if cid == c])}
+        hs = [habits(rows) for cid, _, _, _, _, rows in done if cid == c]
+        out['conditions'][c]['habits'] = {k: round(float(np.mean([h[k] for h in hs if h[k] is not None])), 4) for k in HABITS
+                                          if any(h[k] is not None for h in hs)}
+        if c == 'writer':
+            out['conditions'][c]['habit_range'] = habit_range([rows for cid, *_, rows in done if cid == c])
+        else:
             gen = {}
-            for cid, _, _, _, F in done:
+            for cid, _, _, _, F, _ in done:
                 if cid == c:
                     for li, v in F.items():
                         gen.setdefault(li, []).append(v)
@@ -339,6 +387,9 @@ def main():
     for k in CLASSES:
         print(f'{k:11s}' + ''.join(f'{100 * d["rate"]:9.1f} % of{d["of"]:5d}' if (d := v['defects'][k])['of'] else f'{"-":>18s}'
                                    for v in out['conditions'].values()))
+    rng95 = out['conditions']['writer']['habit_range']
+    for k in HABITS:
+        print(f'{k:11s}' + ''.join(f'{v["habits"].get(k, float("nan")):18.3f}' for v in out['conditions'].values()) + f'   writer 95 %: {rng95[k]}')
     print('classifier, real line found: ' + ', '.join(f'{c} {v["classifier"]["accuracy"]:.0%} {v["classifier"]["ci"]}'
                                                        for c, v in out['conditions'].items() if 'classifier' in v))
     print('control, two renders of one version: ' + ', '.join(f'{c} {v["control"]["accuracy"]:.0%}' for c, v in out['conditions'].items() if 'control' in v))

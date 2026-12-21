@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Letters of a word chosen together (#66, research):** the engine style `units` picks the variants of a word with join costs, so that letter pairs and words from the writer's own sentences stay together. It is off by default and no command uses it yet; the measurements, including what did not improve (joins), are in `docs/paper/realism.md` 7.11.
+
 - **Line-defect counters and blind-test kit (#62):** `research/line_defects.py` counts local defects on whole held-out lines, real and generated alike, and lets a classifier take the blind test; the baseline for 0.1.0-beta.2 is in `docs/paper/realism.md` 7.10. `research/blind_test.py` now compares several versions in one session with counterbalanced forms, extra answers and a result per rater. The blind test itself still needs raters. Letter alignment is about 3.7 times faster with identical results.
 
 - **Pen strokes stored as PDF annotations are read again (#111):** many note apps export the pen as ink annotations. Since the move to PDFium (#78, not released) such a sheet looked empty and a profile could not be rebuilt from it. Visible annotations are now flattened in memory before the strokes are read; the file is not changed.

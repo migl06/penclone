@@ -31,7 +31,7 @@ if __name__ == '__main__':
                            'measuredSpacing': c['ms']}, open(sf, 'w'), ensure_ascii=False)
                 out = json.loads(subprocess.run(['node', os.path.join(H.ROOT, 'research', 'defects.mjs'), sf],
                                                 check=True, capture_output=True, text=True).stdout)
-            for k in ('pairs', 'overlap', 'touching', 'close', 'words'):
+            for k in ('pairs', 'overlap', 'touching', 'close', 'words', 'overlapLinked', 'joined'):
                 tot[k] = tot.get(k, 0) + out[k]
             tot['minGap'] = min(tot.get('minGap', 9), out['minGap'])
             tot.setdefault('examples', []).extend(out['examples'][:6])

@@ -48,9 +48,9 @@ export const PUNCTUATION_CLOSE_TO_OPEN = Object.freeze(
 
 /**
  * @typedef {{ch: string, polys: number[][][], filled: boolean, w: number, W: number, L: (number|null)[], R: (number|null)[], pos?: string}} Glyph
- * @typedef {{glyph: Glyph, x: number, join?: boolean}} Placed
+ * @typedef {{glyph: Glyph, x: number, join?: boolean, linked?: boolean}} Placed
  * @typedef {{text: string, placed: Placed[], charStart: number[], width: number, missing: string[], substituted: string[], key: string[],
- *   spacing: {clear: (number|undefined)[], joined: boolean[], area?: boolean[], fallbackClear?: (number|undefined)[], separate?: number}}} Word
+ *   spacing: {clear: (number|undefined)[], joined: boolean[], area?: boolean[], fallbackClear?: (number|undefined)[], linked?: boolean[], separate?: number}}} Word
  * @typedef {{clearance?: number[], areaClearance?: number[], pairAreaClearance?: Record<string, {n: number, quantiles: number[]}>,
  *   glyphHeight?: Record<string, {n: number, range: [number, number]}>, pairHeight?: Record<string, {n: number, range: [number, number]}>,
  *   areaAfter?: Record<string, {n: number, shift: number}>, areaBefore?: Record<string, {n: number, shift: number}>, areaCap?: number,
@@ -59,7 +59,7 @@ export const PUNCTUATION_CLOSE_TO_OPEN = Object.freeze(
  *   punctEnclosureClearance?: Record<string, {n: number, contexts: number, open: number[], close: number[],
  *     form?: EnclosureFormProfile}>,
  *   punct?: boolean, inspect?: boolean|{lo?: number, hi?: number}, continuation?: boolean,
- *   deck?: boolean, centreGaps?: boolean, separate?: number, clearanceScale?: number}} Style
+ *   deck?: boolean, centreGaps?: boolean, separate?: number, clearanceScale?: number, units?: boolean}} Style
  *   clearance: quantiles (em) of the white between neighbouring letters, measured from the writer (else a fixed minimum);
  *   areaClearance / pairAreaClearance: quantiles (em) of weighted white area across shared ink bands;
  *   joins: join letters where the writer's variants were joined; widthSd / pressSd: pen width variation per letter / word;
@@ -71,10 +71,13 @@ export const PUNCTUATION_CLOSE_TO_OPEN = Object.freeze(
  *   original clearance and join (unit selection as in Haines et al. 2016);
  *   deck: use every variant of a character once before any is used twice (in document order; editing a word then also
  *   changes the choice of later letters of the same characters);
+ *   units: choose the variants of a word together (planUnits): letters that followed each other in the writer's own words stay
+ *   together with their real distance and join, other neighbours must fit in height, slant and join. Replaces `continuation`;
+ *   needs a library with links (build_glyphs_v2.build with links), without them only the fit counts;
  *   clearanceScale: factor on the measured clearances (calibration, e.g. for a library whose letters are narrower than the
  *   ones the clearance was measured on);
  *   separate: white (em) that the ink of a letter keeps from the previous one at least; no letter overlaps the one before
- *   that either (letters joined on purpose excepted). Off when undefined;
+ *   that either (letters joined on purpose, and linked letters of `units`, excepted). Off when undefined;
  *   centreGaps: word gaps measured between the centre lines of the ink are applied as such (else between glyph boxes,
  *   which adds one pen width to every gap).
  */
@@ -182,6 +185,89 @@ function pickVariant(variants, pos, r, avoid, join, uses, previous, previousChar
     for (let k = 0; k < pool.length; k++) { u -= wts[k]; if (u <= 0) return pool[k]; }
   }
   return pool[Math.floor(r() * pool.length)];
+}
+
+/**
+ * Weights of the unit selection (style.units), in the cost of one break between two source words (= 1). All are assumptions:
+ * the idea is unit selection as in concatenative speech synthesis and Haines et al. 2016, the numbers are not from a source.
+ */
+export const UNITS = {
+  pos: 0.6,            // variant written in another position of the word
+  untagged: 0.3,       // position unknown (alphabet sheet)
+  height: 1.5,         // per unit of relative height difference (1.1 x its usual height next to 0.9 x: 0.2)
+  slant: 0.03,         // per degree of slant difference, each letter against the usual slant of its character
+  halfJoin: 0.5,       // one letter runs on, the other does not take it up
+  joinDy: 4,           // per em of height between exit and entry of a join
+  spread: 0.35,        // scale of the random part, so that equal words are not drawn equally
+};
+
+/** Relative height and slant of every variant against the median of its character. Cached per library. */
+const FORMS = new WeakMap();
+function libForms(lib) {
+  let f = FORMS.get(lib);
+  if (f) return f;
+  f = new Map();
+  const med = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+  for (const [c, vs] of lib.chars) {
+    const raw = vs.map((v) => {
+      const P = v.s.flat(), n = P.length;
+      const mx = P.reduce((a, p) => a + p[0], 0) / n, my = P.reduce((a, p) => a + p[1], 0) / n;
+      let xy = 0, yy = 0;
+      for (const [x, y] of P) { xy += (x - mx) * (y - my); yy += (y - my) ** 2; }
+      return { top: sourceTop(v), slant: yy > 1e-6 ? Math.atan(-xy / yy) * 180 / Math.PI : 0 };
+    });
+    const top = med(raw.map((q) => q.top)), slant = med(raw.map((q) => q.slant));
+    f.set(c, raw.map((q) => ({ h: top > 0.05 ? q.top / top : 1, sl: Math.max(-30, Math.min(30, q.slant - slant)) })));
+  }
+  FORMS.set(lib, f);
+  return f;
+}
+
+/**
+ * Choose the variants of a run of letters together: the cheapest path through all variants (dynamic programming).
+ * @param {import('./glyphs.js').Library} lib
+ * @param {string[]} chars  letters that are all in the library
+ * @param {(string|undefined)[]} pos  position of each letter in the word
+ * @param {() => number} r
+ * @param {{joins?: boolean, uses?: Map<string, number[]>}} [o]
+ * @returns {number[]} variant index per letter
+ */
+export function planUnits(lib, chars, pos, r, o = {}) {
+  const forms = libForms(lib), back = [];
+  let prev = /** @type {number[]} */ ([]), pv = /** @type {import('./glyphs.js').Variant[]} */ ([]), pf = [];
+  chars.forEach((c, k) => {
+    const vs = /** @type {import('./glyphs.js').Variant[]} */ (lib.chars.get(c)), fs = forms.get(c), used = o.uses?.get(c);
+    const least = used ? Math.min(...vs.map((_, i) => used[i] ?? 0)) : 0;
+    const from = [];
+    const cost = vs.map((v, j) => {
+      // Gumbel noise: the cheapest of the noisy costs is a draw that favours low costs (softmax)
+      const node = (v.pos === undefined ? UNITS.untagged : v.pos === pos[k] ? 0 : UNITS.pos)
+        + (used ? (used[j] ?? 0) - least : 0) + UNITS.spread * Math.log(-Math.log(Math.max(r(), 1e-12)) + 1e-12);
+      if (!k) return node;
+      let best = Infinity, arg = 0;
+      for (let i = 0; i < prev.length; i++) {
+        if (prev[i] >= best) continue;                                          // cannot win: no transition costs less than 0
+        const a = pv[i];
+        let e = 0;
+        if (a.nx === undefined || a.nx !== v.id) {
+          e = 1 + UNITS.height * Math.abs(pf[i].h - fs[j].h) + UNITS.slant * Math.abs(pf[i].sl - fs[j].sl);
+          if (o.joins) {
+            const x = joinPoint(a, 'out'), y = joinPoint(v, 'in');
+            e += x && y ? UNITS.joinDy * Math.abs(x[1] - y[1]) : x || y ? UNITS.halfJoin : 0;
+          }
+          if (a === v) e += 10;                                                 // a double letter is not one drawing twice
+        }
+        if (prev[i] + e < best) { best = prev[i] + e; arg = i; }
+      }
+      from[j] = arg;
+      return node + best;
+    });
+    back.push(from); prev = cost; pv = vs; pf = fs;
+  });
+  const out = new Array(chars.length);
+  let j = prev.indexOf(Math.min(...prev));
+  for (let k = chars.length - 1; k >= 0; k--) { out[k] = j; j = back[k][j]; }
+  return out;
 }
 
 /** A value from measured quantiles (equally spaced probabilities from 0 to 1), linearly interpolated. */
@@ -464,14 +550,15 @@ function chooseEnclosureVariantPair(lib, pair, openPos, closePos, r, uses) {
 /**
  * Positions of glyphs placed one after another.
  * @param {Glyph[]} glyphs
- * @param {{clear?: (number|undefined)[], joined?: boolean[], area?: boolean[], fallbackClear?: (number|undefined)[], separate?: number}} [o] separate: see below; clear: target white gap for the ink of glyph i-1 and i (em) per glyph;
+ * @param {{clear?: (number|undefined)[], joined?: boolean[], area?: boolean[], fallbackClear?: (number|undefined)[], linked?: boolean[], separate?: number}} [o] separate: see below; linked: the pair stood together in the source (style.units); clear: target white gap for the ink of glyph i-1 and i (em) per glyph;
  *   joined: glyph i continues the exit stroke of glyph i-1 (its entry point is put on that exit point).
  */
 export function place(glyphs, o = {}) {
   /** @type {Placed[]} */ const out = [];
   let x = 0;
   // `separate`: letters never touch. The ink of a letter keeps at least this much white (em) from the previous one, and
-  // does not overlap the one before that. Pairs that are joined on purpose are left alone.
+  // does not overlap the one before that. Pairs that are joined on purpose, or that the writer wrote next to each other at
+  // this very distance (linked), are left alone.
   const apart = (i, xi) => {
     const sep = o.separate;
     for (let it = 0; it < 12; it++) {
@@ -499,9 +586,10 @@ export function place(glyphs, o = {}) {
       } else {
         x += p.W + gapBetween(p, g);
       }
-      if (o.separate !== undefined && !(o.joined?.[i] && p.jo !== undefined && g.ji !== undefined)) x = apart(i, x);
+      if (o.separate !== undefined && !o.linked?.[i] && !(o.joined?.[i] && p.jo !== undefined && g.ji !== undefined)) x = apart(i, x);
     }
-    out.push(o.joined?.[i] && i > 0 && glyphs[i - 1].jo !== undefined && g.ji !== undefined ? { glyph: g, x, join: true } : { glyph: g, x });
+    const at = { glyph: g, x, ...(o.linked?.[i] ? { linked: true } : {}) };
+    out.push(o.joined?.[i] && i > 0 && glyphs[i - 1].jo !== undefined && g.ji !== undefined ? { ...at, join: true } : at);
   });
   return out;
 }
@@ -538,6 +626,7 @@ export function shapeWord(lib, text, o) {
   /** @type {boolean[]} */ const joined = [];
   /** @type {boolean[]} */ const area = [];
   /** @type {(number|undefined)[]} */ const fallbackClear = [];
+  /** @type {boolean[]} */ const linked = [];
   let prevV = null, prevLetter = false, prevChar = '';
   const charStart = [], missing = [], substituted = [];
   const chars = [...text];
@@ -584,6 +673,20 @@ export function shapeWord(lib, text, o) {
   // Letter positions ignore surrounding punctuation; punctuation uses its actual position in the token.
   const letterIdx = chars.map((c, i) => (/\p{L}|\p{N}/u.test(c) ? i : -1)).filter((i) => i >= 0);
   const first = letterIdx[0], lastL = letterIdx[letterIdx.length - 1];
+  // units: every run of letters gets its variants at once; the own random stream keeps the other decisions unchanged
+  /** @type {Map<number, number>} */ const plan = new Map();
+  if (st.units) {
+    const ru = stream(o.seed, 'units', ...o.key);
+    for (let i = 0; i < chars.length; i++) {
+      let e = i;
+      while (e < chars.length && /\p{L}|\p{N}/u.test(chars[e]) && lib.chars.has(chars[e])) e++;
+      if (e === i) continue;
+      const pos = chars.slice(i, e).map((_, k) => (first === lastL ? 'single' : i + k === first ? 'initial' : i + k === lastL ? 'final' : 'medial'));
+      planUnits(lib, chars.slice(i, e), o.positions === false ? pos.map(() => undefined) : pos, ru, { joins: st.joins, uses: o.uses })
+        .forEach((v, k) => plan.set(i + k, v));
+      i = e;
+    }
+  }
   chars.forEach((ch, i) => {
     charStart.push(glyphs.length);
     const res = resolve(lib, ch);
@@ -598,8 +701,8 @@ export function shapeWord(lib, text, o) {
       const letter = /\p{L}|\p{N}/u.test(c);
       const exit = st.joins && prevV && prevLetter && letter ? joinPoint(prevV, 'out') : null;
       // continuation: the previous letter's source word went on with this very character -> take that occurrence
-      const link = st.continuation && prevV?.nx !== undefined && prevLetter && letter ? lib.byId?.get(prevV.nx) : undefined;
-      const cont = !!link && link.c === c && link.i !== last[c];
+      const link = (st.continuation || st.units) && prevV?.nx !== undefined && prevLetter && letter ? lib.byId?.get(prevV.nx) : undefined;
+      const cont = !!link && link.c === c && (st.units ? link.i === plan.get(i) : link.i !== last[c]);
       let used;
       if (o.uses) { used = o.uses.get(c); if (!used) { used = []; o.uses.set(c, used); } }
       let pairedVariant;
@@ -618,7 +721,7 @@ export function shapeWord(lib, text, o) {
       }
       const vi = cont && link ? link.i : pairedVariant !== undefined
         ? pairedVariant
-        : pickVariant(vs, pos, r, last[c], st.joins ? (exit ?? false) : undefined,
+        : plan.has(i) ? /** @type {number} */ (plan.get(i)) : pickVariant(vs, pos, r, last[c], st.joins ? (exit ?? false) : undefined,
           used, prevV, prevChar, c, st.glyphHeight, st.pairHeight);
       last[c] = vi;
       if (used) used[vi] = (used[vi] ?? 0) + 1;
@@ -661,11 +764,12 @@ export function shapeWord(lib, text, o) {
       clear.push(continuationClear ?? areaSample ?? pairedSample);
       area.push(areaSample !== undefined);
       fallbackClear.push(sampled);
+      linked.push(!!st.units && continuationClear !== undefined);
       glyphs.push(g);
       prevV = vs[vi]; prevLetter = letter; prevChar = c;
     }
   });
-  const spacing = { clear, joined, area, fallbackClear, separate: st.separate };
+  const spacing = { clear, joined, area, fallbackClear, ...(st.units ? { linked } : {}), separate: st.separate };
   const placed = place(glyphs, spacing);
   return { text, placed, charStart, width: wordWidth(placed), missing, substituted, key: o.key.map(String), spacing };
 }
@@ -705,7 +809,7 @@ export function splitWord(lib, word, at, o) {
   const sp = word.spacing ?? { clear: [], joined: [] };
   const headSp = {
     clear: sp.clear.slice(0, gi), joined: sp.joined.slice(0, gi), area: sp.area?.slice(0, gi),
-    fallbackClear: sp.fallbackClear?.slice(0, gi), separate: sp.separate,
+    fallbackClear: sp.fallbackClear?.slice(0, gi), linked: sp.linked?.slice(0, gi), separate: sp.separate,
   };
   while (headSp.clear.length < headG.length) {
     headSp.clear.push(addedHyphen ? sp.fallbackClear?.[gi] : sp.clear[gi]); headSp.joined.push(false);
@@ -714,7 +818,8 @@ export function splitWord(lib, word, at, o) {
   const tailSp = {
     clear: [undefined, ...sp.clear.slice(gi + 1)], joined: [false, ...sp.joined.slice(gi + 1)],
     area: [false, ...(sp.area?.slice(gi + 1) ?? [])],
-    fallbackClear: [undefined, ...(sp.fallbackClear?.slice(gi + 1) ?? [])], separate: sp.separate,
+    fallbackClear: [undefined, ...(sp.fallbackClear?.slice(gi + 1) ?? [])],
+    linked: [false, ...(sp.linked?.slice(gi + 1) ?? [])], separate: sp.separate,
   };
   const head = place(headG, headSp), tail = place(tailG, tailSp);
   return [
