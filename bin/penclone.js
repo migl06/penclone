@@ -43,7 +43,7 @@ Handwriting:
   penclone capture NAME [--chars C] [--lang de|en]   write the sample sheet in the browser of a tablet with a pen (time, pressure, tilt)
   penclone profile create|list|show|build|export|import|override|block ...   manage profiles
   penclone profile sources NAME             the written sheets of a profile (a profile can hold several; import adds one)
-  penclone profile remove-source NAME ID --confirm   remove one written sheet and rebuild from the rest
+  penclone profile remove-source NAME ID [--page N] --confirm   remove one written sheet (or one page) and rebuild
   penclone correction list|add|remove ...  inspect, save with confirmation, or remove a correction
   penclone use [NAME]                       switch the active handwriting (stays until switched again); no NAME: show
   penclone report NAME [--sheet out.png]    quality report of the glyphs

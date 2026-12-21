@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Near-duplicate pages (#95):** an import now recognises a rescan or a second export of a page the profile already holds by comparing the ink (aligned by shift, scale and turn), leaves it out and says so; if every page is a repeat, nothing is imported. `penclone profile remove-source NAME ID --page N --confirm` stops using one page of a sheet and rebuilds the rest. The limits (1.5 pt, 90 % of the ink) are assumptions; on synthetic pages rescans match 99 % and the same text written again about 50 %.
+
 - **Letters of a word chosen together (#66, research):** the engine style `units` picks the variants of a word with join costs, so that letter pairs and words from the writer's own sentences stay together. It is off by default and no command uses it yet; the measurements, including what did not improve (joins), are in `docs/paper/realism.md` 7.11.
 
 - **Line-defect counters and blind-test kit (#62):** `research/line_defects.py` counts local defects on whole held-out lines, real and generated alike, and lets a classifier take the blind test; the baseline for 0.1.0-beta.2 is in `docs/paper/realism.md` 7.10. `research/blind_test.py` now compares several versions in one session with counterbalanced forms, extra answers and a result per rater. The blind test itself still needs raters. Letter alignment is about 3.7 times faster with identical results.
