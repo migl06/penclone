@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **No empty line after an over-long word (#118):** a word wider than the line is still written past the margin and reported, but no longer leaves an empty line behind it.
+
 - **Near-duplicate pages (#95):** an import now recognises a rescan or a second export of a page the profile already holds by comparing the ink (aligned by shift, scale and turn), leaves it out and says so; if every page is a repeat, nothing is imported. `penclone profile remove-source NAME ID --page N --confirm` stops using one page of a sheet and rebuilds the rest. The limits (1.5 pt, 90 % of the ink) are assumptions; on synthetic pages rescans match 99 % and the same text written again about 50 %.
 
 - **Coverage model (#72, research):** `research/coverage.py` computes how many really different variants a character has and predicts the repeats in a text; results in `docs/paper/realism.md` 7.12. `status` and `report` are unchanged.
