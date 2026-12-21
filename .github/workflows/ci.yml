@@ -89,7 +89,9 @@ jobs:
       - name: Agreement gate for letter cuts (synthetic cuts)
         run: python tests/test_gate.py
       - name: Cut-defect counters (synthetic cuts)
-        run: python tests/test_cut_defects.py
+        run: |
+          python tests/test_cut_defects.py
+          python tests/test_cut_checks.py
       - name: Line-defect counters, blind-test kit and coverage model (synthetic lines)
         run: |
           python tests/test_line_defects.py

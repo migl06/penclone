@@ -16,7 +16,6 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 import profiles  # noqa: E402
 from build_glyphs_v2 import merge_sheets, sheet_occurrences  # noqa: E402
 from cut_defects import count  # noqa: E402
-from segment_v2 import agreement_gate  # noqa: E402
 
 
 def main():
@@ -30,9 +29,10 @@ def main():
     groups = {k: [] for k in ('aligned', 'kept', 'rejected', 'strict')}
     for s in profiles.v2_sources(P):
         pdf, man = profiles.written_file(P, s['id']), json.load(open(os.path.join(profiles.source_dir(P, s['id']), 'sheet.json'), encoding='utf-8'))
-        aligned, st = sheet_occurrences(pdf, man, profiles.glyphs_path(P), a.limit, gate=False)
+        kept, st = sheet_occurrences(pdf, man, profiles.glyphs_path(P), a.limit)
         strict, _ = sheet_occurrences(pdf, man)
-        kept, rejected = agreement_gate(aligned, strict)
+        rejected = st['gate_rejected']
+        aligned = kept + rejected
         for k, v in zip(groups, (aligned, kept, rejected, strict)):
             groups[k].append((v, st, man))
     merged = {k: merge_sheets(v)[0] for k, v in groups.items()}

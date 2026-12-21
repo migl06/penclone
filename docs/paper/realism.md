@@ -578,6 +578,33 @@ cut is different, so counting is enough. The model is always somewhat too low (1
 three times, else *too few*. With 17 training sentences 19 of the 34 character-fold pairs of K4 have too few variants. No study was found that
 says when readers notice repeated letters; the search was short and is not a proof that there is none. `status` and `report` still use the count (follow-up).
 
+### 7.13 Wrong ink in the letters
+
+Lines of K4 showed characters that were not in the text (`=` for `4`, `n` for `5`, `16` for `–`) and dots inside words. Both came from the
+cutting of the sample sheet (#124), not from the choice of the letters.
+
+**Words.** The words of a written line were found by its widest gaps. In lines full of digits and signs the groups shifted against the text, and
+one-letter words passed the alignment with the wrong ink. The defect counters did not see it, because they need five cuts of a character. Now
+the whole line is aligned to its text, with the gaps as one part of the cost (`fit_words` in `pipeline/cut_checks.py`).
+**Dots.** They were not blips of the pen: a joined stroke was cut slightly beside the border of two letters, and the rest hung on the
+neighbour. Such a piece (below 0.35 x-heights, an assumption) goes back to its stroke.
+
+**Table 12.** Writer A, whole sheet, default build with the agreement gate.
+
+| | words aligned (of 335) | cuts kept | with a counted defect | characters covered |
+|---|---|---|---|---|
+| before | 160 | 376 | 3.7 % | 71 |
+| after | 225 | 546 | 3.8 % | 81 |
+
+The characters covered include those whose cuts were all rejected. Of 201 cuts of rare characters, looked at once by eye, a few still hold a piece of
+the next letter (`Te` for T, `wi` for w). **Tried and left out:** rejecting a cut whose ink fits another character better. Once the words were
+right, all 8 cuts it rejected were correct.
+
+**Held-out lines** (K5 = K4 with these cuts, 2 folds × 3 seeds, `research/results/cut-checks-124.json`): the classifier finds the real line in 76 % of the
+pairs (95 % interval 64 to 86 %; K4 84 %, 75 to 93 %), which does not separate the two. Gaps outside the range are at 6.4 % (K4 4.9 %, writer 6.3 %).
+Height above the baseline is slightly worse (9.4 %; K4 8.2 %, writer 5.4 %), and the baseline SD of 0.204 now lies above the writer's range (to 0.194).
+The counters cannot see a wrong character at all. One writer, no human rating of K5 yet.
+
 ## 8 Discussion
 
 **Habits beat randomness.** Most of the gain came from matching measured habits (spacing, glyph size, use of every

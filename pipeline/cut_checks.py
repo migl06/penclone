@@ -1,0 +1,148 @@
+"""Checks that keep wrong ink out of the letter cuts (#124). No person looks at a cut.
+
+  fit_words     which ink belongs to which word of the line: the whole line is aligned to its text, so that a sign or digit with
+                wide gaps around it cannot shift the words after it (segment_v2.split_words looks at the gaps alone)
+  strip_specks  very short pieces: the end of a neighbour's stroke that the alignment cut in the wrong place goes back to the
+                neighbour, a separate short stroke is removed
+
+Rejecting a cut because its ink fits another character better was tried and left out: once the words are right, all 8 cuts it
+rejected on that sheet were correct.
+Every limit is an assumption, checked on the sheet of one writer only.
+"""
+import unicodedata
+
+import numpy as np
+
+from align_v2 import MAX_GROUP, NO_TEMPLATE_COST, WIDTH_W, cut_stroke
+
+GAP_W = 1.0                # weight of the gap term against the shape cost of one letter
+SPECK_XH = 0.35            # a speck is shorter than this many x-heights ...
+SPECK_SHARE = 0.15         # ... and than this share of the ink of its cut
+
+
+def _samples(s):
+    """The points that shapes.raster visits for one stroke, all at once."""
+    out = []
+    for a, b in zip(s[:-1], s[1:]) if len(s) > 1 else [(s[0], s[0])]:
+        t = np.linspace(0, 1, max(2, int(np.hypot(*(b - a)) * 80)))[:, None]
+        out.append(a + (b - a) * t)
+    return np.concatenate(out)
+
+
+def _cost_table(T, kinds, n=14):
+    """Templates.cost_of for all characters in one step: a function of the sampled points of a group (em, y from the baseline)."""
+    items = [(c, r, max(w, 0.03)) for c, ch in enumerate(kinds) for r, w in T.t.get(ch, ())]
+    if not items:
+        return lambda P: np.full(len(kinds), NO_TEMPLATE_COST)
+    of, R, W = np.array([c for c, _, _ in items]), np.array([r for _, r, _ in items]), np.array([w for _, _, w in items])
+    size, missing = R.sum(1), [c for c, ch in enumerate(kinds) if not T.t.get(ch)]
+
+    def costs(P):
+        x0, x1 = P[:, 0].min(), P[:, 0].max()
+        i, j = ((P[:, 1] + 0.9) / 1.2 * n).astype(int), ((P[:, 0] - x0) / max(x1 - x0, 0.1) * (n - 1)).astype(int)
+        ok = (i >= 0) & (i < n) & (j >= 0) & (j < n)
+        img = np.zeros((n, n)); img[i[ok], j[ok]] = 1
+        r, w = img.ravel(), max((x1 - x0) * 0.9, 0.03)
+        c = ((R - r) ** 2).sum(1) / np.maximum(size + r.sum(), 1) + WIDTH_W * np.abs(np.log(w / W))
+        out = np.full(len(kinds), 9.0)
+        np.minimum.at(out, of, c)
+        out[missing] = NO_TEMPLATE_COST
+        return out
+    return costs
+
+
+def fit_words(strokes, idx, words, T, base_y, sc):
+    """Stroke indices per word, from the cheapest alignment of the whole line to its characters; None if there is none.
+    A space costs more the narrower its gap is, a gap inside a word the wider it is, both relative to the width of the
+    narrowest of the widest gaps that split_words would take."""
+    tol = 0.12 / sc
+    atoms = [(a, i) for i in idx for a in cut_stroke(strokes[i], base_y, tol)]
+    atoms.sort(key=lambda t: (t[0][:, 0].min() + t[0][:, 0].max()) / 2)
+    chars = [c for w in words for c in w]
+    first = set(np.cumsum([len(w) for w in words])[:-1].tolist())      # characters that follow a space
+    m, n = len(atoms), len(chars)
+    if m < n or m > MAX_GROUP * n:
+        return None
+    right = np.maximum.accumulate([a[:, 0].max() for a, _ in atoms])
+    left = np.minimum.accumulate([a[:, 0].min() for a, _ in atoms][::-1])[::-1]
+    gap = np.concatenate([[0.0], left[1:] - right[:-1]])               # white in front of atom i
+    ref = max(float(np.sort(gap)[-len(first)]) if first else 0.0, 1e-6)
+    wide = np.clip(gap / ref, 0.0, 2.0)
+    space, inside = GAP_W * np.maximum(1 - wide, 0), GAP_W * np.maximum(wide - 1, 0)
+    kinds = sorted(set(chars))
+    col = [kinds.index(c) for c in chars]
+    costs = _cost_table(T, kinds)
+    ink = [_samples(a * sc) for a, _ in atoms]                         # rasterised once per atom, not once per group
+    mid = [a[:, 0] for a, _ in atoms]
+    shape = np.full((m, MAX_GROUP + 1, len(kinds)), np.inf)            # cost of atoms i..i+k-1 as each character of the line
+    for i in range(m):
+        for k in range(1, min(MAX_GROUP, m - i) + 1):
+            by = base_y(float(np.concatenate(mid[i:i + k]).mean())) * sc
+            shape[i, k] = costs(np.concatenate(ink[i:i + k]) - [0.0, by])
+    best = np.full((m + 1, n + 1), np.inf); best[0, 0] = 0.0
+    back = np.zeros((m + 1, n + 1), int)
+    for j in range(1, n + 1):
+        edge = np.zeros(m) if j == 1 else space if j - 1 in first else inside
+        start = best[:m, j - 1] + edge
+        for k in range(1, MAX_GROUP + 1):
+            c = start[:m - k + 1] + shape[:m - k + 1, k, col[j - 1]]
+            better = c < best[k:, j]
+            best[k:, j][better] = c[better]; back[k:, j][better] = k
+    if not np.isfinite(best[m, n]):
+        return None
+    owner, i = [0] * m, m                                              # word of every atom
+    word_of = [w for w, t in enumerate(words) for _ in t]
+    for j in range(n, 0, -1):
+        k = back[i, j]
+        owner[i - k:i] = [word_of[j - 1]] * k; i -= k
+    votes = {}
+    for (a, s), w in zip(atoms, owner):                                # a stroke stays whole: the word with most of its points
+        votes.setdefault(s, {}); votes[s][w] = votes[s].get(w, 0) + len(a)
+    groups = [[] for _ in words]
+    for s in idx:
+        if s in votes:
+            groups[max(votes[s], key=lambda w: (votes[s][w], -w))].append(s)
+    return groups if all(groups) else None
+
+
+def has_dots(ch):
+    """Characters whose own strokes may be this short: i, j, letters with accents, and every sign."""
+    return not ch.isalnum() or ch in 'ij' or len(unicodedata.normalize('NFD', ch)) > 1
+
+
+def _length(s):
+    return float(np.hypot(*np.diff(s, axis=0).T).sum()) if len(s) > 1 else 0.0
+
+
+def strip_specks(occ, xh_pt):
+    """The cuts without their specks, and the number of pieces moved or removed. A speck that joins a neighbour is the end of
+    the neighbour's pen stroke, cut a little too early or too late: it goes back there, and the letters are not joined. Without
+    this it would stand as a dot next to the letter in every other word."""
+    out = [{**o, 'strokes': [np.asarray(s, float) for s in o['strokes']]} for o in occ]
+    at = {(o['word'], o['ci']): o for o in out if o.get('word') is not None and o.get('ci') is not None}
+    changed = 0
+
+    def drop(o, i):
+        del o['strokes'][i]
+        for j in ('join_in', 'join_out'):
+            if o.get(j) is not None:
+                o[j] = None if o[j] == i else o[j] - (o[j] > i)
+
+    for o in out:
+        for side, other, step in (('join_in', 'join_out', -1), ('join_out', 'join_in', 1)):
+            i, nb = o.get(side), at.get((o.get('word'), (o.get('ci') or 0) + step))
+            if (i is None or i == o.get(other) or nb is None or nb.get(other) is None or len(o['strokes']) < 2
+                    or _length(o['strokes'][i]) >= SPECK_XH * xh_pt):
+                continue
+            k, piece = nb[other], o['strokes'][i]
+            nb['strokes'][k] = np.vstack([nb['strokes'][k], piece[1:]] if step < 0 else [piece[:-1], nb['strokes'][k]])
+            nb[other] = None
+            drop(o, i); changed += 1
+        if has_dots(o['char']):
+            continue
+        for i in range(len(o['strokes']) - 1, -1, -1):
+            ink = [_length(s) for s in o['strokes']]
+            if (len(ink) > 1 and i not in (o.get('join_in'), o.get('join_out'))
+                    and ink[i] < SPECK_XH * xh_pt and ink[i] < SPECK_SHARE * sum(ink)):
+                drop(o, i); changed += 1
+    return out, changed
