@@ -439,6 +439,11 @@ sub-paths, filled outlines, form XObjects (also nested), rotated pages, crop box
 - filled-only paths (outline pens, text, backgrounds) are not strokes, as before; they leave a page without strokes, which is
   the raster-scan fallback case as before.
 
+Ink annotations were missed by the first version of this change: many note apps export the pen as PDF annotations, which are not
+page objects, so a sheet written that way looked empty. The visible annotations are now flattened into the page in memory
+(`FPDFPage_Flatten`) before the strokes are read. Checked on one real sheet (2034 strokes, all annotations): the same strokes as
+`pdftocairo -svg`, to 0.003 pt after the 0.12 % scale above.
+
 `tests/test_pdf_strokes.py` checks the first points against the written strokes, the edge cases, and, where poppler happens to be
 installed, the old route as well. Rule positions measured by `scan_paper.py` on a synthetic worksheet moved by up to 0.17 mm
 (PDFium's are closer to the drawn lines). Profiles already built keep working: their `pgN.svg` files are read as before.
