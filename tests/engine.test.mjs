@@ -720,6 +720,14 @@ test('reroll list: a string is split at | so that words with a comma can be name
   assert.deepEqual(parseRerolls(['a', 'b#2']), { a: 1, 'b#2': 1 });
 });
 
+test('a word longer than a line does not leave an empty line behind it', () => {
+  const lib = loadLibrary(syntheticGlyphs());
+  const long = 'x'.repeat(200);
+  const lines = (text) => render(lib, text).pages[0].lines.map((l) => l.text);
+  assert.deepEqual(lines(`a\n${long}\nb`), ['a', long, 'b']);
+  assert.deepEqual(lines(`a ${long} b`), ['a', long, 'b']);
+});
+
 /** Letters n, u, i with sources: `words` are written one after another, every letter is linked to the next one of its word. */
 function linkedLibrary(words, { slant = () => 0, height = () => 0.42 } = {}) {
   const g = {};
