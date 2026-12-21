@@ -6,13 +6,17 @@
 
 For every writer and method: `found` = characters that were cut / characters written, `correct` = correct cuts / cuts.
 A cut is correct if it shares at least MIN_SHARE of its ink with the ink of the character it claims to be and holds no stray
-stroke. Methods: `strict` (cluster counting), `aligned` (templates), `gate` (cuts on which both agree).
+stroke. Methods: `strict` (no templates), `aligned` (with templates, before the gate), `gate` (cuts the agreement gate keeps).
+All of them come from build_glyphs_v2.sheet_occurrences, the function a real build uses, so every step of it is scored.
 Synthetic writing is not real handwriting: the scores catch a loss of quality, they say nothing about how human a page looks.
 """
 import argparse
+import contextlib
+import io
 import json
 import os
 import sys
+import tempfile
 from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
@@ -21,8 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'pipeline'))
 import segment_v2                              # noqa: E402
-from align_v2 import Templates                 # noqa: E402
-from build_glyphs_v2 import normalise          # noqa: E402
+from build_glyphs_v2 import sheet_occurrences  # noqa: E402
 from make_sheet import build as sheet_build    # noqa: E402
 from writers import STRAY, STYLES, Writer      # noqa: E402
 
@@ -56,13 +59,17 @@ def run(case, strict_only=False):
         count[key] = count.get(key, 0) + 1
     written = {(li, wi, ci): (ch, count[li, wi, ci]) for li, ln in enumerate(manifest['lines'])
                for wi, word in enumerate(ln['text'].split()) for ci, ch in enumerate(word)}
-    strict, _ = segment_v2.segment(pages, manifest)
-    if strict_only:
-        return f'{style}-{lang}', {'strict': score(strict, owner, written)}
-    templates = Templates(Writer(style, seed_offset=1).templates({c for t in lines for c in t if c != ' '}))
-    aligned, _ = segment_v2.segment(pages, manifest, templates, normalise(strict)[1])
-    gate, _ = segment_v2.agreement_gate(aligned, strict)
-    return f'{style}-{lang}', {k: score(v, owner, written) for k, v in (('strict', strict), ('aligned', aligned), ('gate', gate))}
+    with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+        sheet, library = os.path.join(tmp, 'sheet.json'), os.path.join(tmp, 'templates.json')
+        with open(sheet, 'w', encoding='utf-8') as f:          # the tablet capture format keeps every coordinate exactly
+            json.dump({'format': 'penclone-capture', 'pages': {p: [s.tolist() for s in st] for p, st in pages.items()}}, f)
+        found = {'strict': sheet_occurrences(sheet, manifest)[0]}
+        if not strict_only:
+            with open(library, 'w', encoding='utf-8') as f:
+                json.dump(Writer(style, seed_offset=1).templates({c for t in lines for c in t if c != ' '}), f)
+            kept, stats = sheet_occurrences(sheet, manifest, library)
+            found.update(aligned=kept + stats['gate_rejected'], gate=kept)
+    return f'{style}-{lang}', {k: score(v, owner, written) for k, v in found.items()}
 
 
 def losses(now, before):
