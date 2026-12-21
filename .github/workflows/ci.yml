@@ -95,6 +95,7 @@ jobs:
           python tests/test_line_defects.py
           python tests/test_blind_kit.py
           python tests/test_coverage.py
+          python tests/test_page_drift.py
       - name: Glyph checks, habits, layout and motion (synthetic strokes)
         run: |
           pip install pytest

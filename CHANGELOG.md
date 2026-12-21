@@ -6,6 +6,8 @@
 
 - **No empty line after an over-long word (#118):** a word wider than the line is still written past the margin and reported, but no longer leaves an empty line behind it.
 
+- **Slow changes along a line and down a page (#70, research):** measured on 65 writers with `research/page_drift.py`; the trends are smaller than the variation inside a line, so rendering does not change (`docs/paper/realism.md` 7.13).
+
 - **Coverage model (#72, research):** `research/coverage.py` computes how many really different variants a character has and predicts the repeats in a text; results in `docs/paper/realism.md` 7.12. `status` and `report` are unchanged.
 
 - **Letters of a word chosen together (#66, research):** the engine style `units` picks the variants of a word with join costs, so that letter pairs and words from the writer's own sentences stay together. It is off by default and no command uses it yet; the measurements, including what did not improve (joins), are in `docs/paper/realism.md` 7.11.

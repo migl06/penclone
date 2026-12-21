@@ -1,0 +1,140 @@
+{
+ "rule": "go: 95 % interval excludes 0, same sign >= 0.75, |change| >= 1.0 SD inside a line",
+ "iam": {
+  "writers": 65,
+  "words": 16293,
+  "lines": 2897,
+  "line": {
+   "size": {
+    "writers": 65,
+    "change": -0.0751,
+    "ci": [
+     -0.0945,
+     -0.0515
+    ],
+    "same_sign": 0.908,
+    "in_sd": -0.317,
+    "go": false
+   },
+   "slant": {
+    "writers": 65,
+    "change": 1.1819,
+    "ci": [
+     0.5172,
+     1.8553
+    ],
+    "same_sign": 0.708,
+    "in_sd": 0.308,
+    "go": false
+   },
+   "width": {
+    "writers": 65,
+    "change": -0.015,
+    "ci": [
+     -0.0307,
+     0.0033
+    ],
+    "same_sign": 0.6,
+    "in_sd": -0.08,
+    "go": false
+   },
+   "gap": {
+    "writers": 65,
+    "change": -0.1546,
+    "ci": [
+     -0.2168,
+     -0.0773
+    ],
+    "same_sign": 0.769,
+    "in_sd": -0.289,
+    "go": false
+   }
+  },
+  "page": {
+   "size": {
+    "writers": 65,
+    "change": -0.0667,
+    "ci": [
+     -0.1014,
+     -0.0313
+    ],
+    "same_sign": 0.738,
+    "in_sd": -0.235,
+    "go": false
+   },
+   "slant": {
+    "writers": 65,
+    "change": -1.557,
+    "ci": [
+     -2.2312,
+     -0.6327
+    ],
+    "same_sign": 0.708,
+    "in_sd": -0.33,
+    "go": false
+   },
+   "width": {
+    "writers": 65,
+    "change": -0.127,
+    "ci": [
+     -0.1487,
+     -0.0792
+    ],
+    "same_sign": 0.908,
+    "in_sd": -0.576,
+    "go": false
+   },
+   "gap": {
+    "writers": 65,
+    "change": -0.1297,
+    "ci": [
+     -0.1852,
+     -0.0752
+    ],
+    "same_sign": 0.723,
+    "in_sd": -0.308,
+    "go": false
+   }
+  }
+ },
+ "profile": {
+  "words": 229,
+  "lines": 23,
+  "line": {
+   "size": {
+    "change": -0.0499,
+    "in_sd": -0.235
+   },
+   "slant": {
+    "change": 2.8041,
+    "in_sd": 0.44
+   },
+   "width": {
+    "change": 0.064,
+    "in_sd": 0.161
+   },
+   "gap": {
+    "change": -0.2949,
+    "in_sd": -0.669
+   }
+  },
+  "page": {
+   "size": {
+    "change": 0.0276,
+    "in_sd": 0.13
+   },
+   "slant": {
+    "change": 1.6818,
+    "in_sd": 0.264
+   },
+   "width": {
+    "change": 0.0662,
+    "in_sd": 0.166
+   },
+   "gap": {
+    "change": 0.0158,
+    "in_sd": 0.036
+   }
+  }
+ }
+}
