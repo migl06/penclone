@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Lengths are checked (#117):** zero or negative line spacing, grid, size, width, page or worksheet box, a negative margin and a fractional `--pages` now stop with one line that names the option. Before, they ended with `Invalid array length` or wrote a broken page.
+
 - **Near-duplicate pages (#95):** an import now recognises a rescan or a second export of a page the profile already holds by comparing the ink (aligned by shift, scale and turn), leaves it out and says so; if every page is a repeat, nothing is imported. `penclone profile remove-source NAME ID --page N --confirm` stops using one page of a sheet and rebuilds the rest. The limits (1.5 pt, 90 % of the ink) are assumptions; on synthetic pages rescans match 99 % and the same text written again about 50 %.
 
 - **Cut-defect counters (#108):** `pipeline/cut_defects.py` counts four kinds of defective letter cuts automatically: stubs, overlap with the neighbouring cut, size outliers and slant outliers (thresholds are assumptions). The build writes the counts of the cuts that reach it into `report-v2.json` (`cut_defects`), and `research/cut_defect_share.py PROFILE` compares all, kept and rejected cuts of a local profile with the agreement gate of #63. Only aggregate counts are printed. The counters are not validated by eye yet.
