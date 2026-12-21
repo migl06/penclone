@@ -475,3 +475,22 @@ projects it draws on say. Grades and reading depth as defined in §5.
 
 Limits: the scoring of Garousi et al. is not adopted (no scores, only the questions); the tier model of Adams et al. was
 not read at source; none of this was tested on handwriting topics.
+
+## 18. Slow changes along a line and down a page (#70, checked 2026-12-21)
+
+**Findings from sources.** No source was found that measures how print handwriting changes along a line, towards the margin or down one page.
+One web search per topic was made, so there may be some.
+
+| Source | Grade | Read | What it says |
+|---|---|---|---|
+| *Influence of writing fatigue on handwriting characteristics in a selected population*, NCJRS abstract ([page](https://ojp.gov/ncjrs/virtual-library/abstracts/influence-writing-fatigue-handwriting-characteristics-selected)) | not graded, venue not confirmed | Search summary only: the page asks for a login | Under *extreme* fatigue: larger letters, wider spacing between letters and words, departure from the line, faster writing. Skilled writers finished without major changes |
+| Sesa-Nogueras, Faundez-Zanuy, Garnacho-Castaño, *The effect of fatigue on the performance of online writer recognition*, Cognitive Computation 13, 2021 ([arXiv](https://arxiv.org/abs/2202.12694)) | `peer-reviewed` | Abstract and part of the introduction | Fatigue from *physical exercise* affects text more than signatures. Citing a forensic source: letters get higher and wider, punctuation is left out |
+| Schomaker, lecture on within-writer variability, 1995 ([PDF](https://www.ai.rug.nl/~lambert/papers/igs7-1995-TR-lecture.pdf)) | `preprint/docs` | Searched for the topic, not read in full | Separates variation inside a writer from style between writers; nothing found on position in a line or on a page |
+
+These concern exhausted writers, not an ordinary page, and predict *larger and wider* writing.
+
+**Measurement** (`research/page_drift.py`): see [realism.md 7.13](paper/realism.md). On 65 writers of IAM-OnDB letters get slightly *smaller and narrower* down a
+form, the opposite direction.
+
+**Assumption that stays open:** changes over several pages of notes, with a real paper margin. IAM-OnDB was written standing at a whiteboard, about
+8 lines per form, and the sample sheet has short sentences in a fixed order.
