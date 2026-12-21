@@ -76,9 +76,19 @@ penclone sample-sheet --out sheet2.pdf                          # write it, then
 penclone import me written2.pdf --manifest sheet2.json         # added as sample-v2-2
 penclone profile sources me                                     # which sheets the profile holds
 penclone profile remove-source me sample-v2-2 --confirm         # take one out again; the glyphs are rebuilt from the rest
+penclone profile remove-source me sample-v2 --page 2 --confirm  # or stop using only one page of a sheet
 ```
 
-The same file cannot be imported twice. If an import fails (a broken PDF, say), it is undone completely and the profile is as
+The same file cannot be imported twice. A rescan or a second export of a page the profile already holds is recognised by
+its ink and left out; if every page is such a repeat, nothing is imported. Writing the same text again is new writing and
+counts (the limits of this check are assumptions, tested with synthetic pages only). Removing one page keeps the sheet file
+in the profile folder; remove the whole source to delete it.
+
+**Different styles.** A profile pools all its sheets. If you write very differently in, say, fast notes and on a careful
+card, use one profile per style (`penclone profile create me-notes`) and choose with `penclone use` or `--profile`. Whether
+pooling hurts has not been measured.
+
+If an import fails (a broken PDF, say), it is undone completely and the profile is as
 it was before; nothing is left half-way. The statistics of `penclone validate` and the habit review still read the first sheet only.
 
 **English.** The sample sheet and the capture page also exist in English: sentences chosen by English letter and pair
