@@ -52,7 +52,8 @@ The maintainer does not review every pull request. For work the maintainer asked
 3. **Merge with `tools/merge_when_green.sh <number>`.** It brings the branch up to date with `main`, waits for all checks and lets GitHub squash-merge. It stops on a conflict or a failed check.
 4. **Conflict:** merge `origin/main` into your branch, keep the intent of both sides, run the affected tests locally, push, and run the script again. If you cannot tell what the other side intended, stop and ask.
 5. **Failed check:** fix the cause. Never delete, skip or loosen a test, a limit or a baseline to get a merge.
-6. Afterwards remove your worktree and branch, and update the issue.
+6. **Quality of letter cuts:** `python tests/quality/score_cuts.py` compares the cuts on synthetic writers with `tests/quality/baseline.json`. Never change `tests/quality/` in the same pull request as `pipeline/` or `engine/`; CI rejects it. When scores improve, raise the baseline in a pull request of its own. Lowering a baseline or making the test set easier needs the maintainer.
+7. Afterwards remove your worktree and branch, and update the issue.
 
 Never use `gh pr merge --admin`, and never change the branch protection. Leave the merge to the maintainer when the pull request comes from a fork or another person, when it changes `.github/`, `AGENTS.md`, `SECURITY.md` or the merge script and the maintainer did not ask for that change, or when it needs a product decision. Merging does not publish: npm releases stay a manual step of the maintainer.
 
