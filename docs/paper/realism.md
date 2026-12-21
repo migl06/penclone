@@ -511,6 +511,49 @@ rejects such words before a letter can be counted; they show up as unread words 
 from the renderer's own positions. Shaky strokes and wrong punctuation shapes have no counter. Uniform pen width cannot be compared,
 since the strokes read from the sheet have no width.
 
+### 7.11 Round 9: the letters of a word chosen together
+
+Until now every letter was chosen almost independently of its neighbours. `style.units` (#66) chooses all letters of a word at once, by the
+cheapest path through all variants (`planUnits` in `engine/shape.js`), as unit selection does in concatenative speech synthesis and as Haines
+et al. [1] do for handwriting. Two letters that followed each other in the writer's own words cost nothing and keep their real distance and join;
+every other pair pays for the break and for differences in height, slant and join. Pairs, syllables and whole words of the writer therefore
+appear by themselves, and single letters are the fallback. A random part keeps equal words different. The weights are assumptions.
+
+The letters come from the sentences, without the cuts in which the counters of #108 find a defect. K0 uses these letters but chooses them
+one by one; K3 adds the joint choice; K4 also separates letters by 0.025 em unless they are joined or stood together in the source.
+
+**Table 10.** Writer A, held-out sentences, 2 folds × 3 seeds (`research/results/units-66.json`). In brackets the writer's 95 % range (lines
+drawn again with replacement).
+
+| | writer | beta2 | B6 | K0 | K3 | K4 |
+|---|---|---|---|---|---|---|
+| stub | 0.8 % | 0.1 % | 1.3 % | 0.9 % | 0.9 % | 0.2 % |
+| size | 4.1 % | 1.4 % | 4.2 % | 3.3 % | 2.7 % | 1.7 % |
+| slant | 13.1 % | 20.9 % | 11.1 % | 8.2 % | 8.1 % | 4.8 % |
+| height above the baseline | 5.4 % | 7.7 % | 8.9 % | 8.2 % | 8.7 % | 8.2 % |
+| letter gap outside the range | 6.3 % | 15.2 % | 7.9 % | 10.9 % | 7.9 % | 4.9 % |
+| same drawing twice in a line | 2.9 % | 17.9 % | 1.2 % | 2.3 % | 2.4 % | 2.6 % |
+| line leans differently | 9.7 % | 16.9 % | 4.8 % | 2.4 % | 2.5 % | 1.1 % |
+| word not read by the alignment | 51.6 % | 38.4 % | 55.1 % | 53.9 % | 48.9 % | 31.2 % |
+| join rate, as measured | 0.078 (0.054 to 0.108) | 0.024 | 0.062 | 0.065 | 0.064 | 0.042 |
+| size CV | 0.196 (0.163 to 0.212) | 0.084 | 0.219 | 0.221 | 0.199 | 0.187 |
+| width CV | 0.226 (0.175 to 0.231) | 0.146 | 0.218 | 0.205 | 0.199 | 0.185 |
+| baseline SD | 0.186 (0.163 to 0.194) | 0.149 | 0.202 | 0.196 | 0.192 | 0.189 |
+| classifier finds the real line | – | 100 % | 88 % | 83 % | 83 % | 84 % |
+
+Counted from the renderer's own positions (one seed, about 1220 pairs): overlapping letters beta2 84, K0 73, K3 70, **K4 12**, and all 12 stand at the
+distance the writer gave them.
+
+**What got better.** Size, width and baseline variation of K3 and K4 lie in the writer's range; beta2 misses all three. The classifier finds the
+real line in 83 to 84 % of the pairs instead of 100 % (beta2) and 88 % (B6). Most of that comes from leaving out defective cuts: K0 reaches 83 % as well,
+and with 34 pairs these three cannot be ordered. The joint choice brings fewer gaps outside the range than K0 (7.9 % against 10.9 %) and the
+size variation into the range.
+
+**What did not.** The writer joins about 7.8 % of the letter pairs. K3 and K4 really draw only 25 joins in 1223 pairs (2.0 %; K0: 22, beta2: none). The measured rate of K3 (0.064)
+looks right only because overlapping letters are read as joins; K4 draws the same joins and measures 0.042. **The measured join rate is
+therefore not a safe criterion for generated lines**, and this also holds for the join rates of the earlier rounds. How a reader judges K4 is
+not measured: `research/blind_test.py --conditions beta2,K4`.
+
 ## 8 Discussion
 
 **Habits beat randomness.** Most of the gain came from matching measured habits (spacing, glyph size, use of every

@@ -1,0 +1,494 @@
+{
+ "protocol": "held-out lines, 2 folds; ranges from the train lines",
+ "seeds": 3,
+ "conditions": {
+  "writer": {
+   "defects": {
+    "stub": {
+     "n": 4,
+     "of": 536,
+     "rate": 0.0075
+    },
+    "size": {
+     "n": 21,
+     "of": 517,
+     "rate": 0.0406
+    },
+    "slant": {
+     "n": 66,
+     "of": 504,
+     "rate": 0.131
+    },
+    "height_pos": {
+     "n": 29,
+     "of": 536,
+     "rate": 0.0541
+    },
+    "touch": {
+     "n": 45,
+     "of": 508,
+     "rate": 0.0886
+    },
+    "gap": {
+     "n": 30,
+     "of": 474,
+     "rate": 0.0633
+    },
+    "gap_mark": {
+     "n": 2,
+     "of": 11,
+     "rate": 0.1818
+    },
+    "word_gap": {
+     "n": 25,
+     "of": 301,
+     "rate": 0.0831
+    },
+    "repeat": {
+     "n": 11,
+     "of": 377,
+     "rate": 0.0292
+    },
+    "line_slant": {
+     "n": 3,
+     "of": 31,
+     "rate": 0.0968
+    },
+    "unread": {
+     "n": 173,
+     "of": 335,
+     "rate": 0.5164
+    }
+   },
+   "habits": {
+    "join_rate": 0.0784,
+    "size_cv": 0.1962,
+    "width_cv": 0.2256,
+    "baseline_sd": 0.186
+   },
+   "habit_range": {
+    "join_rate": [
+     0.0542,
+     0.1077
+    ],
+    "size_cv": [
+     0.1631,
+     0.212
+    ],
+    "width_cv": [
+     0.1752,
+     0.2305
+    ],
+    "baseline_sd": [
+     0.163,
+     0.194
+    ]
+   }
+  },
+  "beta2": {
+   "defects": {
+    "stub": {
+     "n": 3,
+     "of": 1971,
+     "rate": 0.0015
+    },
+    "size": {
+     "n": 26,
+     "of": 1902,
+     "rate": 0.0137
+    },
+    "slant": {
+     "n": 384,
+     "of": 1841,
+     "rate": 0.2086
+    },
+    "height_pos": {
+     "n": 151,
+     "of": 1971,
+     "rate": 0.0766
+    },
+    "touch": {
+     "n": 30,
+     "of": 2049,
+     "rate": 0.0146
+    },
+    "gap": {
+     "n": 282,
+     "of": 1859,
+     "rate": 0.1517
+    },
+    "gap_mark": {
+     "n": 2,
+     "of": 67,
+     "rate": 0.0299
+    },
+    "word_gap": {
+     "n": 53,
+     "of": 903,
+     "rate": 0.0587
+    },
+    "repeat": {
+     "n": 331,
+     "of": 1845,
+     "rate": 0.1794
+    },
+    "line_slant": {
+     "n": 15,
+     "of": 89,
+     "rate": 0.1685
+    },
+    "unread": {
+     "n": 386,
+     "of": 1005,
+     "rate": 0.3841
+    }
+   },
+   "habits": {
+    "join_rate": 0.0236,
+    "size_cv": 0.0835,
+    "width_cv": 0.1457,
+    "baseline_sd": 0.1487
+   },
+   "classifier": {
+    "pairs": 34,
+    "accuracy": 1.0,
+    "ci": [
+     1.0,
+     1.0
+    ]
+   },
+   "control": {
+    "pairs": 34,
+    "accuracy": 0.618,
+    "ci": [
+     0.441,
+     0.765
+    ]
+   }
+  },
+  "B6": {
+   "defects": {
+    "stub": {
+     "n": 17,
+     "of": 1275,
+     "rate": 0.0133
+    },
+    "size": {
+     "n": 52,
+     "of": 1237,
+     "rate": 0.042
+    },
+    "slant": {
+     "n": 132,
+     "of": 1195,
+     "rate": 0.1105
+    },
+    "height_pos": {
+     "n": 113,
+     "of": 1275,
+     "rate": 0.0886
+    },
+    "touch": {
+     "n": 30,
+     "of": 1246,
+     "rate": 0.0241
+    },
+    "gap": {
+     "n": 90,
+     "of": 1135,
+     "rate": 0.0793
+    },
+    "gap_mark": {
+     "n": 2,
+     "of": 32,
+     "rate": 0.0625
+    },
+    "word_gap": {
+     "n": 40,
+     "of": 903,
+     "rate": 0.0443
+    },
+    "repeat": {
+     "n": 9,
+     "of": 766,
+     "rate": 0.0117
+    },
+    "line_slant": {
+     "n": 4,
+     "of": 83,
+     "rate": 0.0482
+    },
+    "unread": {
+     "n": 554,
+     "of": 1005,
+     "rate": 0.5512
+    }
+   },
+   "habits": {
+    "join_rate": 0.0618,
+    "size_cv": 0.219,
+    "width_cv": 0.2181,
+    "baseline_sd": 0.202
+   },
+   "classifier": {
+    "pairs": 34,
+    "accuracy": 0.882,
+    "ci": [
+     0.794,
+     0.951
+    ]
+   },
+   "control": {
+    "pairs": 34,
+    "accuracy": 0.382,
+    "ci": [
+     0.235,
+     0.559
+    ]
+   }
+  },
+  "K0": {
+   "defects": {
+    "stub": {
+     "n": 12,
+     "of": 1338,
+     "rate": 0.009
+    },
+    "size": {
+     "n": 43,
+     "of": 1297,
+     "rate": 0.0332
+    },
+    "slant": {
+     "n": 103,
+     "of": 1249,
+     "rate": 0.0825
+    },
+    "height_pos": {
+     "n": 109,
+     "of": 1338,
+     "rate": 0.0815
+    },
+    "touch": {
+     "n": 29,
+     "of": 1314,
+     "rate": 0.0221
+    },
+    "gap": {
+     "n": 129,
+     "of": 1187,
+     "rate": 0.1087
+    },
+    "gap_mark": {
+     "n": 2,
+     "of": 47,
+     "rate": 0.0426
+    },
+    "word_gap": {
+     "n": 37,
+     "of": 903,
+     "rate": 0.041
+    },
+    "repeat": {
+     "n": 20,
+     "of": 876,
+     "rate": 0.0228
+    },
+    "line_slant": {
+     "n": 2,
+     "of": 83,
+     "rate": 0.0241
+    },
+    "unread": {
+     "n": 542,
+     "of": 1005,
+     "rate": 0.5393
+    }
+   },
+   "habits": {
+    "join_rate": 0.0654,
+    "size_cv": 0.2207,
+    "width_cv": 0.2054,
+    "baseline_sd": 0.196
+   },
+   "classifier": {
+    "pairs": 34,
+    "accuracy": 0.833,
+    "ci": [
+     0.745,
+     0.912
+    ]
+   },
+   "control": {
+    "pairs": 34,
+    "accuracy": 0.441,
+    "ci": [
+     0.293,
+     0.618
+    ]
+   }
+  },
+  "K3": {
+   "defects": {
+    "stub": {
+     "n": 13,
+     "of": 1518,
+     "rate": 0.0086
+    },
+    "size": {
+     "n": 40,
+     "of": 1479,
+     "rate": 0.027
+    },
+    "slant": {
+     "n": 115,
+     "of": 1428,
+     "rate": 0.0805
+    },
+    "height_pos": {
+     "n": 132,
+     "of": 1518,
+     "rate": 0.087
+    },
+    "touch": {
+     "n": 32,
+     "of": 1501,
+     "rate": 0.0213
+    },
+    "gap": {
+     "n": 109,
+     "of": 1372,
+     "rate": 0.0794
+    },
+    "gap_mark": {
+     "n": 2,
+     "of": 46,
+     "rate": 0.0435
+    },
+    "word_gap": {
+     "n": 40,
+     "of": 903,
+     "rate": 0.0443
+    },
+    "repeat": {
+     "n": 28,
+     "of": 1158,
+     "rate": 0.0242
+    },
+    "line_slant": {
+     "n": 2,
+     "of": 81,
+     "rate": 0.0247
+    },
+    "unread": {
+     "n": 491,
+     "of": 1005,
+     "rate": 0.4886
+    }
+   },
+   "habits": {
+    "join_rate": 0.0635,
+    "size_cv": 0.1994,
+    "width_cv": 0.1988,
+    "baseline_sd": 0.1922
+   },
+   "classifier": {
+    "pairs": 34,
+    "accuracy": 0.833,
+    "ci": [
+     0.735,
+     0.922
+    ]
+   },
+   "control": {
+    "pairs": 34,
+    "accuracy": 0.441,
+    "ci": [
+     0.265,
+     0.618
+    ]
+   }
+  },
+  "K4": {
+   "defects": {
+    "stub": {
+     "n": 5,
+     "of": 2169,
+     "rate": 0.0023
+    },
+    "size": {
+     "n": 35,
+     "of": 2120,
+     "rate": 0.0165
+    },
+    "slant": {
+     "n": 99,
+     "of": 2054,
+     "rate": 0.0482
+    },
+    "height_pos": {
+     "n": 178,
+     "of": 2169,
+     "rate": 0.0821
+    },
+    "touch": {
+     "n": 43,
+     "of": 2158,
+     "rate": 0.0199
+    },
+    "gap": {
+     "n": 98,
+     "of": 1996,
+     "rate": 0.0491
+    },
+    "gap_mark": {
+     "n": 3,
+     "of": 73,
+     "rate": 0.0411
+    },
+    "word_gap": {
+     "n": 37,
+     "of": 903,
+     "rate": 0.041
+    },
+    "repeat": {
+     "n": 55,
+     "of": 2120,
+     "rate": 0.0259
+    },
+    "line_slant": {
+     "n": 1,
+     "of": 94,
+     "rate": 0.0106
+    },
+    "unread": {
+     "n": 314,
+     "of": 1005,
+     "rate": 0.3124
+    }
+   },
+   "habits": {
+    "join_rate": 0.0419,
+    "size_cv": 0.1873,
+    "width_cv": 0.1855,
+    "baseline_sd": 0.1885
+   },
+   "classifier": {
+    "pairs": 34,
+    "accuracy": 0.843,
+    "ci": [
+     0.745,
+     0.931
+    ]
+   },
+   "control": {
+    "pairs": 34,
+    "accuracy": 0.529,
+    "ci": [
+     0.353,
+     0.706
+    ]
+   }
+  }
+ }
+}
