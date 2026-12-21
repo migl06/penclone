@@ -23,6 +23,9 @@ CONST_WIDTH = {'widthSd': 0, 'pressSd': 0}
 # with sheet v1 as fallback for characters the train fold lacks. merge: cut pieces rejoined. mv: variants per character
 # (None = every occurrence). ms: measured letter spacing. style: engine options.
 CONDITIONS = {
+    # what `penclone render` of 0.1.0-beta.2 writes for a profile with an alphabet sheet: the engine's own defaults (its shaping
+    # code has not changed since); only for line_defects.py, main() here adds the frozen LEGACY_STYLE to every condition
+    'beta2': dict(label='0.1.0-beta.2 default', glyphs='v1', merge=True, mv=None, ms=True, app=True, style={}),
     'A0': dict(label='v1 alphabet sheet, 3 variants (current default)', glyphs='v1', merge=True, mv=8, ms=False, style={}),
     'A1': dict(label='v2 sentences, 8 variants, cut pieces', glyphs='v2', merge=False, mv=8, ms=False, style={}),
     'A2': dict(label='+ pieces rejoined into pen strokes', glyphs='v2', merge=True, mv=8, ms=False, style={}),
@@ -201,7 +204,7 @@ def main():
     ap.add_argument('profile')
     ap.add_argument('--seeds', type=int, default=5)
     ap.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 0))
-    ap.add_argument('--conditions', default=','.join(CONDITIONS))
+    ap.add_argument('--conditions', default=','.join(c for c in CONDITIONS if not CONDITIONS[c].get('app')))
     ap.add_argument('--hwd-python', default=os.path.join(H.ROOT, 'local', 'hwd-eval', 'venv', 'bin', 'python'))
     ap.add_argument('--out')
     a = ap.parse_args()
