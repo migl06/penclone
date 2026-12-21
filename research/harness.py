@@ -25,7 +25,8 @@ sys.path.insert(0, os.path.join(ROOT, 'pipeline'))
 from align_v2 import Templates  # noqa: E402
 from build_glyphs_v2 import XH_EM, build, letter_spacing, line_baselines, normalise, pages_from_pdf  # noqa: E402
 from measure_layout import measure  # noqa: E402
-from segment_v2 import assign_lines, local_baseline, segment, split_words  # noqa: E402
+from cut_defects import classify  # noqa: E402
+from segment_v2 import agreement_gate, assign_lines, local_baseline, segment, split_words  # noqa: E402
 
 CACHE = os.environ.get('PENCLONE_RESEARCH_CACHE', os.path.expanduser('~/.cache/penclone-research'))
 XH_CHARS = set('acemnorsuvwxz')
@@ -48,9 +49,9 @@ def sub_manifest(man, keep):
 class Writer:
     """The writer's recorded data: sample sheet v2 (sentences) and the sheet v1 glyphs (alignment templates)."""
 
-    def __init__(self, profile):
+    def __init__(self, profile, source='sample-v2'):
         d = profile_dir(profile)
-        src = os.path.join(d, 'samples', 'sample-v2')
+        src = os.path.join(d, 'samples', source)
         self.man = json.load(open(os.path.join(src, 'sheet.json'), encoding='utf-8'))
         pdf = os.path.join(src, 'written.pdf')
         if not os.path.exists(pdf):
@@ -70,9 +71,11 @@ class Writer:
         _, sc, xh_pt = normalise(occ)
         return sc, xh_pt
 
-    def train(self, f, merge=True, max_variants=None, max_cost=None, narrow=None, links=False):
-        """Glyphs and measured habits from the train lines of fold f (cached)."""
-        key = train_key(f, merge, max_variants, max_cost, narrow, links)
+    def train(self, f, merge=True, max_variants=None, max_cost=None, narrow=None, links=False, cuts='all'):
+        """Glyphs and measured habits from the train lines of fold f (cached). cuts: which letter cuts become glyphs: 'all' that
+        the alignment accepts, 'gated' (cluster counting cut the same letter, #63) or 'clean' (no defect found, #108). The habits
+        are measured on all of them."""
+        key = train_key(f, merge, max_variants, max_cost, narrow, links, cuts)
         fn = os.path.join(CACHE, key + '.json')
         if os.path.exists(fn):
             return json.load(open(fn, encoding='utf-8'))
@@ -80,6 +83,10 @@ class Writer:
         sc, xh_pt = self.scale(tr)
         occ, st = segment(self.pages, self.man, self.T, sc, LIMIT, lines=tr, merge=merge)
         glyphs, rep = build(occ, max_variants, max_cost, **({'narrow': narrow} if narrow is not None else {}), links=links)
+        if cuts != 'all':
+            keep = (agreement_gate(occ, segment(self.pages, self.man, lines=tr)[0])[0] if cuts == 'gated'
+                    else [o for o, bad in zip(occ, classify(occ)) if not bad])
+            glyphs = build(keep, max_variants, max_cost, **({'narrow': narrow} if narrow is not None else {}), links=links)[0]
         lay = measure(self.pages, sub_manifest(self.man, tr), xh_pt)
         lay['letter_spacing'] = rep['letter_spacing']
         res = {'glyphs': glyphs, 'layout': lay, 'sc': sc, 'xh_pt': xh_pt, 'proportions': rep.get('proportions'),
@@ -89,14 +96,16 @@ class Writer:
         return res
 
 
-def train_key(f, merge, max_variants, max_cost=None, narrow=None, links=False):
+def train_key(f, merge, max_variants, max_cost=None, narrow=None, links=False, cuts='all'):
     return (f'train-f{f}-m{int(merge)}-v{max_variants}' + (f'-c{max_cost}' if max_cost is not None else '')
-            + (f'-n{narrow}' if narrow is not None else '') + ('-links' if links else ''))
+            + (f'-n{narrow}' if narrow is not None else '') + ('-links' if links else '') + (f'-{cuts}' if cuts != 'all' else ''))
 
 
 def train_args(c):
     """Arguments of Writer.train for a condition dict."""
-    return c['merge'], c['mv'], c.get('cost'), c.get('narrow'), bool(c.get('style', {}).get('continuation'))
+    style = c.get('style', {})
+    args = c['merge'], c['mv'], c.get('cost'), c.get('narrow'), bool(style.get('continuation') or style.get('units'))
+    return args + ((c['cuts'],) if 'cuts' in c else ())
 
 
 def with_fallback(glyphs, v1, min_variants=1):
@@ -114,8 +123,9 @@ LEGACY_STYLE = {'joins': False, 'deck': False, 'continuation': False, 'centreGap
                 'widthSd': 0.045, 'pressSd': 0.07, 'jitter': 1, 'wobble': 0.011, 'punct': False}
 
 
-def render(texts, glyphs, layout, seed, style, measured_spacing, xh_pt, man):
-    """penclone writes `texts`, one per line; returns (pages, manifest, stroke widths) like a written sheet."""
+def render(texts, glyphs, layout, seed, style, measured_spacing, xh_pt, man, legacy=True):
+    """penclone writes `texts`, one per line; returns (pages, manifest, stroke widths) like a written sheet.
+    legacy=False renders with the engine's own defaults, as the app does."""
     gap = man['lines'][1]['baseline'] - man['lines'][0]['baseline'] if man['lines'][1]['page'] == man['lines'][0]['page'] else 55.3
     x0, first = man['lines'][0]['x0'], 200.0
     with tempfile.TemporaryDirectory() as d:
@@ -124,7 +134,7 @@ def render(texts, glyphs, layout, seed, style, measured_spacing, xh_pt, man):
         lay = dict(layout)
         lay['x_height_pt'] = xh_pt
         json.dump(lay, open(lf, 'w', encoding='utf-8'))
-        json.dump({'glyphs': [gf], 'layout': lf, 'texts': texts, 'seed': seed, 'style': {**LEGACY_STYLE, **style},
+        json.dump({'glyphs': [gf], 'layout': lf, 'texts': texts, 'seed': seed, 'style': {**(LEGACY_STYLE if legacy else {}), **style},
                    'measuredSpacing': measured_spacing, 'x0Pt': x0, 'firstBaselinePt': first, 'lineGapPt': gap,
                    'pageWidthPt': 2000}, open(sf, 'w', encoding='utf-8'), ensure_ascii=False)
         out = json.loads(subprocess.run(['node', os.path.join(ROOT, 'research', 'render_lines.mjs'), sf],

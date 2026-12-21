@@ -381,7 +381,7 @@ export function layout(lib, text, options = {}) {
         overflow.push(w.text);
         cur.overflow.push(w.text);
         cur.words.push({ word: w, x: 0 });
-        cur = { words: [], overflow: [] }; x = 0; lines.push(cur);
+        if (queue.length) { cur = { words: [], overflow: [] }; x = 0; lines.push(cur); }   // else the next source line starts one
         continue;
       }
       cur = { words: [], overflow: [] }; x = 0; lines.push(cur);

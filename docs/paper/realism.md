@@ -428,7 +428,7 @@ Removing the wobble alone made the image measures worse (F1 to G1: HWD +0.198, t
 the difference between uses of the same letter. More variation of the kinds the writer really has (size, width, slant per use) brings the
 twin rate and the variation back to the writer's (H3: twins 0.21, size CV 0.205 against 0.196, width CV 0.209 against 0.226). HWD stays at
 0.94 against 0.77 with wobble, and why is not known; the image measures are not the target, the writer's eye is. Not measured: how the writer
-judges H3 (blind test `research/blind_test.py --condition H3`).
+judges H3 (blind test `research/blind_test.py --conditions H3`).
 
 ### 7.9 Round 8: second forced-choice test, slant, sizes, digits, inspector
 
@@ -470,6 +470,113 @@ again (skill, section 3). Tried on a sample text, only the named words changed; 
 In all three wrong answers the generated line was taken for the real one (sentences with "Taxi", with digits and "€", with "Chemie und Cello").
 With 20 pairs and one rater the three versions cannot be ordered (95 % interval of 17 of 20: about 62 % to 97 %); the writer still finds the real line
 in most pairs and says the difference is still visible. The rounds so far have moved the measured features towards the writer's, not the writer's judgement.
+
+### 7.10 Defects of whole lines, baseline for 0.1.0-beta.2
+
+`research/line_defects.py` (#62) counts local defects on whole held-out lines in the strokes themselves, not in word images. Real and
+generated lines go through the same segmentation and counters, and every range comes from the writer's train lines. The writer's
+own rate is therefore not zero, and it is the value to reach. `beta2` is what 0.1.0-beta.2 writes by default (alphabet-sheet letters).
+
+**Table 9.** Writer A, held-out sentences, 2 folds × 3 seeds, share of tested letters, pairs, gaps, lines or words
+(`research/results/line-defects-beta2.json`). All thresholds are assumptions.
+
+| | writer | beta2 | B6 | C3 | F1 | H3 | J2 |
+|---|---|---|---|---|---|---|---|
+| stub | 0.8 % | 0.1 % | 1.3 % | 0.4 % | 0.4 % | 0.6 % | 0.5 % |
+| size | 4.1 % | 1.4 % | 4.2 % | 1.8 % | 2.1 % | 5.0 % | 3.0 % |
+| slant | 13.1 % | 20.9 % | 11.1 % | 10.8 % | 23.3 % | 25.0 % | 21.7 % |
+| height above the baseline | 5.4 % | 7.7 % | 8.9 % | 9.7 % | 8.5 % | 8.1 % | 7.3 % |
+| letters touch, not joined | 8.9 % | 1.5 % | 2.4 % | 2.2 % | 2.7 % | 2.7 % | 3.5 % |
+| letter gap outside the range | 6.3 % | 15.2 % | 7.9 % | 11.0 % | 4.1 % | 3.8 % | 5.1 % |
+| word gap outside the range | 8.3 % | 5.9 % | 4.4 % | 4.2 % | 4.1 % | 4.1 % | 4.1 % |
+| same drawing twice in a line | 2.9 % | 17.9 % | 1.2 % | 5.3 % | 4.9 % | 4.3 % | 5.0 % |
+| line leans differently | 9.7 % | 16.9 % | 4.8 % | 7.8 % | 22.8 % | 17.4 % | 17.9 % |
+| word not read by the alignment | 51.6 % | 38.4 % | 55.1 % | 45.8 % | 23.2 % | 34.9 % | 33.1 % |
+| classifier finds the real line (34 pairs) | – | 100 % | 88 % | 94 % | 100 % | 97 % | 99 % |
+
+**What gives beta.2 away.** Against the writer it repeats drawings (17.9 % against 2.9 %), leaves gaps outside the writer's range (15.2 %
+against 6.3 %) and leans differently. It has *fewer* touching letters, stubs and size outliers than the writer: it is too clean.
+The gaps next to digits and marks are in the results file only, because the writer's side has just 11.
+
+**A classifier in the role of the rater.** Trained on the other sentences with 23 stroke features per line, it finds the real line in 88 to
+100 % of the pairs, about as often as the writer did for F1, H3 and J2 (17 to 19 of 20). As a control it cannot tell two renders of
+one version apart (38 to 68 %, mean 54 %, 34 pairs each). The single features that separate beta.2 best are the width of the pen
+strokes and of the letters (median 0.32 em against the writer's 0.40) and the more upright slant (about 3°); without the features of stroke
+smoothness the result is about the same. The versions built from sentence letters (B6, C3) are the hardest to tell apart. B6 is also the
+version whose local defects the writer named, so this number does not replace a human rater either.
+
+**Do the counters find what the writer named?** Partly. Found: stubs (highest in B6), letters at the wrong height (above the writer's rate in every version),
+odd gaps (beta2, C3), upright slant (F1, H3), repeated letters (beta2). Not found: overlapping letters in B6, because the alignment
+rejects such words before a letter can be counted; they show up as unread words (highest in B6), and `research/defects.py` counts them
+from the renderer's own positions. Shaky strokes and wrong punctuation shapes have no counter. Uniform pen width cannot be compared,
+since the strokes read from the sheet have no width.
+
+### 7.11 Round 9: the letters of a word chosen together
+
+Until now every letter was chosen almost independently of its neighbours. `style.units` (#66) chooses all letters of a word at once, by the
+cheapest path through all variants (`planUnits` in `engine/shape.js`), as unit selection does in concatenative speech synthesis and as Haines
+et al. [1] do for handwriting. Two letters that followed each other in the writer's own words cost nothing and keep their real distance and join;
+every other pair pays for the break and for differences in height, slant and join. Pairs, syllables and whole words of the writer therefore
+appear by themselves, and single letters are the fallback. A random part keeps equal words different. The weights are assumptions.
+
+The letters come from the sentences, without the cuts in which the counters of #108 find a defect. K0 uses these letters but chooses them
+one by one; K3 adds the joint choice; K4 also separates letters by 0.025 em unless they are joined or stood together in the source.
+
+**Table 10.** Writer A, held-out sentences, 2 folds × 3 seeds (`research/results/units-66.json`). In brackets the writer's 95 % range (lines
+drawn again with replacement).
+
+| | writer | beta2 | B6 | K0 | K3 | K4 |
+|---|---|---|---|---|---|---|
+| stub | 0.8 % | 0.1 % | 1.3 % | 0.9 % | 0.9 % | 0.2 % |
+| size | 4.1 % | 1.4 % | 4.2 % | 3.3 % | 2.7 % | 1.7 % |
+| slant | 13.1 % | 20.9 % | 11.1 % | 8.2 % | 8.1 % | 4.8 % |
+| height above the baseline | 5.4 % | 7.7 % | 8.9 % | 8.2 % | 8.7 % | 8.2 % |
+| letter gap outside the range | 6.3 % | 15.2 % | 7.9 % | 10.9 % | 7.9 % | 4.9 % |
+| same drawing twice in a line | 2.9 % | 17.9 % | 1.2 % | 2.3 % | 2.4 % | 2.6 % |
+| line leans differently | 9.7 % | 16.9 % | 4.8 % | 2.4 % | 2.5 % | 1.1 % |
+| word not read by the alignment | 51.6 % | 38.4 % | 55.1 % | 53.9 % | 48.9 % | 31.2 % |
+| join rate, as measured | 0.078 (0.054 to 0.108) | 0.024 | 0.062 | 0.065 | 0.064 | 0.042 |
+| size CV | 0.196 (0.163 to 0.212) | 0.084 | 0.219 | 0.221 | 0.199 | 0.187 |
+| width CV | 0.226 (0.175 to 0.231) | 0.146 | 0.218 | 0.205 | 0.199 | 0.185 |
+| baseline SD | 0.186 (0.163 to 0.194) | 0.149 | 0.202 | 0.196 | 0.192 | 0.189 |
+| classifier finds the real line | – | 100 % | 88 % | 83 % | 83 % | 84 % |
+
+Counted from the renderer's own positions (one seed, about 1220 pairs): overlapping letters beta2 84, K0 73, K3 70, **K4 12**, and all 12 stand at the
+distance the writer gave them.
+
+**What got better.** Size, width and baseline variation of K3 and K4 lie in the writer's range; beta2 misses all three. The classifier finds the
+real line in 83 to 84 % of the pairs instead of 100 % (beta2) and 88 % (B6). Most of that comes from leaving out defective cuts: K0 reaches 83 % as well,
+and with 34 pairs these three cannot be ordered. The joint choice brings fewer gaps outside the range than K0 (7.9 % against 10.9 %) and the
+size variation into the range.
+
+**What did not.** The writer joins about 7.8 % of the letter pairs. K3 and K4 really draw only 25 joins in 1223 pairs (2.0 %; K0: 22, beta2: none). The measured rate of K3 (0.064)
+looks right only because overlapping letters are read as joins; K4 draws the same joins and measures 0.042. **The measured join rate is
+therefore not a safe criterion for generated lines**, and this also holds for the join rates of the earlier rounds. How a reader judges K4 is
+not measured: `research/blind_test.py --conditions beta2,K4`.
+
+### 7.12 How many different variants a library really has
+
+`research/coverage.py` (#72) replaces the count of cuts by two numbers. The *effective variant count* of a character is 1 / P(two random uses are
+the same drawing): the order-2 diversity with similarity of Leinster and Cobbold [12] (`peer-reviewed`; summary only, the formula from a paper that cites it, arXiv:1509.02958), with "the same" as in the counter of
+Section 7.10 and after the variation the renderer adds to every use. From the variants allowed at each word position it predicts how many
+letter pairs of a line will be the same drawing, and compares this with the letters the engine draws for the held-out sentences.
+
+**Table 11.** Writer A, 2 folds × 5 seeds, 29 character-fold pairs that occur twice in a line (`research/results/coverage-72.json`).
+
+| | variants (median) | effective | repeats predicted | repeats drawn | mean error per character | rank correlation | the same for the plain count |
+|---|---|---|---|---|---|---|---|
+| beta2 | 3 | 3.0 | 40.5 % | 45.7 % | 6.1 points | 0.88 | 0.00 |
+| J2 | 39 | 14.1 | 12.3 % | 14.6 % | 2.7 points | 0.94 | −0.11 |
+| B6 | 13 | 13.5 | 2.0 % | 3.5 % | 1.8 points | 0.47 | 0.48 |
+| K4 | 12 | 12.8 | 6.6 % | 8.1 % | 2.2 points | 0.58 | 0.58 |
+
+The 39 variants of J2, most of them blends of three drawings, are worth about 14. For the libraries made from the alphabet sheet the model ranks the
+characters well, where the plain count says nothing. For libraries of real sentence letters it is no better than the count: there almost every
+cut is different, so counting is enough. The model is always somewhat too low (1.5 to 5 points); why is not known.
+
+**Proposed thresholds** (assumption): a character is *enough* when it is expected to repeat at most once within a line on a page of 25 lines, *thin* up to
+three times, else *too few*. With 17 training sentences 19 of the 34 character-fold pairs of K4 have too few variants. No study was found that
+says when readers notice repeated letters; the search was short and is not a proof that there is none. `status` and `report` still use the count (follow-up).
 
 ## 8 Discussion
 
@@ -540,3 +647,4 @@ Setup of the HWD environment: [research/README.md](../../research/README.md). Th
 9. A. Martín-Albo, R. Plamondon, E. Vidal. *Training of on-line handwriting text recognizers with synthetic text generated using the kinematic theory of rapid human movements.* ICFHR 2014.
 10. D. Lopez-Paz, M. Oquab. *Revisiting Classifier Two-Sample Tests.* ICLR 2017. arXiv:1610.06545
 11. M. Liwicki, H. Bunke. *IAM-OnDB – an on-line English sentence database acquired from handwritten text on a whiteboard.* ICDAR 2005.
+12. T. Leinster, C. A. Cobbold. *Measuring diversity: the importance of species similarity.* Ecology 93(3), 477–489, 2012. doi:10.1890/10-2402.1

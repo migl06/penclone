@@ -54,11 +54,19 @@ class Templates:
                 items.append((raster(S), width(S) if len(np.concatenate(S)) > 1 else 0.05))
             self.t[ch] = items
 
+    @staticmethod
+    def describe(em_strokes):
+        """What cost_of compares: the raster and the width of one group of strokes (the slow part, the same for every character)."""
+        return raster(em_strokes), max(width(em_strokes) * 0.9, 0.03)
+
     def cost(self, ch, em_strokes):
+        return self.cost_of(ch, self.describe(em_strokes)) if self.t.get(ch) else NO_TEMPLATE_COST
+
+    def cost_of(self, ch, described):
         items = self.t.get(ch)
         if not items:
             return NO_TEMPLATE_COST
-        r, w = raster(em_strokes), max(width(em_strokes) * 0.9, 0.03)
+        r, w = described
         best = 9.0
         for tr, tw in items:
             c = ((r - tr) ** 2).sum() / max(r.sum() + tr.sum(), 1) + WIDTH_W * abs(np.log(w / max(tw, 0.03)))
@@ -115,12 +123,14 @@ def align_word(strokes, chars, T, base_y, sc, limit=0.9, max_group=MAX_GROUP, me
     m, n = len(atoms), len(chars)
     if m < n:
         return (None, None, None) if joins else (None, None)
-    memo = {}
+    memo, shapes = {}, {}
 
     def gcost(i, k, j):                              # atoms i..i+k-1 as character j
-        key = (i, k, j)
+        key = (i, k, chars[j])
         if key not in memo:
-            memo[key] = T.cost(chars[j], to_em(atoms[i:i + k], base_y, sc))
+            if (i, k) not in shapes:                 # rasterised once, compared with every character
+                shapes[(i, k)] = T.describe(to_em(atoms[i:i + k], base_y, sc))
+            memo[key] = T.cost_of(chars[j], shapes[(i, k)])
         return memo[key]
 
     INF = 1e9
