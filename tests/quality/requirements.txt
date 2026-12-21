@@ -1,0 +1,1 @@
+Hershey-Fonts==2.1.0  # stroke letters of the synthetic writers; test only, not shipped

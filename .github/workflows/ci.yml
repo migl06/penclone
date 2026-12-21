@@ -233,12 +233,32 @@ jobs:
           node bin/penclone.js status --json > status.json
           node -e "const e=JSON.parse(require('fs').readFileSync('status.json','utf8')).environment; console.log(JSON.stringify(e.python)); if (e.python.source!=='private environment' || !e.ok) { console.error(JSON.stringify(e.problems)); process.exit(1) }"
 
+  cut-quality:
+    name: letter cuts on the synthetic test set
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - name: Test set and measured code are not changed together
+        if: github.event_name == 'pull_request'
+        run: tests/quality/check_separate.sh HEAD^1 HEAD
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -r pipeline/requirements.txt -r tests/quality/requirements.txt
+      - name: Broken cuts are noticed
+        run: python tests/quality/score_cuts.py --self-test
+      - name: Scores are not lower than the baseline
+        run: python tests/quality/score_cuts.py
+
   all-checks:
     # The one check that branch protection of main requires. It reports for every matrix, so adding a job or a version
     # needs no change of the settings: add the job to `needs`.
     name: all checks passed
     if: always()
-    needs: [checks, installed-package, private-python]
+    needs: [checks, installed-package, private-python, cut-quality]
     runs-on: ubuntu-latest
     steps:
       - name: Every test job succeeded (a skipped or cancelled job counts as failed)
@@ -250,7 +270,7 @@ jobs:
 
   publish:
     name: publish to npm
-    needs: [checks, installed-package, private-python]
+    needs: [checks, installed-package, private-python, cut-quality]
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'migl06' && inputs.publish
     runs-on: ubuntu-latest
     permissions:

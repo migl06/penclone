@@ -1,0 +1,72 @@
+{
+ "clear-de": {
+  "strict": {
+   "found": 0.8594,
+   "correct": 0.9559
+  },
+  "aligned": {
+   "found": 0.984,
+   "correct": 0.998
+  },
+  "gate": {
+   "found": 0.8081,
+   "correct": 0.9992
+  }
+ },
+ "slanted-de": {
+  "strict": {
+   "found": 0.9255,
+   "correct": 0.9431
+  },
+  "aligned": {
+   "found": 1.0,
+   "correct": 0.9987
+  },
+  "gate": {
+   "found": 0.8736,
+   "correct": 0.9985
+  }
+ },
+ "tight-de": {
+  "strict": {
+   "found": 0.8196,
+   "correct": 0.9468
+  },
+  "aligned": {
+   "found": 0.9198,
+   "correct": 0.9518
+  },
+  "gate": {
+   "found": 0.7343,
+   "correct": 0.9598
+  }
+ },
+ "joined-de": {
+  "strict": {
+   "found": 0.5205,
+   "correct": 0.8175
+  },
+  "aligned": {
+   "found": 0.8306,
+   "correct": 0.9181
+  },
+  "gate": {
+   "found": 0.3999,
+   "correct": 0.9663
+  }
+ },
+ "tight-en": {
+  "strict": {
+   "found": 0.8332,
+   "correct": 0.9324
+  },
+  "aligned": {
+   "found": 0.9567,
+   "correct": 0.9343
+  },
+  "gate": {
+   "found": 0.753,
+   "correct": 0.9554
+  }
+ }
+}

@@ -4,6 +4,8 @@
 
 - **Wrong characters and stray dots in letter cuts (#124):** with v1 glyphs as templates, the build now finds the words of a written line by aligning the whole line to its text instead of by the widest gaps, which shifted in lines with many digits and signs. The end of a stroke that was cut off with the neighbouring letter goes back to its letter. On one real sheet 225 instead of 160 of 335 words are aligned and 546 instead of 376 cuts kept, with the same defect share. Existing profiles change when they are built again. Numbers and limits: `docs/paper/realism.md` 7.14.
 
+- **Letter cuts are scored in CI (#126):** `tests/quality/` writes the sample sentences with synthetic writers whose ink is known, scores both segmentations and the agreement gate, and fails when a score drops below the stored baseline. The scores catch a loss of quality; they do not replace tests with real handwriting. Tolerances and writer styles are assumptions.
+
 - **No empty line after an over-long word (#118):** a word wider than the line is still written past the margin and reported, but no longer leaves an empty line behind it.
 
 - **Slow changes along a line and down a page (#70, research):** measured on 65 writers with `research/page_drift.py`; the trends are smaller than the variation inside a line, so rendering does not change (`docs/paper/realism.md` 7.13).
