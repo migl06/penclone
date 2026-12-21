@@ -475,3 +475,26 @@ projects it draws on say. Grades and reading depth as defined in §5.
 
 Limits: the scoring of Garousi et al. is not adopted (no scores, only the questions); the tier model of Adams et al. was
 not read at source; none of this was tested on handwriting topics.
+
+## 17. What note apps write into a PDF, and what that says about pressure (#5, checked 2026-12-21)
+
+Why: the pressure of the writer's pen could come from a PDF export as well as from the capture page. Grades and reading
+depth as in §5.
+
+| App | What is known | Grade | Read |
+|---|---|---|---|
+| Xournal++ | A stroke with pressure goes into a PDF as one path per segment, each stroked with the width of its start point (`StrokeViewHelper::drawWithPressure` in [xournalpp](https://github.com/xournalpp/xournalpp/blob/46f3688e6dfa3a8f4a0ba4f0bfa2857217feaf9a/src/core/view/StrokeViewHelper.cpp), called from `StrokeView.cpp` except for highlighters) | `preprint/docs` | The source file at commit 46f3688 (2026-12-20). No PDF exported by the app itself was checked |
+| Goodnotes | Its help page has a "PDF Data Format" export setting; user posts say exports are vector on iPad and raster on Windows and Android. Nothing found on stroked paths against filled outlines | `informal` | Search summaries only; the help page refused the fetch (HTTP 403) |
+| Samsung Notes | A developer forum post reports raster page images, with the strokes in a hidden stream for re-import | `informal` | Search summary only; the page came back without its text |
+| Notability, Apple Notes, OneNote | Nothing usable found | – | Searched, not read |
+
+**What penclone takes from this.**
+
+1. Cairo writes every `cairo_stroke` call as a path of its own, with the end points shared exactly (checked with cairo
+   1.18.4). Read as one stroke per path, a synthetic sheet gave 20654 strokes instead of 1712, about 11 per letter e. PDF
+   reading now joins such pieces (#113).
+2. In such an export the width of each segment is the pressure-dependent width, so a pressure-like signal could be read
+   without capture. penclone does not read it yet, and §13 still applies: no signal changes rendering before it is evaluated.
+3. For the other apps nothing is established. An outline export (filled paths) would give penclone no strokes; whether any
+   of these apps does that is an **assumption** until an exported file has been inspected.
+
