@@ -578,7 +578,33 @@ cut is different, so counting is enough. The model is always somewhat too low (1
 three times, else *too few*. With 17 training sentences 19 of the 34 character-fold pairs of K4 have too few variants. No study was found that
 says when readers notice repeated letters; the search was short and is not a proof that there is none. `status` and `report` still use the count (follow-up).
 
-### 7.13 Wrong ink in the letters
+### 7.13 Slow changes along a line and down a page
+
+Section 8 names slow changes over a page as a possible remaining difference. `research/page_drift.py` (#70) measures them on the print-like writers
+of IAM-OnDB (65 writers with at least half of their words in separate letters, 2897 lines, 16293 words). Each word is compared with
+the size and width expected from its letters. A straight-line fit per writer gives the change from the start to the end of a line, and from the first to the
+last line of a form; writers are the unit of the statistics. The rule was fixed before the first run: worth modelling only if the 95 % interval
+excludes 0, at least 75 % of the writers go the same way, *and* the median change is at least one standard deviation of the words inside a line. After the
+first run the size was corrected for the letters of the word, and a baseline measure that was zero by construction was removed; the rule stayed.
+
+**Table 12.** Median change over 65 writers with 95 % bootstrap interval (`research/results/page-drift.json`); lengths in x-heights.
+
+| | change | same direction | in SD of the words inside a line |
+|---|---|---|---|
+| along a line: size | −0.075 [−0.095, −0.051] | 91 % | −0.32 |
+| along a line: slant | +1.2° [+0.5, +1.9] | 71 % | +0.31 |
+| along a line: width | −1.5 % [−3.1, +0.3] | 60 % | −0.08 |
+| along a line: word gap | −0.155 [−0.217, −0.077] | 77 % | −0.29 |
+| down a form: size | −0.067 [−0.101, −0.031] | 74 % | −0.23 |
+| down a form: slant | −1.6° [−2.2, −0.6] | 71 % | −0.33 |
+| down a form: width | −12.7 % [−14.9, −7.9] | 91 % | −0.58 |
+| down a form: word gap | −0.130 [−0.185, −0.075] | 72 % | −0.31 |
+
+**No-go.** Most trends are real across writers, but every one is smaller than the ordinary variation between the words of one line. The
+strongest is that words get narrower down a form (91 % of the writers). Writer A (229 words, 23 lines) does not show it: +6.6 % down a page. Rendering stays as it is, and
+the hypothesis of Section 8 finds no support in these data. They cannot say anything about long texts on paper; writer A's own notes (#93, #94) could.
+
+### 7.14 Wrong ink in the letters
 
 Lines of K4 showed characters that were not in the text (`=` for `4`, `n` for `5`, `16` for `–`) and dots inside words. Both came from the
 cutting of the sample sheet (#124), not from the choice of the letters.
@@ -589,7 +615,7 @@ the whole line is aligned to its text, with the gaps as one part of the cost (`f
 **Dots.** They were not blips of the pen: a joined stroke was cut slightly beside the border of two letters, and the rest hung on the
 neighbour. Such a piece (below 0.35 x-heights, an assumption) goes back to its stroke.
 
-**Table 12.** Writer A, whole sheet, default build with the agreement gate.
+**Table 13.** Writer A, whole sheet, default build with the agreement gate.
 
 | | words aligned (of 335) | cuts kept | with a counted defect | characters covered |
 |---|---|---|---|---|
