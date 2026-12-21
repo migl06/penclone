@@ -22,8 +22,10 @@ How penclone improves:
 Usage:
     python3 profiles.py create NAME [--pdf samples.pdf --sheet alphabet-v1] [--lang de]   # without --pdf: empty profile
     python3 profiles.py add-sample NAME --pdf written.pdf --manifest sheet.json [--build]   # written sample sheet v2 or character sheet;
-                                                    # a profile can hold several; --build builds and undoes everything on failure
+                                                    # a profile can hold several; --build builds and undoes everything on failure.
+                                                    # Pages already imported (rescan, second export) are skipped (#95)
     python3 profiles.py remove-source NAME ID --confirm   # remove one written sheet (its id is in profile.json) and rebuild the rest
+    python3 profiles.py remove-source NAME ID --page N --confirm   # stop using one page of a sheet
     python3 profiles.py list
     python3 profiles.py show NAME
     # optional overrides (normally not needed):
@@ -192,6 +194,15 @@ def add_sample_v2(name, pdf, manifest):
         if old == digest:
             sys.exit(f'this file is already in profile {name} as {s["id"]}; import a different written sheet, '
                      f'or remove {s["id"]} first (profile remove-source {name} {s["id"]} --confirm)')
+    repeated = repeated_pages(P, pdf, man)
+    used = {l['page'] for l in man['lines']}
+    if repeated:
+        for page, (where, score) in sorted(repeated.items()):
+            print(f'page {page} is the same page as {where[0]} page {where[1]} ({score:.0%} of the ink matches)')
+        if set(repeated) >= used:
+            sys.exit(f'this is a rescan or second export of pages already in profile {name}; nothing was imported')
+        print('importing the other page(s) only')
+        man = {**man, 'lines': [l for l in man['lines'] if l['page'] not in repeated]}
     if kind == CHARS:
         n = 1 + sum(1 for s in P['sources'] if s.get('sheet') == CHARS)
         taken = {s['id'] for s in P['sources']}
@@ -204,17 +215,77 @@ def add_sample_v2(name, pdf, manifest):
     os.makedirs(src)
     written = f'written{ext}'   # .json = iPad capture page; raster images are scanned handwriting samples
     shutil.copy(pdf, os.path.join(src, written))
-    shutil.copy(manifest, os.path.join(src, 'sheet.json'))
     pages = max(l['page'] for l in man['lines'])
+    if repeated:
+        write_manifest(os.path.join(src, 'sheet.json'), man)
+    else:
+        shutil.copy(manifest, os.path.join(src, 'sheet.json'))
     entry = {'id': sid, 'sheet': kind, 'file': written, 'pages': pages, 'sentences': len(man['lines']),
              'added': datetime.date.today().isoformat(), 'sha256': digest}
     if kind == CHARS:
         entry['chars'] = man.get('chars', '')
+    if repeated:
+        entry['removed_pages'] = sorted(repeated)
     P['sources'].append(entry)
     what = f'characters {entry["chars"]}' if kind == CHARS else f'{len(man["lines"])} sentences, {pages} pages'
     log(P, f'add {sid} ({what}) from {os.path.basename(pdf)}')
     save(P)
     return P, sid
+
+
+def write_manifest(fn, man):
+    with open(fn, 'w', encoding='utf-8') as f:
+        json.dump(man, f, ensure_ascii=False)
+
+
+def read_source_pages(pdf, man):
+    """{page: strokes} of the pages of a written sheet that its manifest has lines on, or {} when it cannot be read
+    (the build reports why)."""
+    try:
+        from build_glyphs_v2 import pages_from_pdf        # needs numpy, which profile management otherwise does not
+        pages = pages_from_pdf(pdf, max(l['page'] for l in man['lines']), man)
+    except (Exception, SystemExit):
+        return {}
+    return {p: pages.get(p, []) for p in {l['page'] for l in man['lines']}}
+
+
+def repeated_pages(P, pdf, man):
+    """Pages of a new sheet that an earlier source already holds (rescan, second export): {page: ((id, page), score)}."""
+    old = {}
+    for s in P['sources']:
+        if s['id'] == 'alphabet-v1':
+            continue
+        fn = os.path.join(source_dir(P, s['id']), 'sheet.json')
+        if not os.path.isfile(fn):
+            continue
+        with open(fn, encoding='utf-8') as f:
+            other = json.load(f)
+        old.update({(s['id'], p): st for p, st in read_source_pages(written_file(P, s['id']), other).items()})
+    if not old:
+        return {}
+    import duplicates
+    return duplicates.find(read_source_pages(pdf, man), old)
+
+
+def remove_page(P, sid, page):
+    """Stop using one page of a written sheet: its lines leave the stored manifest (the sheet file itself stays)."""
+    fn = os.path.join(source_dir(P, sid), 'sheet.json')
+    with open(fn, encoding='utf-8') as f:
+        man = json.load(f)
+    man['lines'] = [l for l in man['lines'] if l['page'] != page]
+    write_manifest(fn, man)
+    entry = next(s for s in P['sources'] if s['id'] == sid)
+    entry['removed_pages'] = sorted(set(entry.get('removed_pages', [])) | {page})
+    entry['sentences'] = len(man['lines'])
+
+
+def source_pages(P, sid):
+    """The pages of a written sheet that are still used."""
+    fn = os.path.join(source_dir(P, sid), 'sheet.json')
+    if not os.path.isfile(fn):
+        return []
+    with open(fn, encoding='utf-8') as f:
+        return sorted({l['page'] for l in json.load(f)['lines']})
 
 
 def remove_source_files(P, sid):
@@ -389,6 +460,7 @@ def main():
     rs = sub.add_parser('remove-source', help='remove one written sheet and rebuild the rest'); rs.add_argument('name'); rs.add_argument('id')
     rs.add_argument('--confirm', action='store_true', help='yes, remove it (without this only what would happen is shown)')
     rs.add_argument('--why')
+    rs.add_argument('--page', type=int, help='remove only this page of the sheet')
     sub.add_parser('list')
     s = sub.add_parser('show'); s.add_argument('name')
     r = sub.add_parser('override', help='optional personal exception (normally not needed)'); r.add_argument('name')
@@ -434,14 +506,29 @@ def main():
         if s is None:
             sys.exit(f'profile {a.name} has no source {a.id!r}; it has: {", ".join(x["id"] for x in P["sources"]) or "none"}')
         what = f'{s["id"]} ({s.get("sheet")}, added {s.get("added", "?")})'
+        label = a.id
+        if a.page is not None:
+            used = source_pages(P, a.id)
+            if a.page not in used:
+                sys.exit(f'{a.id} has no page {a.page}; it uses page(s) {", ".join(map(str, used)) or "none"}')
+            if used == [a.page]:
+                sys.exit(f'page {a.page} is the only page of {a.id}; remove the whole source (leave out the page)')
+            label = f'page {a.page} of {a.id}'
+            if not a.confirm:
+                sys.exit(f'This stops using page {a.page} of {what} and rebuilds the glyphs from the other pages and sources; '
+                         'the stored sheet file stays. Run again with --confirm to do it.')
         if not a.confirm:
             sys.exit(f'This removes {what} and its stored sheet from profile {a.name} and rebuilds the glyphs from the other '
                      f'sources. Run again with --confirm to do it.')
         snap = snapshot(P)
         moved = os.path.join(tempfile.mkdtemp(prefix='penclone-source-'), a.id)
         shutil.copytree(source_dir(P, a.id), moved)
-        remove_source_files(P, a.id)
-        log(P, f'remove source {a.id}', a.why)
+        if a.page is None:
+            remove_source_files(P, a.id)
+            log(P, f'remove source {a.id}', a.why)
+        else:
+            remove_page(P, a.id, a.page)
+            log(P, f'remove {label}', a.why)
         save(P)
         try:
             rc = build_profile(a.name)
@@ -449,11 +536,11 @@ def main():
             print(f'{type(e).__name__}: {e}')
             rc = 1
         if rc:
-            shutil.copytree(moved, source_dir(P, a.id))
-            undo(P, snap, f'removing {a.id} failed because the rebuild failed (see above)')
+            shutil.copytree(moved, source_dir(P, a.id), dirs_exist_ok=True)
+            undo(P, snap, f'removing {label} failed because the rebuild failed (see above)')
         shutil.rmtree(snap, ignore_errors=True)
         shutil.rmtree(os.path.dirname(moved), ignore_errors=True)
-        print(f'removed {a.id} from profile {a.name}; {len(P["sources"])} source(s) left')
+        print(f'removed {label} from profile {a.name}; {len(P["sources"])} source(s) left')
     elif a.cmd == 'list':
         h = home()
         for n in sorted(os.listdir(h)) if os.path.isdir(h) else []:
