@@ -6,7 +6,8 @@ Output: occurrences, one per character that could be matched safely:
 
 Method (print-like writing with separate letters; joined cursive is not supported yet):
   1. strokes -> line by vertical position inside the writing row of the manifest
-  2. line  -> words: the k-1 widest horizontal gaps split the line into the k words of the sentence
+  2. line  -> words: the k-1 widest horizontal gaps split the line into the k words of the sentence; with templates the whole
+     line is aligned to its text instead (fitted_groups)
   3. word  -> characters: strokes with overlapping x-ranges form one character (i-dots, umlaut dots, crossbars)
   4. a word is accepted only if it yields exactly as many characters as expected; otherwise it is skipped and counted.
      Better to lose a word than to learn a wrong letter.
@@ -83,7 +84,23 @@ def local_baseline(strokes, idx):
     return f
 
 
-def segment(pages_strokes, manifest, templates=None, scale=None, limit=0.9, mean_limit=1.0, lines=None, merge=True):
+def fitted_groups(pages_strokes, manifest, templates, scale, lines=None):
+    """{line index: stroke indices per word}, found by aligning whole lines to their text (cut_checks.fit_words, #124). Lines
+    that cannot be aligned are left out. Give the result to segment() for the aligned and the strict pass alike."""
+    from cut_checks import fit_words
+    out = {}
+    for page, st in pages_strokes.items():
+        items = [(li, ln) for li, ln in enumerate(manifest['lines']) if ln['page'] == page and (lines is None or li in lines)]
+        if not items:
+            continue
+        for (li, ln), idx in zip(items, assign_lines(st, [ln for _, ln in items], manifest['row_height_pt']).values()):
+            g = fit_words(st, idx, ln['text'].split(), templates, local_baseline(st, idx), scale) if idx else None
+            if g:
+                out[li] = g
+    return out
+
+
+def segment(pages_strokes, manifest, templates=None, scale=None, limit=0.9, mean_limit=1.0, lines=None, merge=True, groups=None):
     """pages_strokes: {page number: list of strokes}. Returns (occurrences, stats).
     With templates (align_v2.Templates) and scale (em per pt) words are aligned by dynamic programming (joined letters
     allowed); without them only words whose stroke groups match the letter count exactly are used.
@@ -91,7 +108,8 @@ def segment(pages_strokes, manifest, templates=None, scale=None, limit=0.9, mean
     'join_out': index of the stroke whose start / end runs on into the previous / next letter, else None).
     lines: only use these manifest line indices (e.g. a training split); default all.
     merge: put the cut pieces of a letter back together into its pen strokes (align_v2.merge_pieces); False keeps the
-    pieces (the behaviour before joins were recorded, kept for comparison)."""
+    pieces (the behaviour before joins were recorded, kept for comparison).
+    groups: {line index: stroke indices per word} from fitted_groups; lines without an entry are split at their widest gaps."""
     if templates is not None:
         from align_v2 import align_word
     occ, stats = [], {'lines': 0, 'words': 0, 'words_ok': 0, 'chars': 0, 'skipped': []}
@@ -110,12 +128,12 @@ def segment(pages_strokes, manifest, templates=None, scale=None, limit=0.9, mean
             stats['lines'] += 1; stats['words'] += len(words)
             if not idx:
                 continue
-            groups = split_words(st, idx, len(words))
-            if groups is None:
+            base_y = local_baseline(st, idx) if templates is not None else None
+            word_ink = (groups or {}).get(li) or split_words(st, idx, len(words))
+            if word_ink is None:
                 stats['skipped'].append((li, 'too few strokes for the words'))
                 continue
-            base_y = local_baseline(st, idx) if templates is not None else None
-            for k, (w, g) in enumerate(zip(words, groups)):
+            for k, (w, g) in enumerate(zip(words, word_ink)):
                 chars = [c for c in w]
                 if templates is not None:
                     if merge:

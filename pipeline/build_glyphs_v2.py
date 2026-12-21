@@ -19,7 +19,8 @@ import os
 import numpy as np
 
 import pdf_strokes
-from segment_v2 import segment, agreement_gate
+from segment_v2 import segment, agreement_gate, fitted_groups
+from cut_checks import strip_specks
 from shapes import raster
 from scan_strokes import pages_from_scan
 import experimental
@@ -521,17 +522,23 @@ def sheet_occurrences(pdf, man, templates=None, limit=0.9, gate=True):
     then carries the rejected cuts in stats['gate_rejected']. Without templates there is only one segmentation and no gate."""
     pages = pages_from_pdf(pdf, max(l['page'] for l in man['lines']), man)
     occ, stats = segment(pages, man)
+    clean = lambda cuts, xh: strip_specks(cuts, xh)[0] if xh else cuts
+    xh = xheight_pt(occ)
     if templates:
         from align_v2 import Templates
         sc = normalise(occ)[1]                      # size from the strictly matched words
         print(f'strict pass: {stats["words_ok"]}/{stats["words"]} words, scale {sc:.4f} em/pt')
-        strict = occ
-        occ, stats = segment(pages, man, Templates(json.load(open(templates, encoding='utf-8'))), sc, limit)
+        T = Templates(json.load(open(templates, encoding='utf-8')))
+        words = fitted_groups(pages, man, T, sc)
+        occ, stats = segment(pages, man, T, sc, limit, groups=words)
+        print(f'aligned pass: {stats["words_ok"]}/{stats["words"]} words')
         if gate:
-            occ, rejected = agreement_gate(occ, strict)
+            strict = segment(pages, man, groups=words)[0]
+            occ, rejected = agreement_gate(clean(occ, xh), clean(strict, xh))
             stats['gate_rejected'] = rejected
             print(f'agreement gate: {len(occ)} of {len(occ) + len(rejected)} cuts kept')
-    return occ, stats
+            return occ, stats
+    return clean(occ, xh), stats
 
 
 def merge_sheets(sheets):
