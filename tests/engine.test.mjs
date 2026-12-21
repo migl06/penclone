@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
   inspectDocument, loadLibrary, hyphenator, render, toSVG, toPDF, toXournal, replaceWord, undoWordEdit, measured, shapeWord, splitWord, place, wordBreaks, resolve, LAYOUT,
 } from '../engine/index.js';
-import { inkGap } from '../engine/shape.js';
+import { inkGap, planUnits } from '../engine/shape.js';
 import { simplify } from '../engine/layout.js';
 import { prng } from '../engine/rng.js';
 
@@ -718,4 +718,86 @@ test('reroll list: a string is split at | so that words with a comma can be name
   const { parseRerolls } = await import('../lib/commands.js');
   assert.deepEqual(parseRerolls('Brot,|kauft|kauft'), { 'Brot,': 1, kauft: 2 });
   assert.deepEqual(parseRerolls(['a', 'b#2']), { a: 1, 'b#2': 1 });
+});
+
+/** Letters n, u, i with sources: `words` are written one after another, every letter is linked to the next one of its word. */
+function linkedLibrary(words, { slant = () => 0, height = () => 0.42 } = {}) {
+  const g = {};
+  let id = 0;
+  words.forEach((word, w) => [...word].forEach((ch, k) => {
+    const h = height(w), dx = Math.tan(slant(w) * Math.PI / 180) * h;
+    const v = { adv: 0.3, s: [[[0.03, 0], [0.03 + dx, -h], [0.25 + dx, -h], [0.25, 0]]], id: id++,
+      pos: word.length === 1 ? 'single' : k === 0 ? 'initial' : k === word.length - 1 ? 'final' : 'medial' };
+    if (k < word.length - 1) { v.nx = id; v.ng = 0.111; }
+    (g[ch] ??= []).push(v);
+  }));
+  return g;
+}
+const seq = (text) => [...text].map((_, i) => (i === 0 ? 'initial' : i === text.length - 1 ? 'final' : 'medial'));
+
+test('units: letters that were written together stay together', () => {
+  const lib2 = loadLibrary(linkedLibrary(['nui', 'iun', 'uni', 'nnu', 'uin', 'niu']));
+  let whole = 0, linked = 0, pairs = 0;
+  for (let s = 0; s < 200; s++) {
+    const plan = planUnits(lib2, [...'uni'], seq('uni'), prng(s));
+    const vs = plan.map((j, k) => lib2.chars.get('uni'[k])[j]);
+    const links = vs.slice(1).filter((v, k) => vs[k].nx === v.id).length;
+    linked += links; pairs += 2; whole += links === 2;
+  }
+  assert.ok(whole / 200 > 0.6, `whole word ${whole}/200`);
+  assert.ok(whole < 200, 'the choice stays random');
+  assert.ok(linked / pairs > 0.7);
+  // the real clearance of the source is used between linked letters (minus one pen width)
+  const w = shapeWord(lib2, 'uni', { seed: 1, key: ['uni', 1], style: { units: true, jitter: 0, pressSd: 0, widthSd: 0 } });
+  assert.ok(w.spacing.clear.slice(1).some((c) => Math.abs(c - (0.111 - 0.058)) < 1e-9));
+});
+
+test('units: separation leaves the distance of linked letters alone and keeps the others apart', () => {
+  const g = linkedLibrary(['nu', 'n', 'u']);
+  g.n[0].ng = 0.02;                                                    // the writer let these two touch (pen 0.058)
+  const lib2 = loadLibrary(g), kinds = new Set();
+  for (let s = 0; s < 60; s++) {
+    const w = shapeWord(lib2, 'nu', { seed: s, key: ['nu', 1], style: { units: true, separate: 0.025, jitter: 0, pressSd: 0, widthSd: 0, clearance: [0.01, 0.02] } });
+    const [a, b] = w.placed, gap = inkGap(a.glyph, a.x, b.glyph, b.x);
+    kinds.add(!!b.linked);
+    if (b.linked) assert.ok(gap < 0, `linked ${gap}`); else assert.ok(gap >= 0.02, `not linked ${gap}`);
+  }
+  assert.deepEqual([...kinds].sort(), [false, true]);
+});
+
+test('units: without a common source the neighbours fit in slant and height, and single letters are the fallback', () => {
+  // even sources lean right and are tall, odd ones stand upright and are small; no source contains "un"
+  const lib2 = loadLibrary(linkedLibrary(['u', 'u', 'n', 'n', 'u', 'u', 'n', 'n'], { slant: (w) => (w % 2 ? 0 : 25), height: (w) => (w % 2 ? 0.36 : 0.48) }));
+  let same = 0;
+  for (let s = 0; s < 300; s++) {
+    const [a, b] = planUnits(lib2, ['u', 'n'], ['initial', 'final'], prng(s));
+    same += a % 2 === b % 2;
+  }
+  assert.ok(same / 300 > 0.75, `alike in ${same}/300`);
+  const plain = shapeWord(lib, 'Haus', { seed: 3, key: ['Haus', 1], style: { units: true } });      // a library without links or positions
+  assert.equal(plain.placed.length, 4);
+  assert.equal(plain.missing.length, 0);
+});
+
+test('units: a join is taken up by a letter that begins with one, and a double letter is not one drawing twice', () => {
+  const g = linkedLibrary(['u', 'n', 'n', 'n', 'n']);
+  g.u[0].jo = 0; g.n[2].ji = 0;                                     // u ends at y = 0; only the third n begins with a join there
+  const lib2 = loadLibrary(g);
+  let hit = 0;
+  for (let s = 0; s < 200; s++) {
+    hit += planUnits(lib2, ['u', 'n'], ['single', 'single'], prng(s), { joins: true })[1] === 2;
+    const [a, b] = planUnits(lib2, ['n', 'n'], ['single', 'single'], prng(s));
+    assert.notEqual(a, b);
+  }
+  assert.ok(hit / 200 > 0.45, `join taken up in ${hit}/200 (chance 0.25)`);
+});
+
+test('units: same seed, same page; editing a word leaves the other lines unchanged; off by default', () => {
+  const lib2 = loadLibrary(syntheticGlyphs(), linkedLibrary(['nui', 'iun', 'uni', 'nnu', 'uin', 'niu']));
+  const draw = (t, style) => render(lib2, t, opts({ style })).pages.flatMap((p) => p.lines.map((l) => JSON.stringify(l.strokes)));
+  const u = { units: true, joins: true }, a = draw('uni nun\ninnu uni\nniu', u);
+  assert.deepEqual(a, draw('uni nun\ninnu uni\nniu', u));
+  const b = draw('uni nun\nnnnn uni\nniu', u);
+  assert.equal(a[0], b[0]); assert.equal(a[2], b[2]); assert.notEqual(a[1], b[1]);
+  assert.notDeepEqual(a, draw('uni nun\ninnu uni\nniu', { joins: true }));
 });

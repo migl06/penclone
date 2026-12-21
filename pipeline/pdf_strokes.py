@@ -9,6 +9,8 @@ page. Paths that are only filled (outline pens, text, backgrounds) are not strok
 6 line segments each. The close flag of a path is ignored, and a path with several sub-paths gives one stroke. Short
 two-point paths that continue one another are one stroke (join_segments).
 Form XObjects are entered, with their matrices; page rotation is applied.
+Annotations count too: many note apps export the pen as ink annotations, which are not page objects. They are flattened into
+the page in memory (the file is never written), so PDFium places each appearance as a viewer would.
 """
 import ctypes
 import math
@@ -149,13 +151,25 @@ def page_strokes(page):
     return strokes, out['images']
 
 
+def _with_annotations(raw, doc, p):
+    """Page p with its visible annotations flattened into the page content, in memory only."""
+    page = _page(doc, p)
+    if not raw.FPDFPage_GetAnnotCount(page):
+        return page
+    done = raw.FPDFPage_Flatten(page, raw.FLAT_NORMALDISPLAY)
+    page.close()                        # PDFium shows the flattened content only after the page is loaded again
+    if done == raw.FLATTEN_FAIL:
+        raise PdfReadError('its annotations could not be read', p)
+    return _page(doc, p)
+
+
 def read_pages(pdf, pages):
     """{page number (1-based): (strokes, has_image)} for the given pages. Raises PdfReadError."""
     result = {}
     pages = list(pages)
     with open_pdf(pdf, pages[0] if pages else 1) as doc:
         for p in pages:
-            page = _page(doc, p)
+            page = _with_annotations(_pdfium().raw, doc, p)
             try:
                 strokes, images = page_strokes(page)
             finally:
