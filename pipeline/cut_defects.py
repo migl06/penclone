@@ -14,7 +14,9 @@ import numpy as np
 MIN_N = 5                  # cuts of one character needed for a median
 STUB_RATIO = 0.4           # ink length below this share of the median
 SIZE_RANGE = (0.6, 1.6)    # height relative to the median (the range build_glyphs_v2 uses for its own outlier drop)
-SLANT_DEG = 20.0           # slant away from the median of the character, in degrees
+SLANT_DEG = 20.0           # slant away from the median of the character, in degrees ...
+SLANT_SD = 3.0             # ... and at least this many robust SD of the character: for wide letters (n, m, a, e, u) the slant of
+                           # the ink varies by 14 to 18 degrees between clean cuts of one writer, for i or t by about 6
 OVERLAP_SHARE = 0.35       # shared x-range with the neighbour, relative to the narrower of the two
 CLASSES = ('stub', 'overlap', 'size', 'slant')
 
@@ -43,7 +45,8 @@ def _medians(ref):
         if len(fs) >= MIN_N:
             sl = [f['slant'] for f in fs if f['slant'] is not None]
             med[ch] = {'len': float(np.median([f['len'] for f in fs])), 'h': float(np.median([f['h'] for f in fs])),
-                       'slant': float(np.median(sl)) if sl else None}
+                       'slant': float(np.median(sl)) if sl else None,
+                       'slant_limit': max(SLANT_DEG, SLANT_SD * 1.4826 * float(np.median(np.abs(sl - np.median(sl))))) if sl else None}
     return med
 
 
@@ -64,7 +67,7 @@ def classify(occ, ref=None):
                 bad.add('stub')
             if m['h'] > 0 and not SIZE_RANGE[0] <= f['h'] / m['h'] <= SIZE_RANGE[1]:
                 bad.add('size')
-            if m['slant'] is not None and f['slant'] is not None and abs(f['slant'] - m['slant']) > SLANT_DEG:
+            if m['slant'] is not None and f['slant'] is not None and abs(f['slant'] - m['slant']) > m['slant_limit']:
                 bad.add('slant')
         if o.get('word') is not None and o.get('ci') is not None:
             for d in (-1, 1):
