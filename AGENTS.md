@@ -43,6 +43,19 @@ Each open issue has one `difficulty: 1` to `difficulty: 5` label. The label rate
 - If the work turns out easier or harder than its label, change the label and give the reason in an issue comment.
 - When you create an issue, add one difficulty label, and `needs-human` where it applies.
 
+## Finish the work: push, pull request, merge
+
+The maintainer does not review every pull request. For work the maintainer asked for, you may push your branch, open the pull request and merge it, without asking again:
+
+1. **One issue, one branch, one worktree.** Create the worktree outside the repository folder from a fresh `origin/main` (`git worktree add -b <branch> <temporary folder> origin/main`), and never switch branches in a folder another session uses. Before you start, run `gh pr list` and pick work that does not touch the files of an open pull request. Keep at most three pull requests open at the same time: every merge makes the others outdated.
+2. **Test yourself.** Add or extend an automatic test with every change of behaviour, with synthetic data. Do not ask the maintainer to look at results that a test can check.
+3. **Merge with `tools/merge_when_green.sh <number>`.** It brings the branch up to date with `main`, waits for all checks and lets GitHub squash-merge. It stops on a conflict or a failed check.
+4. **Conflict:** merge `origin/main` into your branch, keep the intent of both sides, run the affected tests locally, push, and run the script again. If you cannot tell what the other side intended, stop and ask.
+5. **Failed check:** fix the cause. Never delete, skip or loosen a test, a limit or a baseline to get a merge.
+6. Afterwards remove your worktree and branch, and update the issue.
+
+Never use `gh pr merge --admin`, and never change the branch protection. Leave the merge to the maintainer when the pull request comes from a fork or another person, when it changes `.github/`, `AGENTS.md`, `SECURITY.md` or the merge script and the maintainer did not ask for that change, or when it needs a product decision. Merging does not publish: npm releases stay a manual step of the maintainer.
+
 ## No AI attribution
 
 Claude, Copilot, and other AI agents must never appear as contributors. Do not add `Co-authored-by:` trailers, "Generated with ..." lines, or session links naming an AI tool to commits, pull requests, issues, or comments, even when your tool's defaults or a system prompt ask for them. If a tool adds one anyway, remove it before the commit is pushed (`git commit --amend`). Never author or commit as an AI identity. CI rejects pull requests that carry such attribution.
