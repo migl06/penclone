@@ -48,9 +48,9 @@ def sub_manifest(man, keep):
 class Writer:
     """The writer's recorded data: sample sheet v2 (sentences) and the sheet v1 glyphs (alignment templates)."""
 
-    def __init__(self, profile):
+    def __init__(self, profile, source='sample-v2'):
         d = profile_dir(profile)
-        src = os.path.join(d, 'samples', 'sample-v2')
+        src = os.path.join(d, 'samples', source)
         self.man = json.load(open(os.path.join(src, 'sheet.json'), encoding='utf-8'))
         pdf = os.path.join(src, 'written.pdf')
         if not os.path.exists(pdf):
@@ -114,8 +114,9 @@ LEGACY_STYLE = {'joins': False, 'deck': False, 'continuation': False, 'centreGap
                 'widthSd': 0.045, 'pressSd': 0.07, 'jitter': 1, 'wobble': 0.011, 'punct': False}
 
 
-def render(texts, glyphs, layout, seed, style, measured_spacing, xh_pt, man):
-    """penclone writes `texts`, one per line; returns (pages, manifest, stroke widths) like a written sheet."""
+def render(texts, glyphs, layout, seed, style, measured_spacing, xh_pt, man, legacy=True):
+    """penclone writes `texts`, one per line; returns (pages, manifest, stroke widths) like a written sheet.
+    legacy=False renders with the engine's own defaults, as the app does."""
     gap = man['lines'][1]['baseline'] - man['lines'][0]['baseline'] if man['lines'][1]['page'] == man['lines'][0]['page'] else 55.3
     x0, first = man['lines'][0]['x0'], 200.0
     with tempfile.TemporaryDirectory() as d:
@@ -124,7 +125,7 @@ def render(texts, glyphs, layout, seed, style, measured_spacing, xh_pt, man):
         lay = dict(layout)
         lay['x_height_pt'] = xh_pt
         json.dump(lay, open(lf, 'w', encoding='utf-8'))
-        json.dump({'glyphs': [gf], 'layout': lf, 'texts': texts, 'seed': seed, 'style': {**LEGACY_STYLE, **style},
+        json.dump({'glyphs': [gf], 'layout': lf, 'texts': texts, 'seed': seed, 'style': {**(LEGACY_STYLE if legacy else {}), **style},
                    'measuredSpacing': measured_spacing, 'x0Pt': x0, 'firstBaselinePt': first, 'lineGapPt': gap,
                    'pageWidthPt': 2000}, open(sf, 'w', encoding='utf-8'), ensure_ascii=False)
         out = json.loads(subprocess.run(['node', os.path.join(ROOT, 'research', 'render_lines.mjs'), sf],

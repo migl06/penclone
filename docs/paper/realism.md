@@ -428,7 +428,7 @@ Removing the wobble alone made the image measures worse (F1 to G1: HWD +0.198, t
 the difference between uses of the same letter. More variation of the kinds the writer really has (size, width, slant per use) brings the
 twin rate and the variation back to the writer's (H3: twins 0.21, size CV 0.205 against 0.196, width CV 0.209 against 0.226). HWD stays at
 0.94 against 0.77 with wobble, and why is not known; the image measures are not the target, the writer's eye is. Not measured: how the writer
-judges H3 (blind test `research/blind_test.py --condition H3`).
+judges H3 (blind test `research/blind_test.py --conditions H3`).
 
 ### 7.9 Round 8: second forced-choice test, slant, sizes, digits, inspector
 
@@ -470,6 +470,46 @@ again (skill, section 3). Tried on a sample text, only the named words changed; 
 In all three wrong answers the generated line was taken for the real one (sentences with "Taxi", with digits and "€", with "Chemie und Cello").
 With 20 pairs and one rater the three versions cannot be ordered (95 % interval of 17 of 20: about 62 % to 97 %); the writer still finds the real line
 in most pairs and says the difference is still visible. The rounds so far have moved the measured features towards the writer's, not the writer's judgement.
+
+### 7.10 Defects of whole lines, baseline for 0.1.0-beta.2
+
+`research/line_defects.py` (#62) counts local defects on whole held-out lines in the strokes themselves, not in word images. Real and
+generated lines go through the same segmentation and counters, and every range comes from the writer's train lines. The writer's
+own rate is therefore not zero, and it is the value to reach. `beta2` is what 0.1.0-beta.2 writes by default (alphabet-sheet letters).
+
+**Table 9.** Writer A, held-out sentences, 2 folds × 3 seeds, share of tested letters, pairs, gaps, lines or words
+(`research/results/line-defects-beta2.json`). All thresholds are assumptions.
+
+| | writer | beta2 | B6 | C3 | F1 | H3 | J2 |
+|---|---|---|---|---|---|---|---|
+| stub | 0.8 % | 0.1 % | 1.3 % | 0.4 % | 0.4 % | 0.6 % | 0.5 % |
+| size | 4.1 % | 1.4 % | 4.2 % | 1.8 % | 2.1 % | 5.0 % | 3.0 % |
+| slant | 13.1 % | 20.9 % | 11.1 % | 10.8 % | 23.3 % | 25.0 % | 21.7 % |
+| height above the baseline | 5.4 % | 7.7 % | 8.9 % | 9.7 % | 8.5 % | 8.1 % | 7.3 % |
+| letters touch, not joined | 8.9 % | 1.5 % | 2.4 % | 2.2 % | 2.7 % | 2.7 % | 3.5 % |
+| letter gap outside the range | 6.3 % | 15.2 % | 7.9 % | 11.0 % | 4.1 % | 3.8 % | 5.1 % |
+| word gap outside the range | 8.3 % | 5.9 % | 4.4 % | 4.2 % | 4.1 % | 4.1 % | 4.1 % |
+| same drawing twice in a line | 2.9 % | 17.9 % | 1.2 % | 5.3 % | 4.9 % | 4.3 % | 5.0 % |
+| line leans differently | 9.7 % | 16.9 % | 4.8 % | 7.8 % | 22.8 % | 17.4 % | 17.9 % |
+| word not read by the alignment | 51.6 % | 38.4 % | 55.1 % | 45.8 % | 23.2 % | 34.9 % | 33.1 % |
+| classifier finds the real line (34 pairs) | – | 100 % | 88 % | 94 % | 100 % | 97 % | 99 % |
+
+**What gives beta.2 away.** Against the writer it repeats drawings (17.9 % against 2.9 %), leaves gaps outside the writer's range (15.2 %
+against 6.3 %) and leans differently. It has *fewer* touching letters, stubs and size outliers than the writer: it is too clean.
+The gaps next to digits and marks are in the results file only, because the writer's side has just 11.
+
+**A classifier in the role of the rater.** Trained on the other sentences with 23 stroke features per line, it finds the real line in 88 to
+100 % of the pairs, about as often as the writer did for F1, H3 and J2 (17 to 19 of 20). As a control it cannot tell two renders of
+one version apart (38 to 68 %, mean 54 %, 34 pairs each). The single features that separate beta.2 best are the width of the pen
+strokes and of the letters (median 0.32 em against the writer's 0.40) and the more upright slant (about 3°); without the features of stroke
+smoothness the result is about the same. The versions built from sentence letters (B6, C3) are the hardest to tell apart. B6 is also the
+version whose local defects the writer named, so this number does not replace a human rater either.
+
+**Do the counters find what the writer named?** Partly. Found: stubs (highest in B6), letters at the wrong height (above the writer's rate in every version),
+odd gaps (beta2, C3), upright slant (F1, H3), repeated letters (beta2). Not found: overlapping letters in B6, because the alignment
+rejects such words before a letter can be counted; they show up as unread words (highest in B6), and `research/defects.py` counts them
+from the renderer's own positions. Shaky strokes and wrong punctuation shapes have no counter. Uniform pen width cannot be compared,
+since the strokes read from the sheet have no width.
 
 ## 8 Discussion
 
