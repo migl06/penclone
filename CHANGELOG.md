@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **No empty line after an over-long word (#118):** a word wider than the line is still written past the margin and reported, but no longer leaves an empty line behind it.
+
 - **Slow changes along a line and down a page (#70, research):** measured on 65 writers with `research/page_drift.py`; the trends are smaller than the variation inside a line, so rendering does not change (`docs/paper/realism.md` 7.13).
 
 - **Coverage model (#72, research):** `research/coverage.py` computes how many really different variants a character has and predicts the repeats in a text; results in `docs/paper/realism.md` 7.12. `status` and `report` are unchanged.
@@ -11,6 +13,12 @@
 - **Line-defect counters and blind-test kit (#62):** `research/line_defects.py` counts local defects on whole held-out lines, real and generated alike, and lets a classifier take the blind test; the baseline for 0.1.0-beta.2 is in `docs/paper/realism.md` 7.10. `research/blind_test.py` now compares several versions in one session with counterbalanced forms, extra answers and a result per rater. The blind test itself still needs raters. Letter alignment is about 3.7 times faster with identical results.
 
 - **Pen strokes stored as PDF annotations are read again (#111):** many note apps export the pen as ink annotations. Since the move to PDFium (#78, not released) such a sheet looked empty and a profile could not be rebuilt from it. Visible annotations are now flattened in memory before the strokes are read; the file is not changed.
+
+- **Pressure strokes from Xournal++ (#113):** a PDF with one path per segment is now read as whole pen strokes; before, each letter arrived as many two-point strokes. Checked with synthetic files and cairo, not with an export of the app itself.
+
+- **Lengths are checked (#117):** zero or negative line spacing, grid, size, width, page or worksheet box, a negative margin and a fractional `--pages` now stop with one line that names the option. Before, they ended with `Invalid array length` or wrote a broken page.
+
+- **Near-duplicate pages (#95):** an import now recognises a rescan or a second export of a page the profile already holds by comparing the ink (aligned by shift, scale and turn), leaves it out and says so; if every page is a repeat, nothing is imported. `penclone profile remove-source NAME ID --page N --confirm` stops using one page of a sheet and rebuilds the rest. The limits (1.5 pt, 90 % of the ink) are assumptions; on synthetic pages rescans match 99 % and the same text written again about 50 %.
 
 - **Cut-defect counters (#108):** `pipeline/cut_defects.py` counts four kinds of defective letter cuts automatically: stubs, overlap with the neighbouring cut, size outliers and slant outliers (thresholds are assumptions; the slant limit widens for characters whose slant varies a lot in the writer's own cuts). The build writes the counts of the cuts that reach it into `report-v2.json` (`cut_defects`), and `research/cut_defect_share.py PROFILE` compares all, kept and rejected cuts of a local profile with the agreement gate of #63. Only aggregate counts are printed. The counters are not validated by eye yet.
 

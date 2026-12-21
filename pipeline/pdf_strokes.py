@@ -6,7 +6,8 @@ system package. Its licence terms are BSD-3-Clause and Apache-2.0 (PDFium); see 
 What a stroke is (the same rule as svg_strokes.load, which reads the SVG files that pdftocairo wrote for older profiles):
 every path object that is stroked becomes one stroke, an (N, 2) array of points in pt with y pointing down from the top of the
 page. Paths that are only filled (outline pens, text, backgrounds) are not strokes. Cubic Bezier segments are flattened into
-6 line segments each. The close flag of a path is ignored, and a path with several sub-paths gives one stroke.
+6 line segments each. The close flag of a path is ignored, and a path with several sub-paths gives one stroke. Short
+two-point paths that continue one another are one stroke (join_segments).
 Form XObjects are entered, with their matrices; page rotation is applied.
 Annotations count too: many note apps export the pen as ink annotations, which are not page objects. They are flattened into
 the page in memory (the file is never written), so PDFium places each appearance as a viewer would.
@@ -18,6 +19,8 @@ import numpy as np
 
 BEZIER_STEPS = 6                 # same as svg_strokes.load
 T_BEZIER = np.linspace(0, 1, BEZIER_STEPS + 1)[1:]
+SEGMENT_MAX = 40.0               # pt: a two-point path up to this length can be a piece of a pen stroke (assumption)
+JOIN_TOL = 0.01                  # pt: the pieces of one pen stroke share their end points
 
 
 class PdfReadError(Exception):
@@ -106,6 +109,30 @@ def _walk(raw, parent, count, get, to_page, out):
             _walk(raw, obj, raw.FPDFFormObj_CountObjects, raw.FPDFFormObj_GetObject, _matrix(raw, obj) @ to_page, out)
 
 
+def join_segments(strokes):
+    """Put a pen stroke back together that was written as one path per segment (Xournal++ does this for strokes with
+    pressure, #113): consecutive short two-point paths, each starting where the one before ends."""
+    out, pieces = [], []        # pieces: the points of the chain that is being collected
+
+    def end_chain():
+        if pieces:
+            out.append(np.array(pieces))
+            pieces.clear()
+
+    for s in strokes:
+        if len(s) == 2 and np.hypot(*(s[1] - s[0])) <= SEGMENT_MAX:
+            if pieces and np.hypot(*(s[0] - pieces[-1])) <= JOIN_TOL:
+                pieces.append(s[1])
+            else:
+                end_chain()
+                pieces.extend(s)
+        else:
+            end_chain()
+            out.append(s)
+    end_chain()
+    return out
+
+
 def page_strokes(page):
     """(strokes, number of raster images) of one pypdfium2 page."""
     import pypdfium2.raw as raw
@@ -120,7 +147,7 @@ def page_strokes(page):
             270: np.array([[0, -1, 0], [1, 0, 0], [0, w, 1.0]])}.get(rot, np.eye(3))
     out = {'strokes': [], 'images': 0}
     _walk(raw, page, raw.FPDFPage_CountObjects, raw.FPDFPage_GetObject, flip @ turn, out)
-    strokes = [s[:, :2].astype(float) for s in out['strokes']]
+    strokes = join_segments([s[:, :2].astype(float) for s in out['strokes']])
     return strokes, out['images']
 
 

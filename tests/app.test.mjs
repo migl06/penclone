@@ -838,3 +838,30 @@ test('glyph report and profile list handle v1-only, v2-only, and v1+v2 profiles'
     rmSync(dUnbuilt, { recursive: true, force: true });
   }
 });
+
+test('zero, negative and malformed lengths are rejected by name before anything is written (#117)', async () => {
+  const out = join(HOME, 'rejected.pdf');
+  for (const [option, message] of [
+    [{ lineSpacing: 0 }, /line spacing: must be more than 0/], [{ lineSpacing: '-5' }, /line spacing:/],
+    [{ paper: 'squared', grid: '-5' }, /grid:/], [{ size: 0 }, /size:/], [{ size: '-2' }, /size:/],
+    [{ width: '-1' }, /width:/], [{ width: '0' }, /width:/], [{ margin: '-30' }, /margin: must be 0 or more/],
+    [{ page: '0x297' }, /page:/], [{ page: [210, -1] }, /page:/], [{ pages: 1.5 }, /whole number/], [{ pages: 0 }, /whole number/],
+  ]) {
+    await assert.rejects(C.render({ text: 'Hallo', out, ...option }), message, JSON.stringify(option));
+  }
+  assert.equal(existsSync(out), false);
+  assert.equal((await C.render({ text: 'Hallo', out: join(HOME, 'margin0.pdf'), margin: 0 })).pages, 1);
+
+  assert.throws(() => C.addTemplate({ profile: 'demo', name: 'bad', type: 'lined', lineSpacing: '0' }), /line spacing:/);
+  assert.throws(() => C.addTemplate({ profile: 'demo', name: 'bad', type: 'squared', grid: -5 }), /grid:/);
+  assert.equal(existsSync(join(HOME, 'profiles', 'demo', 'templates', 'bad')), false);
+
+  const sheet = join(HOME, 'profiles', 'demo', 'profile.json');     // any existing file: the boxes are checked before it is read
+  for (const [field, message] of [
+    [{ text: 'a' }, /field 1: box must be/], [{ box: [1, 2, 3], text: 'a' }, /box must be/],
+    [{ box: [10, 10, 0, 10], text: 'a' }, /box width:/], [{ box: [10, 10, 50, -10], text: 'a' }, /box height:/],
+    [{ box: [10, 10, 50, 10], size: -2, text: 'a' }, /field 1 size:/],
+  ]) {
+    await assert.rejects(C.fill({ sheet, fields: [field] }), message, JSON.stringify(field));
+  }
+});
