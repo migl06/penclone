@@ -554,6 +554,30 @@ looks right only because overlapping letters are read as joins; K4 draws the sam
 therefore not a safe criterion for generated lines**, and this also holds for the join rates of the earlier rounds. How a reader judges K4 is
 not measured: `research/blind_test.py --conditions beta2,K4`.
 
+### 7.12 How many different variants a library really has
+
+`research/coverage.py` (#72) replaces the count of cuts by two numbers. The *effective variant count* of a character is 1 / P(two random uses are
+the same drawing): the order-2 diversity with similarity of Leinster and Cobbold [12] (`peer-reviewed`; summary only, the formula from a paper that cites it, arXiv:1509.02958), with "the same" as in the counter of
+Section 7.10 and after the variation the renderer adds to every use. From the variants allowed at each word position it predicts how many
+letter pairs of a line will be the same drawing, and compares this with the letters the engine draws for the held-out sentences.
+
+**Table 11.** Writer A, 2 folds × 5 seeds, 29 character-fold pairs that occur twice in a line (`research/results/coverage-72.json`).
+
+| | variants (median) | effective | repeats predicted | repeats drawn | mean error per character | rank correlation | the same for the plain count |
+|---|---|---|---|---|---|---|---|
+| beta2 | 3 | 3.0 | 40.5 % | 45.7 % | 6.1 points | 0.88 | 0.00 |
+| J2 | 39 | 14.1 | 12.3 % | 14.6 % | 2.7 points | 0.94 | −0.11 |
+| B6 | 13 | 13.5 | 2.0 % | 3.5 % | 1.8 points | 0.47 | 0.48 |
+| K4 | 12 | 12.8 | 6.6 % | 8.1 % | 2.2 points | 0.58 | 0.58 |
+
+The 39 variants of J2, most of them blends of three drawings, are worth about 14. For the libraries made from the alphabet sheet the model ranks the
+characters well, where the plain count says nothing. For libraries of real sentence letters it is no better than the count: there almost every
+cut is different, so counting is enough. The model is always somewhat too low (1.5 to 5 points); why is not known.
+
+**Proposed thresholds** (assumption): a character is *enough* when it is expected to repeat at most once within a line on a page of 25 lines, *thin* up to
+three times, else *too few*. With 17 training sentences 19 of the 34 character-fold pairs of K4 have too few variants. No study was found that
+says when readers notice repeated letters; the search was short and is not a proof that there is none. `status` and `report` still use the count (follow-up).
+
 ## 8 Discussion
 
 **Habits beat randomness.** Most of the gain came from matching measured habits (spacing, glyph size, use of every
@@ -623,3 +647,4 @@ Setup of the HWD environment: [research/README.md](../../research/README.md). Th
 9. A. Martín-Albo, R. Plamondon, E. Vidal. *Training of on-line handwriting text recognizers with synthetic text generated using the kinematic theory of rapid human movements.* ICFHR 2014.
 10. D. Lopez-Paz, M. Oquab. *Revisiting Classifier Two-Sample Tests.* ICLR 2017. arXiv:1610.06545
 11. M. Liwicki, H. Bunke. *IAM-OnDB – an on-line English sentence database acquired from handwritten text on a whiteboard.* ICDAR 2005.
+12. T. Leinster, C. A. Cobbold. *Measuring diversity: the importance of species similarity.* Ecology 93(3), 477–489, 2012. doi:10.1890/10-2402.1
