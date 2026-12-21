@@ -90,6 +90,10 @@ jobs:
         run: python tests/test_gate.py
       - name: Cut-defect counters (synthetic cuts)
         run: python tests/test_cut_defects.py
+      - name: Line-defect counters and blind-test kit (synthetic lines)
+        run: |
+          python tests/test_line_defects.py
+          python tests/test_blind_kit.py
       - name: Scanned handwriting round trip (synthetic scans)
         run: python tests/test_scan_strokes.py
       - name: Several written sheets per profile (synthetic handwriting)

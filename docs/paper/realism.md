@@ -502,8 +502,8 @@ The gaps next to digits and marks are in the results file only, because the writ
 100 % of the pairs, about as often as the writer did for F1, H3 and J2 (17 to 19 of 20). As a control it cannot tell two renders of
 one version apart (38 to 68 %, mean 54 %, 34 pairs each). The single features that separate beta.2 best are the width of the pen
 strokes and of the letters (median 0.32 em against the writer's 0.40) and the more upright slant (about 3°); without the features of stroke
-smoothness the result is the same. The versions built from sentence letters (B6, C3) are the hardest to tell apart. B6 is also the
-version whose local defects the writer noticed at once, so this number does not replace a human rater either.
+smoothness the result is about the same. The versions built from sentence letters (B6, C3) are the hardest to tell apart. B6 is also the
+version whose local defects the writer named, so this number does not replace a human rater either.
 
 **Do the counters find what the writer named?** Partly. Found: stubs (highest in B6), letters at the wrong height (above the writer's rate in every version),
 odd gaps (beta2, C3), upright slant (F1, H3), repeated letters (beta2). Not found: overlapping letters in B6, because the alignment
