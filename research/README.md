@@ -47,3 +47,23 @@ python3 research/report.py research/results/PROFILE.json
 
 Word images and intermediate glyph sets go to `~/.cache/penclone-research` (`PENCLONE_RESEARCH_CACHE`). The results file
 holds numbers only: no strokes, no images, nothing that shows the handwriting.
+
+## Defects of whole lines (#62)
+
+`python3 research/line_defects.py PROFILE [--conditions beta2,J2] [--seeds 3] [--out FILE]` counts what a reader sees and the word
+images hide: stubs, size, slant and height outliers, touching letters, gaps outside the writer's range, repeated drawings, and
+words that the alignment cannot read. The ranges come from the writer's train lines, and the writer's own held-out lines are counted
+in the same way, so compare with the `writer` column and not with zero. The script also plays the blind test with a classifier:
+trained on other sentences, how often does it find the real line of a pair? It needs scikit-learn, but not the HWD environment.
+The condition `beta2` is what `penclone render` of 0.1.0-beta.2 writes by default.
+
+## Blind test with several raters (#62)
+
+1. `python3 research/blind_test.py PROFILE --conditions beta2,NEW` writes two forms (HTML) and their keys into the cache folder. No
+   sentence appears twice on a form, and form 2 swaps which version writes which sentence. Do not open the keys.
+2. Give the forms to the raters in turn, on a local computer. The pages show real handwriting: do not upload them.
+3. Every rater picks one line of each pair, may tick "no difference" or "both look generated", and hands back the text at the end.
+4. `python3 research/blind_test.py --score rater1.json rater2.json ...` prints the result per rater and version with 95 % intervals.
+
+With 34 sentences there are 17 pairs per version and rater. If the writer has written the same sheet twice, `--repeat SOURCE` adds
+pairs of two real lines as a control.

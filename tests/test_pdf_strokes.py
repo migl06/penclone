@@ -37,7 +37,7 @@ def tiny_pdf(pages):
         crop = f"/CropBox[{pg['crop']}]" if pg.get('crop') else ''
         rotate = f"/Rotate {pg['rotate']}" if pg.get('rotate') else ''
         objs.append((n + 1, f"<</Type/Page/Parent 2 0 R/MediaBox[{pg.get('box', '0 0 300 400')}]{crop}{rotate}"
-                            f"/Contents {n} 0 R/Resources<<{pg.get('res', '')}>>>>".encode()))
+                            f"/Contents {n} 0 R/Resources<<{pg.get('res', '')}>>{pg.get('extra', '')}>>".encode()))
         kids.append(n + 1)
         objs.extend(pg.get('objs', []))
         n += 2
@@ -146,6 +146,37 @@ class PdfStrokesTests(unittest.TestCase):
         got, _ = self.strokes('subpaths', [dict(content='1 w 20 20 m 100 20 l 20 60 m 100 60 l S')])
         self.assertEqual(len(got), 1)
         self.assertEqual(got[0].shape, (4, 2))
+
+    def test_one_path_per_segment_is_one_stroke(self):
+        """Xournal++ writes a stroke with pressure as one path per segment, each with its own width (#113)."""
+        content = ('1.0 w 10 20 m 12 24 l S 1.3 w 12 24 m 15 26 l S 1.1 w 15 26 m 18 25 l S '
+                   '30 20 m 33 22 l S 10 50 m 200 50 l S 200 50 m 200 90 l S')
+        got, _ = self.strokes('segments.pdf', [dict(content=content, box='0 0 300 100')])
+        self.assertEqual([len(s) for s in got], [4, 2, 2, 2], 'one pen stroke, a new one, and two long lines left apart')
+        self.assertTrue(np.allclose(got[0], [[10, 80], [12, 76], [15, 74], [18, 75]], atol=0.001))
+
+    def test_ink_annotations_are_strokes(self):
+        """Many note apps export the pen as ink annotations. The appearance is placed by its box, matrix and the annotation's
+        rectangle (PDF 32000-1, 12.5.5); a hidden annotation is not read, and the page's own strokes stay."""
+        def ap(content, bbox, matrix='1 0 0 1 0 0'):
+            return (f'<</Type/XObject/Subtype/Form/BBox[{bbox}]/Matrix[{matrix}]/Length {len(content)}>>\nstream\n{content}\nendstream').encode()
+
+        def ink(rect, flags, appearance=None):
+            return (f'<</Type/Annot/Subtype/Ink/Rect[{rect}]/F {flags}/C[0 0 0]/InkList[[60 60 100 90]]'
+                    + (f'/AP<</N {appearance} 0 R>>' if appearance else '') + '>>').encode()
+        objs = [(20, ink('50 50 150 100', 4, 30)), (30, ap('1 w 60 60 m 100 90 l S', '50 50 150 100')),
+                (21, ink('200 300 240 340', 4, 31)), (31, ap('1 w 5 5 m 15 10 l S', '0 0 20 20')),       # drawn twice as large
+                (22, ink('50 50 150 100', 6, 32)), (32, ap('1 w 70 70 m 90 90 l S', '50 50 150 100'))]    # hidden
+        fn = self.save('ink.pdf', tiny_pdf([dict(content='1 w 20 20 m 100 20 l S', objs=objs, extra='/Annots[20 0 R 21 0 R 22 0 R]')]))
+        with open(fn, 'rb') as f:
+            before = f.read()
+        got, has_image = pdf_strokes.read_pages(fn, [1])[1]
+        self.assertFalse(has_image)
+        self.assertEqual(len(got), 3)
+        for a, b in zip(got, ([[20, 380], [100, 380]], [[60, 340], [100, 310]], [[210, 90], [230, 80]])):
+            self.assertTrue(np.allclose(a, b, atol=1e-3), (a, b))
+        with open(fn, 'rb') as f:
+            self.assertEqual(f.read(), before)
 
     def test_filled_outlines_are_not_strokes(self):
         """Outline pens (and text, backgrounds) are filled paths: only stroked paths count, as before."""

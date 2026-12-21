@@ -23,6 +23,9 @@ CONST_WIDTH = {'widthSd': 0, 'pressSd': 0}
 # with sheet v1 as fallback for characters the train fold lacks. merge: cut pieces rejoined. mv: variants per character
 # (None = every occurrence). ms: measured letter spacing. style: engine options.
 CONDITIONS = {
+    # what `penclone render` of 0.1.0-beta.2 writes for a profile with an alphabet sheet: the engine's own defaults (its shaping
+    # code has not changed since); only for line_defects.py, main() here adds the frozen LEGACY_STYLE to every condition
+    'beta2': dict(label='0.1.0-beta.2 default', glyphs='v1', merge=True, mv=None, ms=True, app=True, style={}),
     'A0': dict(label='v1 alphabet sheet, 3 variants (current default)', glyphs='v1', merge=True, mv=8, ms=False, style={}),
     'A1': dict(label='v2 sentences, 8 variants, cut pieces', glyphs='v2', merge=False, mv=8, ms=False, style={}),
     'A2': dict(label='+ pieces rejoined into pen strokes', glyphs='v2', merge=True, mv=8, ms=False, style={}),
@@ -94,6 +97,16 @@ CONDITIONS = {
                morphs=36, spread=0.6, habits=True, slant=True, style={**CONST_WIDTH, 'deck': True, 'centreGaps': True, 'separate': 0.025, 'clearanceScale': 0.9, 'jitter': 5.0, 'wobble': 0, 'punct': True, 'inspect': True}),
     'J2': dict(label='I1 + inspector with the writer-wide range 0.7 to 1.4', base='I1', glyphs='curated', merge=True, mv=None, ms=True, narrow=1.0,
                morphs=36, spread=0.6, habits=True, slant=True, style={**CONST_WIDTH, 'deck': True, 'centreGaps': True, 'separate': 0.025, 'clearanceScale': 0.9, 'jitter': 5.0, 'wobble': 0, 'punct': True, 'inspect': {'lo': 0.7, 'hi': 1.4}}),
+    # round 9 (#66): variants of a word chosen together with join costs, from sentence letters; characters that the sentences
+    # lack come from the curated sheet-v1 library of round 8
+    **{cid: dict(label=label, base='B6', glyphs='units', merge=True, mv=None, ms=True, narrow=1.0, morphs=36, spread=0.6, habits=True, slant=True,
+                 cuts=cuts, style={**CONST_WIDTH, 'joins': True, 'centreGaps': True, 'wobble': 0, 'punct': True, **style})
+       for cid, label, cuts, style in (
+           ('K0', 'clean cuts, variants chosen one by one', 'clean', {}),
+           ('K1', 'units, every aligned cut', 'all', {'units': True}),
+           ('K2', 'units, cuts that pass the agreement gate', 'gated', {'units': True}),
+           ('K3', 'units, cuts without a counted defect', 'clean', {'units': True}),
+           ('K4', 'K3 + letters separated unless joined or linked', 'clean', {'units': True, 'separate': 0.025}))},
     'D0': dict(label='D1 without the separation of letters', base='D1', glyphs='curated', merge=True, mv=None, ms=True,
                narrow=1.0, style={**CONST_WIDTH, 'deck': True, 'centreGaps': True}),
     'L1': dict(label='A6 without every occurrence (8 variants)', glyphs='v2', merge=True, mv=8, ms=True, style={'joins': True, **CONST_WIDTH}),
@@ -128,9 +141,11 @@ def glyphs_for(W, c, t, fold=None):
         return W.v1
     if c['glyphs'] == 'hybrid':
         return {ch: list(W.v1.get(ch, [])) + list(t['glyphs'].get(ch, [])) for ch in set(W.v1) | set(t['glyphs'])}
+    if c['glyphs'] == 'units':
+        return H.with_fallback(t['glyphs'], glyphs_for(W, {**c, 'glyphs': 'curated'}, t, fold))
     if c['glyphs'] == 'curated':      # pipeline/glyph_qa.py: sheet-v1 shapes at the writer's proportions, sentences only for scale
         import glyph_qa
-        key = ('curated', fold, c.get('morphs', 12), c.get('spread', 0.25), bool(c.get('habits')), bool(c.get('slant')))
+        key = ('curated', fold, c.get('cuts'), c.get('morphs', 12), c.get('spread', 0.25), bool(c.get('habits')), bool(c.get('slant')))
         if fold is None or key not in _CURATED:
             lib = glyph_qa.curate(W.v1, t['glyphs'], morphs=c.get('morphs', 12), spread=c.get('spread', 0.25),
                                   proportions=t.get('proportions'), habits=bool(c.get('habits')), slant=bool(c.get('slant')))[0]
@@ -201,7 +216,7 @@ def main():
     ap.add_argument('profile')
     ap.add_argument('--seeds', type=int, default=5)
     ap.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 0))
-    ap.add_argument('--conditions', default=','.join(CONDITIONS))
+    ap.add_argument('--conditions', default=','.join(c for c in CONDITIONS if not CONDITIONS[c].get('app')))
     ap.add_argument('--hwd-python', default=os.path.join(H.ROOT, 'local', 'hwd-eval', 'venv', 'bin', 'python'))
     ap.add_argument('--out')
     a = ap.parse_args()
