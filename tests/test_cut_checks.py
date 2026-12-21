@@ -1,0 +1,98 @@
+"""Checks against wrong ink in letter cuts (#124), on synthetic strokes.
+
+Run: python tests/test_cut_checks.py
+"""
+import os
+import sys
+
+import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'pipeline'))
+from align_v2 import Templates
+from cut_checks import fit_words, strip_specks
+from segment_v2 import fitted_groups, segment, split_words
+
+# em, y = 0 at the baseline, up is negative
+SHAPES = {
+    '6': [[[0.30, -0.70], [0.05, -0.35], [0.05, 0.0], [0.30, 0.0], [0.30, -0.30], [0.05, -0.30]]],
+    '8': [[[0.0, -0.70], [0.35, -0.70], [0.0, 0.0], [0.35, 0.0], [0.0, -0.70]]],
+    '4': [[[0.05, -0.70], [0.0, -0.25], [0.40, -0.25]], [[0.30, -0.45], [0.28, 0.0]]],
+    '=': [[[0.0, -0.40], [0.35, -0.40]], [[0.0, -0.20], [0.35, -0.20]]],
+    'u': [[[0.0, -0.45], [0.02, -0.02], [0.28, -0.02], [0.30, -0.45]]],
+    'n': [[[0.0, 0.0], [0.0, -0.45], [0.28, -0.45], [0.30, 0.0]]],
+}
+SC = 0.05                       # em per pt
+
+
+def write(text, gaps):
+    """Strokes (pt) of the characters of text; gaps[i] is the white (em) after character i. Returns (strokes, owner word)."""
+    x, strokes, owner, i = 0.0, [], [], 0
+    for w, word in enumerate(text.split()):
+        for ch in word:
+            S = [np.array(s, float) for s in SHAPES[ch]]
+            strokes += [(s + [x, 0.0]) / SC + [50, 100] for s in S]
+            owner += [w] * len(S)
+            x += max(s[:, 0].max() for s in S) + (gaps[i] if i < len(gaps) else 0)
+            i += 1
+    return strokes, owner
+
+
+def words_follow_the_text():
+    text = '6 = 48 = 4 un'
+    #        6    =    4     8    =    4    u     (the gap inside 48 is wider than three of the spaces)
+    gaps = [0.50, 0.30, 0.45, 0.30, 0.30, 0.50, 0.10]
+    strokes, owner = write(text, gaps)
+    idx, words = list(range(len(strokes))), text.split()
+    want = [[i for i, w in enumerate(owner) if w == k] for k in range(len(words))]
+    T = Templates({c: [{'s': s}] for c, s in SHAPES.items()})
+    assert [sorted(g) for g in split_words(strokes, idx, len(words))] != want          # gaps alone shift the words
+    got = fit_words(strokes, idx, words, T, lambda x: 100.0, SC)
+    assert [sorted(g) for g in got] == want, got
+    assert fit_words(strokes[:3], [0, 1, 2], words, T, lambda x: 100.0, SC) is None    # less ink than characters
+
+    # both passes of the build use the same words, and every character gets its own ink
+    man = {'row_height_pt': 40, 'lines': [{'page': 1, 'text': text, 'baseline': 100.0, 'x0': 50, 'x1': 400}]}
+    groups = fitted_groups({1: strokes}, man, T, SC)
+    assert list(groups) == [0] and fitted_groups({1: strokes}, man, T, SC, lines=set()) == {}
+    for templates in ((T, SC), ()):
+        occ, st = segment({1: strokes}, man, *templates, groups=groups)
+        assert st['words_ok'] == len(words), st
+        for o in occ:
+            assert len(o['strokes']) == len(SHAPES[o['char']]), o['char']
+
+
+def specks():
+    line = lambda n, y=0.0: np.array([[0.0, y], [n, y]])
+    cut = lambda ch, strokes, **kw: {'char': ch, 'strokes': strokes, 'join_in': None, 'join_out': None, **kw}
+    speck = line(1.0, 8.0)                                                             # x-height 10 pt: shorter than 3.5 pt
+    out, n = strip_specks([cut('n', [line(30.0), speck])], 10.0)
+    assert n == 1 and len(out[0]['strokes']) == 1
+    for ch in 'ijäÖé.:;!?%=·„':                                                        # their short strokes belong to them
+        out, n = strip_specks([cut(ch, [line(30.0), speck])], 10.0)
+        assert n == 0 and len(out[0]['strokes']) == 2, ch
+    assert strip_specks([cut('t', [line(20.0), line(4.0)])], 10.0)[1] == 0             # a short crossbar is no speck
+    assert strip_specks([cut('n', [line(1.0)])], 10.0)[1] == 0                         # a cut never becomes empty
+    out, n = strip_specks([cut('n', [speck, line(30.0)], join_out=1)], 10.0)           # the join keeps its stroke
+    assert n == 1 and out[0]['join_out'] == 0
+
+    # the end of the first letter's stroke was cut off and hangs on the second as a dot: it goes back, in both directions
+    pen = np.array([[0.0, 0.0], [20.0, 0.0], [22.0, 0.0]])
+    for step in (1, -1):
+        whole = pen if step == 1 else pen[::-1]
+        long, dot = (whole[:2], whole[1:]) if step == 1 else (whole[1:], whole[:2])
+        side, other = ('join_out', 'join_in') if step == 1 else ('join_in', 'join_out')
+        pair = [cut('h', [long], word=(0, 0), ci=5, **{side: 0}), cut('w', [dot, line(30.0)], word=(0, 0), ci=5 + step, **{other: 0})]
+        out, n = strip_specks(pair, 10.0)
+        assert n == 1 and np.array_equal(out[0]['strokes'][0], whole) and len(out[1]['strokes']) == 1, step
+        assert all(o[j] is None for o in out for j in ('join_in', 'join_out'))
+        assert len(pair[0]['strokes'][0]) == 2 and len(pair[1]['strokes']) == 2         # the input is not changed
+    # a real join, longer than a speck, stays
+    pair = [cut('a', [line(20.0)], word=(0, 0), ci=0, join_out=0), cut('n', [line(5.0), line(30.0)], word=(0, 0), ci=1, join_in=0)]
+    out, n = strip_specks(pair, 10.0)
+    assert n == 0 and out[0]['join_out'] == 0 and out[1]['join_in'] == 0
+
+
+if __name__ == '__main__':
+    words_follow_the_text()
+    specks()
+    print('cut checks: words follow the text, cut-off stroke ends go back, specks removed, real dots and joins kept - OK')

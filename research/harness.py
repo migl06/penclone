@@ -25,8 +25,9 @@ sys.path.insert(0, os.path.join(ROOT, 'pipeline'))
 from align_v2 import Templates  # noqa: E402
 from build_glyphs_v2 import XH_EM, build, letter_spacing, line_baselines, normalise, pages_from_pdf  # noqa: E402
 from measure_layout import measure  # noqa: E402
+from cut_checks import strip_specks  # noqa: E402
 from cut_defects import classify  # noqa: E402
-from segment_v2 import agreement_gate, assign_lines, local_baseline, segment, split_words  # noqa: E402
+from segment_v2 import agreement_gate, assign_lines, fitted_groups, local_baseline, segment, split_words  # noqa: E402
 
 CACHE = os.environ.get('PENCLONE_RESEARCH_CACHE', os.path.expanduser('~/.cache/penclone-research'))
 XH_CHARS = set('acemnorsuvwxz')
@@ -73,8 +74,9 @@ class Writer:
 
     def train(self, f, merge=True, max_variants=None, max_cost=None, narrow=None, links=False, cuts='all'):
         """Glyphs and measured habits from the train lines of fold f (cached). cuts: which letter cuts become glyphs: 'all' that
-        the alignment accepts, 'gated' (cluster counting cut the same letter, #63) or 'clean' (no defect found, #108). The habits
-        are measured on all of them."""
+        the alignment accepts, 'gated' (cluster counting cut the same letter, #63), 'clean' (no defect found, #108) or 'checked'
+        (clean, with the words of a line found by aligning the whole line and without specks, #124). The habits are measured on
+        the cuts of the older word split in every case, so that conditions differ in their letters only."""
         key = train_key(f, merge, max_variants, max_cost, narrow, links, cuts)
         fn = os.path.join(CACHE, key + '.json')
         if os.path.exists(fn):
@@ -83,6 +85,10 @@ class Writer:
         sc, xh_pt = self.scale(tr)
         occ, st = segment(self.pages, self.man, self.T, sc, LIMIT, lines=tr, merge=merge)
         glyphs, rep = build(occ, max_variants, max_cost, **({'narrow': narrow} if narrow is not None else {}), links=links)
+        if cuts == 'checked':
+            words = fitted_groups(self.pages, self.man, self.T, sc, tr)
+            occ, st = segment(self.pages, self.man, self.T, sc, LIMIT, lines=tr, merge=merge, groups=words)
+            occ, _ = strip_specks(occ, xh_pt)
         if cuts != 'all':
             keep = (agreement_gate(occ, segment(self.pages, self.man, lines=tr)[0])[0] if cuts == 'gated'
                     else [o for o, bad in zip(occ, classify(occ)) if not bad])
