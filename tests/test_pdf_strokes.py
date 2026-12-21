@@ -147,6 +147,14 @@ class PdfStrokesTests(unittest.TestCase):
         self.assertEqual(len(got), 1)
         self.assertEqual(got[0].shape, (4, 2))
 
+    def test_one_path_per_segment_is_one_stroke(self):
+        """Xournal++ writes a stroke with pressure as one path per segment, each with its own width (#113)."""
+        content = ('1.0 w 10 20 m 12 24 l S 1.3 w 12 24 m 15 26 l S 1.1 w 15 26 m 18 25 l S '
+                   '30 20 m 33 22 l S 10 50 m 200 50 l S 200 50 m 200 90 l S')
+        got, _ = self.strokes('segments.pdf', [dict(content=content, box='0 0 300 100')])
+        self.assertEqual([len(s) for s in got], [4, 2, 2, 2], 'one pen stroke, a new one, and two long lines left apart')
+        self.assertTrue(np.allclose(got[0], [[10, 80], [12, 76], [15, 74], [18, 75]], atol=0.001))
+
     def test_filled_outlines_are_not_strokes(self):
         """Outline pens (and text, backgrounds) are filled paths: only stroked paths count, as before."""
         content = ('0 g 20 20 m 100 20 l 100 80 l h f '            # a filled outline
