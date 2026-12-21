@@ -6,7 +6,9 @@
 Each item shows one held-out sentence twice, as the writer wrote it and as penclone writes it, in random order. Both go
 through the same drawing code with the same pen width and scale. Several versions can share one session, so that they are
 compared under the same conditions: then no sentence appears twice on a page (a rater would recognise the real line the second
-time), and the forms swap which version writes which sentence. Give the forms to the raters in turn.
+time), and the forms swap which version writes which sentence. The real line stands on each side equally often per version and
+form, in random order. All forms share the same real lines, so give each rater one form only: form 1 to the first rater, form 2
+to the second and so on. The page asks for a rater code, and --score marks several forms of one rater as not independent.
 
 --repeat SOURCE adds control pairs of two real lines: a second written sheet of the profile with the same sentences. Nobody
 can be right there; a preference shows what raters react to besides generation (position, length, ink).
@@ -81,11 +83,14 @@ body{font:16px system-ui;margin:0;background:#f6f6f4;color:#222}main{max-width:9
 label{display:block;margin:6px 0}textarea{width:100%;height:120px}small{color:#666}</style>
 <main><h1>Welche Zeile ist echt?</h1>
 <p>Zu jedem Satz gibt es zwei Zeilen. Wähle die, die du für die echte Handschrift hältst. Nimm dir pro Paar ruhig ein paar
-Sekunden und rate, wenn du es nicht weißt. Es gibt keine Rückmeldung während des Tests.</p><div id="app"></div></main>
-<script>const TEST=__TEST__,ITEMS=__ITEMS__;let ans={},i=0;const app=document.getElementById('app');
-function show(){if(i>=ITEMS.length){const out=JSON.stringify({test:TEST,answers:ans});app.innerHTML='<div class="card"><b>Fertig.</b> Kopiere diesen Text und gib ihn weiter:<br><textarea readonly>'+out+'</textarea></div>';return}
+Sekunden und rate, wenn du es nicht weißt. Es gibt keine Rückmeldung während des Tests. Bitte fülle nur ein Formular aus: Alle
+Formulare zeigen dieselben Sätze.</p><div id="app"></div></main>
+<script>const TEST=__TEST__,ITEMS=__ITEMS__;let ans={},i=0,rater='';const app=document.getElementById('app');
+function start(){app.innerHTML='<div class="card"><label>Dein Kürzel (nicht dein voller Name; bei jedem Formular dasselbe): <input id="rater" maxlength="20"></label><button onclick="begin()">Start</button></div>'}
+function begin(){rater=document.getElementById('rater').value.trim();if(rater)show()}
+function show(){if(i>=ITEMS.length){app.innerHTML='<div class="card"><b>Fertig.</b> Kopiere diesen Text und gib ihn weiter:<br><textarea readonly></textarea></div>';app.querySelector('textarea').value=JSON.stringify({test:TEST,rater:rater,answers:ans});return}
 const it=ITEMS[i];app.innerHTML='<div class="card"><small>'+(i+1)+' / '+ITEMS.length+'</small><div><b>A</b><img alt="Zeile A" src="data:image/png;base64,'+it.a+'"></div><div><b>B</b><img alt="Zeile B" src="data:image/png;base64,'+it.b+'"></div><label><input type="checkbox" id="same"> Ich sehe keinen Unterschied</label><label><input type="checkbox" id="both"> Beide wirken nachgemacht</label><p>Welche ist echt? (Bitte immer eine wählen.)</p><button onclick="pick(\\'a\\')">A ist echt</button><button onclick="pick(\\'b\\')">B ist echt</button></div>'}
-function pick(s){ans[ITEMS[i].id]={pick:s,same:document.getElementById('same').checked,both:document.getElementById('both').checked};i++;show()}show();</script></html>"""
+function pick(s){ans[ITEMS[i].id]={pick:s,same:document.getElementById('same').checked,both:document.getElementById('both').checked};i++;show()}start();</script></html>"""
 
 
 def assign(sentences, versions, per_version, forms, rng):
@@ -99,6 +104,34 @@ def assign(sentences, versions, per_version, forms, rng):
         rng.shuffle(items)
         out.append(items)
     return out
+
+
+def real_sides(items, rng):
+    """The side ('a' or 'b') of the real line for every (sentence, version) of a form, in random order. Per version and over the
+    whole form the two sides differ by at most one."""
+    sides, first = [None] * len(items), rng.randrange(2)
+    by_version = {}
+    for q, (_, version) in enumerate(items):
+        by_version.setdefault(version, []).append(q)
+    groups = list(by_version.values())
+    rng.shuffle(groups)
+    dealt = 0
+    for group in groups:
+        rng.shuffle(group)
+        for q in group:                                      # dealt in turn over all versions, so odd numbers even out
+            sides[q] = 'ab'[(first + dealt) % 2]
+            dealt += 1
+    return sides
+
+
+def make_form(name, items, real, gen, texts, rng):
+    """(HTML page, key) of one form. The page holds only the pictures in the order shown; which one is real is in the key."""
+    shown, key = [], {}
+    for q, ((li, version), side) in enumerate(zip(items, real_sides(items, rng)), 1):
+        a, b = (real[li], gen[version][li]) if side == 'a' else (gen[version][li], real[li])
+        shown.append({'id': f'q{q:02d}', 'a': png64(a), 'b': png64(b)})
+        key[f'q{q:02d}'] = {'real': side, 'version': version, 'text': texts[li]}
+    return PAGE.replace('__TEST__', json.dumps(name)).replace('__ITEMS__', json.dumps(shown)), key
 
 
 def generated_lines(W, cid, seed):
@@ -134,20 +167,15 @@ def build(profile, conditions, n_pairs, forms, repeat=None):
     out = os.path.join(OUT, test)
     os.makedirs(out, exist_ok=True)
     for f, items in enumerate(assign(usable, versions, n_pairs, forms, rng), 1):
-        shown, key = [], {}
-        for q, (li, version) in enumerate(items, 1):
-            left = rng.random() < 0.5
-            a, b = (real[li], gen[version][li]) if left else (gen[version][li], real[li])
-            shown.append({'id': f'q{q:02d}', 'a': png64(a), 'b': png64(b)})
-            key[f'q{q:02d}'] = {'real': 'a' if left else 'b', 'version': version, 'text': W.man['lines'][li]['text']}
-        name = f'{test}-{f}'
+        page, key = make_form(f'{test}-{f}', items, real, gen, [ln['text'] for ln in W.man['lines']], rng)
         with open(os.path.join(out, f'form{f}.html'), 'w', encoding='utf-8') as fh:
-            fh.write(PAGE.replace('__TEST__', json.dumps(name)).replace('__ITEMS__', json.dumps(shown)))
+            fh.write(page)
         with open(os.path.join(out, f'key{f}.json'), 'w', encoding='utf-8') as fh:
             json.dump(key, fh, ensure_ascii=False)
-        print(f'form {f}: {len(shown)} pairs, {len(shown) // len(versions)} per version -> {os.path.join(out, f"form{f}.html")}')
+        print(f'form {f}: {len(items)} pairs, {len(items) // len(versions)} per version -> {os.path.join(out, f"form{f}.html")}')
     if len(usable) // len(versions) < n_pairs:
         print(f'note: only {len(usable)} usable sentences for {len(versions)} versions; {n_pairs} pairs per version were asked for')
+    print('give each rater ONE form only: all forms show the same real lines, so a second form is not an independent result')
     print(f'keys (do not open before the test) -> {out}')
 
 
@@ -159,32 +187,63 @@ def wilson(ok, n, z=1.96):
 
 
 def tally(answers, key):
-    """{version: {'n', 'correct', 'same', 'both', 'picked_a'}} for one rater. The forced choice alone decides 'correct'."""
+    """{version: {'n', 'correct', 'same', 'both', 'picked_a', 'real_a', 'correct_a'}} for one rater. The forced choice alone
+    decides 'correct'; 'real_a' counts the pairs with the real line on side A, 'correct_a' the correct answers among them."""
     out = {}
     for q, given in answers.items():
         k, given = key[q], given if isinstance(given, dict) else {'pick': given}
-        t = out.setdefault(k.get('version', '?'), {'n': 0, 'correct': 0, 'same': 0, 'both': 0, 'picked_a': 0})
-        t['n'] += 1; t['correct'] += given['pick'] == k['real']; t['picked_a'] += given['pick'] == 'a'
+        t = out.setdefault(k.get('version', '?'), dict.fromkeys(('n', 'correct', 'same', 'both', 'picked_a', 'real_a', 'correct_a'), 0))
+        ok, real_a = given['pick'] == k['real'], k['real'] == 'a'
+        t['n'] += 1; t['correct'] += ok; t['picked_a'] += given['pick'] == 'a'
         t['same'] += bool(given.get('same')); t['both'] += bool(given.get('both'))
+        t['real_a'] += real_a; t['correct_a'] += ok and real_a
     return out
+
+
+def side_result(t):
+    """The answers split by the side of the real line, as text."""
+    def part(ok, n):
+        return f'{ok} of {n} correct ({ok / n:.0%})' if n else 'no pairs'
+    return (f'real line on A: {part(t["correct_a"], t["real_a"])}, on B: '
+            f'{part(t["correct"] - t["correct_a"], t["n"] - t["real_a"])}; picked A in {t["picked_a"]} of {t["n"]} ({t["picked_a"] / t["n"]:.0%})')
+
+
+def independence_notes(raters):
+    """Warnings about the answer files, given the rater code of each file (None in files from before the code existed)."""
+    files = {}
+    for i, code in enumerate(raters, 1):
+        files.setdefault(' '.join(str(code or '').split()).casefold(), []).append(str(i))
+    unknown = files.pop('', [])
+    notes = [f'NOT INDEPENDENT: files {", ".join(f)} are from one rater ("{code}"), who saw real lines more than once; '
+             'do not add them up or count them as several raters' for code, f in files.items() if len(f) > 1]
+    if unknown and len(raters) > 1:
+        notes.append(f'independence unknown: no rater code in file {", ".join(unknown)}; if one person filled in several of the files, '
+                     'they are not independent (add the same "rater" to these files to mark them)')
+    return notes
 
 
 def score(files):
     from scipy.stats import binomtest
+    raters = []
     for r, fn in enumerate(files, 1):
         with open(fn, encoding='utf-8') as f:
             sheet = json.load(f)
+        raters.append(sheet.get('rater'))
         test, form = sheet['test'].rsplit('-', 1)
         with open(os.path.join(OUT, os.path.basename(test), f'key{int(form)}.json'), encoding='utf-8') as f:
             key = json.load(f)
+        who = f'file {r}' + (f' (rater "{raters[-1]}")' if raters[-1] else '')
         for version, t in sorted(tally(sheet['answers'], key).items()):
             n, lo_hi = t['n'], wilson(t['correct'], t['n'])
             extra = f'no difference seen {t["same"]}, both look generated {t["both"]}'
             if version == 'real':
-                print(f'rater {r}, two real lines: picked A in {t["picked_a"]} of {n}; {extra}')
+                print(f'{who}, two real lines: picked A in {t["picked_a"]} of {n} ({t["picked_a"] / n:.0%}); {extra}')
             else:
-                print(f'rater {r}, {version}: {t["correct"]} of {n} correct ({t["correct"] / n:.0%}, 95 % interval {lo_hi[0]:.0%} to '
+                print(f'{who}, {version}: {t["correct"]} of {n} correct ({t["correct"] / n:.0%}, 95 % interval {lo_hi[0]:.0%} to '
                       f'{lo_hi[1]:.0%}, chance 50 %, p = {binomtest(t["correct"], n, 0.5).pvalue:.3f}); {extra}')
+                print(f'    {side_result(t)}')
+    for note in independence_notes(raters):
+        print(note)
 
 
 if __name__ == '__main__':
