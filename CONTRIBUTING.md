@@ -11,8 +11,8 @@ Thanks for helping! Bug reports, ideas and code are all welcome.
 
 ## Proposing code changes
 
-penclone uses the usual GitHub flow. Nobody pushes to `main` directly; every change goes through a pull request that the
-maintainer reviews and merges.
+penclone uses the usual GitHub flow. Nobody pushes to `main` directly; every change goes through a pull request. The maintainer
+reviews and merges contributions from others; the maintainer's own pull requests merge automatically when all checks pass.
 
 AI-assisted contributions must also follow the repository-wide issue and history workflow in [AGENTS.md](AGENTS.md).
 
@@ -42,11 +42,11 @@ AI-assisted contributions must also follow the repository-wide issue and history
    `git config core.hooksPath .githooks` once per clone to have the `commit-msg` hook strip it for you. Do not add
    AI-assistant `Co-authored-by` trailers; CI rejects AI-attributed commits.
 5. Open a **pull request** against `main` and fill in the template.
-6. CI must pass before merge, and a code owner must approve contributor pull requests. The current code owner is `@migl06`.
-   GitHub does not allow PR authors to approve their own PRs. Repository administrators may use the configured
-   pull-request-only bypass to merge maintainer-authored PRs after CI passes; external contributions still need a code-owner
-   approval. First-time contributors' CI runs may separately need maintainer approval (GitHub's default protection for
-   public repositories).
+6. All checks must pass before a merge, for administrators too: `main` requires the job `all checks passed`, which needs every
+   test job of `.github/workflows/ci.yml`, and a branch that is up to date with `main`. The maintainer (`@migl06`) reviews
+   pull requests from forks and merges them; only accounts with write access can merge. Pull requests of the maintainer need
+   no approval and use auto-merge (`tools/merge_when_green.sh <number>`, rules in [AGENTS.md](AGENTS.md)). First-time
+   contributors' CI runs may separately need maintainer approval (GitHub's default protection for public repositories).
 
 ## Evidence policy
 
