@@ -60,10 +60,15 @@ The condition `beta2` is what `penclone render` of 0.1.0-beta.2 writes by defaul
 ## Blind test with several raters (#62)
 
 1. `python3 research/blind_test.py PROFILE --conditions beta2,NEW` writes two forms (HTML) and their keys into the cache folder. No
-   sentence appears twice on a form, and form 2 swaps which version writes which sentence. Do not open the keys.
-2. Give the forms to the raters in turn, on a local computer. The pages show real handwriting: do not upload them.
+   sentence appears twice on a form, and form 2 swaps which version writes which sentence. Per version and form the real line stands on each side equally often (differing by at
+   most one), in random order. Do not open the keys.
+2. Give **each rater one form only**, on a local computer: form 1 to the first rater, form 2 to the second and so on. All forms share the
+   same real lines, so a second form from the same person is not an independent result. The page asks for a rater code (a few
+   letters, not the full name). The pages show real handwriting: do not upload them.
 3. Every rater picks one line of each pair, may tick "no difference" or "both look generated", and hands back the text at the end.
-4. `python3 research/blind_test.py --score rater1.json rater2.json ...` prints the result per rater and version with 95 % intervals.
+4. `python3 research/blind_test.py --score rater1.json rater2.json ...` prints the result per rater and version with 95 % intervals, the
+   result for real lines on side A and on side B, and the share of A answers. It marks several files with the same rater code as not
+   independent. Answer files from before the code existed can still be scored; add `"rater": "CODE"` to them to get the same check.
 
 With 34 sentences there are 17 pairs per version and rater. If the writer has written the same sheet twice, `--repeat SOURCE` adds
 pairs of two real lines as a control.
