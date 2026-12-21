@@ -1,0 +1,2 @@
+# Every pull request adds an entry at the same place; a merge keeps the entries of both sides
+CHANGELOG.md merge=union
