@@ -1,0 +1,573 @@
+{
+ "budget_minutes": 5,
+ "characters_per_minute": 62,
+ "uncertainty": {
+  "sources": 1.0,
+  "variants": 1.0,
+  "joins": 1.0,
+  "power": 1.0
+ },
+ "min_gain": 0.1,
+ "data": "IAM-OnDB, dev",
+ "writers": 33,
+ "means": {
+  "base": {
+   "error": 0.6846,
+   "missing": 0.0543,
+   "known": 0.6461,
+   "repeats": 0.0961,
+   "joins": 0.0501,
+   "gap": 0.0655,
+   "halves": 0.0297
+  },
+  "coverage": {
+   "error": 0.626,
+   "missing": 0.0267,
+   "known": 0.5983,
+   "repeats": 0.0555,
+   "joins": 0.0473,
+   "gap": 0.055,
+   "halves": 0.0247,
+   "characters": 308.6515,
+   "lines": 11.1061,
+   "seconds": 237.0571
+  },
+  "power 0": {
+   "error": 0.6261,
+   "missing": 0.0261,
+   "known": 0.5998,
+   "repeats": 0.0563,
+   "joins": 0.0471,
+   "gap": 0.0524,
+   "halves": 0.0266,
+   "characters": 308.5909,
+   "lines": 10.8788,
+   "seconds": 238.7889
+  },
+  "power 0.5": {
+   "error": 0.6265,
+   "missing": 0.0271,
+   "known": 0.5991,
+   "repeats": 0.0544,
+   "joins": 0.0468,
+   "gap": 0.0539,
+   "halves": 0.0275,
+   "characters": 308.2273,
+   "lines": 11.197,
+   "seconds": 236.0939
+  },
+  "power 1": {
+   "error": 0.6253,
+   "missing": 0.0301,
+   "known": 0.5959,
+   "repeats": 0.0531,
+   "joins": 0.0472,
+   "gap": 0.0509,
+   "halves": 0.0275,
+   "characters": 308.6515,
+   "lines": 11.3939,
+   "seconds": 232.5367
+  },
+  "sources only": {
+   "error": 0.6254,
+   "missing": 0.0295,
+   "known": 0.5967,
+   "repeats": 0.0547,
+   "joins": 0.0466,
+   "gap": 0.0545,
+   "halves": 0.0271,
+   "characters": 308.5455,
+   "lines": 11.4091,
+   "seconds": 233.6309
+  },
+  "variants only": {
+   "error": 0.6243,
+   "missing": 0.0282,
+   "known": 0.596,
+   "repeats": 0.0521,
+   "joins": 0.0469,
+   "gap": 0.0518,
+   "halves": 0.0275,
+   "characters": 308.6667,
+   "lines": 11.0455,
+   "seconds": 232.5703
+  },
+  "joins only": {
+   "error": 0.6271,
+   "missing": 0.0356,
+   "known": 0.595,
+   "repeats": 0.0518,
+   "joins": 0.0458,
+   "gap": 0.0509,
+   "halves": 0.0274,
+   "characters": 308.6061,
+   "lines": 11.0152,
+   "seconds": 225.2577
+  },
+  "all": {
+   "error": 0.5798,
+   "missing": 0.0205,
+   "known": 0.5541,
+   "repeats": 0.0337,
+   "joins": 0.0449,
+   "gap": 0.0485,
+   "halves": 0.0249
+  },
+  "random": {
+   "error": 0.6249,
+   "missing": 0.0316,
+   "known": 0.5947,
+   "repeats": 0.0539,
+   "joins": 0.0465,
+   "gap": 0.0517,
+   "halves": 0.0269,
+   "characters": 308.6818,
+   "lines": 10.8939,
+   "seconds": 231.1234,
+   "draws_sd": 0.0078
+  }
+ },
+ "comparisons": {
+  "coverage - random": {
+   "relative_gain": -0.0191,
+   "ci_corrected": [
+    -0.0864,
+    0.0391
+   ],
+   "better_for": 17,
+   "writers": 33,
+   "difference": 0.0011,
+   "secondary": {
+    "missing": {
+     "difference": -0.0049,
+     "ci95": [
+      -0.0065,
+      -0.0033
+     ],
+     "p": 0.0,
+     "p_holm": 0.0003,
+     "worse": false
+    },
+    "known": {
+     "difference": 0.0036,
+     "ci95": [
+      0.0011,
+      0.0064
+     ],
+     "p": 0.0197,
+     "p_holm": 0.5243,
+     "worse": false
+    },
+    "repeats": {
+     "difference": 0.0016,
+     "ci95": [
+      -0.0004,
+      0.0037
+     ],
+     "p": 0.2141,
+     "p_holm": 1.0,
+     "worse": false
+    },
+    "joins": {
+     "difference": 0.0008,
+     "ci95": [
+      -0.0002,
+      0.0018
+     ],
+     "p": 0.1547,
+     "p_holm": 1.0,
+     "worse": false
+    },
+    "gap": {
+     "difference": 0.0033,
+     "ci95": [
+      -0.0002,
+      0.007
+     ],
+     "p": 0.1045,
+     "p_holm": 1.0,
+     "worse": false
+    }
+   },
+   "decision": "drop"
+  },
+  "power 0 - random": {
+   "relative_gain": -0.0213,
+   "ci_corrected": [
+    -0.0878,
+    0.0506
+   ],
+   "better_for": 13,
+   "writers": 33,
+   "difference": 0.0013,
+   "secondary": {
+    "missing": {
+     "difference": -0.0055,
+     "ci95": [
+      -0.0073,
+      -0.0037
+     ],
+     "p": 0.0,
+     "p_holm": 0.0002,
+     "worse": false
+    },
+    "known": {
+     "difference": 0.005,
+     "ci95": [
+      0.0026,
+      0.0074
+     ],
+     "p": 0.0008,
+     "p_holm": 0.0262,
+     "worse": true
+    },
+    "repeats": {
+     "difference": 0.0024,
+     "ci95": [
+      0.0008,
+      0.004
+     ],
+     "p": 0.011,
+     "p_holm": 0.3082,
+     "worse": false
+    },
+    "joins": {
+     "difference": 0.0006,
+     "ci95": [
+      -0.0002,
+      0.0016
+     ],
+     "p": 0.3303,
+     "p_holm": 1.0,
+     "worse": false
+    },
+    "gap": {
+     "difference": 0.0007,
+     "ci95": [
+      -0.0021,
+      0.0036
+     ],
+     "p": 0.7509,
+     "p_holm": 1.0,
+     "worse": false
+    }
+   },
+   "decision": "drop"
+  },
+  "power 0.5 - random": {
+   "relative_gain": -0.0279,
+   "ci_corrected": [
+    -0.1016,
+    0.0378
+   ],
+   "better_for": 17,
+   "writers": 33,
+   "difference": 0.0017,
+   "secondary": {
+    "missing": {
+     "difference": -0.0045,
+     "ci95": [
+      -0.0064,
+      -0.0026
+     ],
+     "p": 0.0001,
+     "p_holm": 0.0036,
+     "worse": false
+    },
+    "known": {
+     "difference": 0.0044,
+     "ci95": [
+      0.0019,
+      0.0071
+     ],
+     "p": 0.0029,
+     "p_holm": 0.0846,
+     "worse": false
+    },
+    "repeats": {
+     "difference": 0.0006,
+     "ci95": [
+      -0.0015,
+      0.0026
+     ],
+     "p": 0.7778,
+     "p_holm": 1.0,
+     "worse": false
+    },
+    "joins": {
+     "difference": 0.0003,
+     "ci95": [
+      -0.0005,
+      0.0012
+     ],
+     "p": 0.3303,
+     "p_holm": 1.0,
+     "worse": false
+    },
+    "gap": {
+     "difference": 0.0022,
+     "ci95": [
+      -0.0007,
+      0.0053
+     ],
+     "p": 0.2798,
+     "p_holm": 1.0,
+     "worse": false
+    }
+   },
+   "decision": "drop"
+  },
+  "power 1 - random": {
+   "relative_gain": -0.0072,
+   "ci_corrected": [
+    -0.077,
+    0.0602
+   ],
+   "better_for": 17,
+   "writers": 33,
+   "difference": 0.0004,
+   "secondary": {
+    "missing": {
+     "difference": -0.0015,
+     "ci95": [
+      -0.0044,
+      0.0017
+     ],
+     "p": 0.1126,
+     "p_holm": 1.0,
+     "worse": false
+    },
+    "known": {
+     "difference": 0.0012,
+     "ci95": [
+      -0.0013,
+      0.0036
+     ],
+     "p": 0.1211,
+     "p_holm": 1.0,
+     "worse": false
+    },
+    "repeats": {
+     "difference": -0.0007,
+     "ci95": [
+      -0.0029,
+      0.0015
+     ],
+     "p": 0.3669,
+     "p_holm": 1.0,
+     "worse": false
+    },
+    "joins": {
+     "difference": 0.0007,
+     "ci95": [
+      -0.0004,
+      0.0019
+     ],
+     "p": 0.5135,
+     "p_holm": 1.0,
+     "worse": false
+    },
+    "gap": {
+     "difference": -0.0009,
+     "ci95": [
+      -0.0055,
+      0.0036
+     ],
+     "p": 0.8325,
+     "p_holm": 1.0,
+     "worse": false
+    }
+   },
+   "decision": "drop"
+  },
+  "sources only - random": {
+   "relative_gain": -0.0092,
+   "ci_corrected": [
+    -0.0886,
+    0.0623
+   ],
+   "better_for": 17,
+   "writers": 33,
+   "difference": 0.0005,
+   "secondary": {
+    "missing": {
+     "difference": -0.0021,
+     "ci95": [
+      -0.005,
+      0.0008
+     ],
+     "p": 0.0767,
+     "p_holm": 1.0,
+     "worse": false
+    },
+    "known": {
+     "difference": 0.002,
+     "ci95": [
+      -0.0005,
+      0.0045
+     ],
+     "p": 0.2075,
+     "p_holm": 1.0,
+     "worse": false
+    },
+    "repeats": {
+     "difference": 0.0009,
+     "ci95": [
+      -0.0013,
+      0.0033
+     ],
+     "p": 0.458,
+     "p_holm": 1.0,
+     "worse": false
+    },
+    "joins": {
+     "difference": 0.0002,
+     "ci95": [
+      -0.0009,
+      0.0011
+     ],
+     "p": 0.7376,
+     "p_holm": 1.0,
+     "worse": false
+    },
+    "gap": {
+     "difference": 0.0028,
+     "ci95": [
+      -0.0014,
+      0.0083
+     ],
+     "p": 0.406,
+     "p_holm": 1.0,
+     "worse": false
+    }
+   },
+   "decision": "drop"
+  },
+  "variants only - random": {
+   "relative_gain": 0.0101,
+   "ci_corrected": [
+    -0.0628,
+    0.0742
+   ],
+   "better_for": 21,
+   "writers": 33,
+   "difference": -0.0006,
+   "secondary": {
+    "missing": {
+     "difference": -0.0034,
+     "ci95": [
+      -0.0058,
+      -0.0006
+     ],
+     "p": 0.0016,
+     "p_holm": 0.049,
+     "worse": false
+    },
+    "known": {
+     "difference": 0.0013,
+     "ci95": [
+      -0.0008,
+      0.0035
+     ],
+     "p": 0.4473,
+     "p_holm": 1.0,
+     "worse": false
+    },
+    "repeats": {
+     "difference": -0.0018,
+     "ci95": [
+      -0.0035,
+      -0.0001
+     ],
+     "p": 0.1045,
+     "p_holm": 1.0,
+     "worse": false
+    },
+    "joins": {
+     "difference": 0.0004,
+     "ci95": [
+      -0.001,
+      0.0022
+     ],
+     "p": 0.6592,
+     "p_holm": 1.0,
+     "worse": false
+    },
+    "gap": {
+     "difference": 0.0001,
+     "ci95": [
+      -0.0031,
+      0.0034
+     ],
+     "p": 0.8325,
+     "p_holm": 1.0,
+     "worse": false
+    }
+   },
+   "decision": "drop"
+  },
+  "joins only - random": {
+   "relative_gain": -0.038,
+   "ci_corrected": [
+    -0.1033,
+    0.0325
+   ],
+   "better_for": 10,
+   "writers": 33,
+   "difference": 0.0023,
+   "secondary": {
+    "missing": {
+     "difference": 0.004,
+     "ci95": [
+      0.001,
+      0.0074
+     ],
+     "p": 0.0194,
+     "p_holm": 0.5243,
+     "worse": false
+    },
+    "known": {
+     "difference": 0.0002,
+     "ci95": [
+      -0.0024,
+      0.0027
+     ],
+     "p": 0.7111,
+     "p_holm": 1.0,
+     "worse": false
+    },
+    "repeats": {
+     "difference": -0.0021,
+     "ci95": [
+      -0.0033,
+      -0.0009
+     ],
+     "p": 0.0016,
+     "p_holm": 0.049,
+     "worse": false
+    },
+    "joins": {
+     "difference": -0.0007,
+     "ci95": [
+      -0.0014,
+      0.0001
+     ],
+     "p": 0.1045,
+     "p_holm": 1.0,
+     "worse": false
+    },
+    "gap": {
+     "difference": -0.0008,
+     "ci95": [
+      -0.0038,
+      0.002
+     ],
+     "p": 0.7914,
+     "p_holm": 1.0,
+     "worse": false
+    }
+   },
+   "decision": "drop"
+  }
+ }
+}

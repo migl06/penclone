@@ -85,6 +85,14 @@ and join rate per character, in standard deviations of that character inside a s
 needs no HWD environment and about a minute per source without an alphabet sheet. The differences per character are only printed; `--out` holds aggregates.
 `--iam 65` calibrates the rule on IAM-OnDB (needs `iam-survey.json` from `run_iam.py`); results in `docs/paper/realism.md` 7.20.
 
+## Chosen or random extra sentences (#91)
+
+`python3 research/sample_choice.py --iam eval` compares three ways to spend five more minutes of writing on a thin profile: random sentences, the coverage rule of the guided
+sheets, and an uncertainty rule. Lines of 32 print-like writers of IAM-OnDB are dealt into base, candidate and held-out lines; the strategies see texts and
+counts, never the ink of a line that is not written yet. It needs `iam-survey.json` from `run_iam.py`, but not the HWD environment (about 50 minutes with 3 jobs). `--iam dev --rules`
+repeats the choice of the uncertainty settings on the other 33 writers, and a profile name runs the comparison on one written sheet. The rule for *adopt*, *drop* and *open* is in
+the header of the script; results in `docs/paper/realism.md` 7.25.
+
 ## Blind test with several raters (#62)
 
 1. `python3 research/blind_test.py PROFILE --conditions beta2,NEW` writes four forms (HTML, `--forms N` for more raters) and their keys into the cache folder. No
