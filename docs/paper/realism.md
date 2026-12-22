@@ -906,6 +906,53 @@ written word is not noticed; its letters are still right.
 *Limits.* One writer and one sheet: the many trials are different texts for the same 17 lines per half, not different lines. The sheet is written on ruled lines and more regular than
 real notes, and the letters that are compared come from the same sheet. Real notes have not been measured, so the import stays experimental and off by default.
 
+### 7.24 Line habits without a transcript
+
+`pipeline/measure_layout.py` needs the sentence of every line. `research/line_habits.py` (#94) reads pages without a text: it finds the lines from the ink, tells gaps between words from
+gaps inside words by their distribution alone (Otsu's threshold per page), and then measures with the same code. **No notes without a transcript were available**, so the comparison of notes
+with the sheet is open. What could be tested is the step before it: does the blind reading give the same numbers as the reading with the text? The substitutes are whole forms of 65 print-like
+writers of IAM-OnDB (written on a whiteboard, no ruling) and writer A's sheet with its text ignored.
+
+Rule, fixed before the evaluation half and the sheet were read: a measure is *readable* if the blind value lies within 0.5 standard deviations (of the lines of that source) of the value with the
+text for at least 90 % of the writers; otherwise it is dropped. The limits are assumptions. The way to read the x-height and the threshold for the gaps were chosen on 33 writers;
+the other 32 were the evaluation. After this first look one fault was corrected (the dots of i, ä, ö and ü counted as letter height), so only the first column is a clean test.
+
+**Table 21.** Share of the 32 evaluation writers within the limit, and the blind error on writer A's sheet in standard deviations of its lines (`research/results/line-habits-94.json`).
+
+| | first look | dots left out | with the right x-height given | sheet: error, dots left out | sheet: error, right x-height |
+|---|---|---|---|---|---|
+| x-height | 84 % | 78 % | – | +1.5 (17 % too large) | – |
+| line spacing (x-heights) | 72 % | 81 % | 94 % | −10 | +0.1 |
+| slant | 97 % | 94 % | 94 % | 0.0 | 0.0 |
+| slope of the line | 88 % | 91 % | 84 % | 0.0 | 0.0 |
+| baseline drift | 94 % | 94 % | 97 % | −1.0 | 0.0 |
+| word gap | 75 % | 78 % | 97 % | −1.1 | −0.6 |
+| letter gap | 78 % | 84 % | 100 % | −0.5 | +0.2 |
+
+*How often the word split fails.* Of the evaluation lines that were found (77 % of all lines; the forms are often not level), 73 % got the right number of words, 21 % too few and 7 % too many;
+only 31 % of the writers have 80 % of their lines right. On writer A's sheet 16 of 34 lines were right. The assumption of #94, that print allows a reliable split, is
+**not confirmed**. The median gaps suffer less than the lines, because `measure_layout.py` drops lines whose words have implausible widths.
+
+*The size is the bottleneck.* Every length is divided by the x-height, and without a text a page rich in capitals, digits and umlauts looks larger than it is. With the right x-height, the same
+lines and the same split give all measures but the slope for at least 94 % of the writers, and all but the word gap on the sheet. This is a diagnosis made afterwards, not a passed test.
+
+**Decision per measure.** No measure is used from notes yet, and rendering does not change.
+
+| measure | decision |
+|---|---|
+| slant | readable; keep per source until notes have been compared with the sheet (open) |
+| baseline drift | readable on IAM-OnDB, but not on the sheet, where the x-height is wrong; keep per source (open) |
+| slope of the line | drop: 28 of 32 writers in the clean test, one too few |
+| x-height, line spacing, word gap, letter gap | drop, as long as the x-height cannot be read better |
+| line spacing against the ruling, height above the rule | open: recovered on synthetic pages only, the export of the sheet holds no rules |
+
+*Comparing two sources.* For notes against the sheet the script tests equivalence: *agree* if the 90 % interval of the difference lies inside ±0.5 standard deviations, *differ* if it lies outside,
+else *open*. Two halves of one IAM writer (29 pairs, few lines each) are called different in 0 to 2 pairs per measure, two writers in 4 to 24. *Agree* is rare with so few lines. By a rough
+calculation the sheet's 34 lines need about 150 lines of notes, and even then a true difference below about 0.2 standard deviations.
+
+*Limits.* The reference for slant, slope and drift uses the same formulas on the known lines, so it tests the finding of lines and not the formulas; those are tested on synthetic pages with planted
+values. A whiteboard is not paper. Photos were tested on synthetic images only.
+
 ## 8 Discussion
 
 **Habits beat randomness.** Most of the gain came from matching measured habits (spacing, glyph size, use of every

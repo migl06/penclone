@@ -26,8 +26,9 @@ RULE per measure, fixed before the eval half and the sheet were looked at:
   1. readable without text: the value read blindly is within MAX_OFF standard deviations (of the lines of that source) of the value with
      the known text, for at least MIN_SHARE of the writers. Otherwise: drop.
   2. notes against sheet (`compare`): *agree* if the 90 % interval of the difference is inside +-MAX_OFF SD (an equivalence test at 5 %), *differ* if it
-     is outside, else *open*. Agree: use from notes. Differ: keep per source. No notes: open.
-MAX_OFF is the limit of #95. All limits below are assumptions.
+     lies outside, else *open*. Agree: use from notes. Differ: keep per source. No notes: open.
+MAX_OFF is the limit of #95. All limits below are assumptions. SIZES and SPLITS were chosen on the dev half. After the first look at the eval half and
+the sheet one thing was changed: dots no longer count as height (`clusters_of`). Results of both runs: docs/paper/realism.md 7.24.
 """
 import argparse
 import json
@@ -111,11 +112,12 @@ def printed_rules(strokes):
 # ---- one page
 
 def clusters_of(strokes, idx):
-    """(left, right, height above the local baseline, bottom) of the letter clusters of a line, from left to right."""
+    """(left, right, height above the local baseline, bottom) of the letter clusters of a line, from left to right.
+    The height is that of the tallest stroke: the dots of i, ä, ö and ü do not count (added after the first look at the sheet)."""
     base, out = local_baseline(strokes, idx), []
     for c in xclusters(strokes, idx, pad=0.0):
-        a = np.concatenate([strokes[i] for i in c])
-        out.append((a[:, 0].min(), a[:, 0].max(), base(np.mean([strokes[i][:, 0].mean() for i in c])) - a[:, 1].min(), a[:, 1].max()))
+        a, body = np.concatenate([strokes[i] for i in c]), strokes[max(c, key=lambda i: np.ptp(strokes[i][:, 1]))]
+        out.append((a[:, 0].min(), a[:, 0].max(), base(np.mean([strokes[i][:, 0].mean() for i in c])) - body[:, 1].min(), a[:, 1].max()))
     return np.array(out).reshape(-1, 4)
 
 
@@ -297,6 +299,8 @@ def against_text(pages, man, **kw):
     want = middle(values)
     blind = source({p: (s, None, None) for p, s in pages.items()}, **kw)
     got = middle(blind['values'])
+    # the same lines and gaps with the right x-height: what is left is not the fault of the size
+    sized = middle([v for p, r in blind['found'].items() if not r['why'] for v in line_values(pages[p], r['lines'], r['bottoms'], xh, r['line_heights'])])
     sizes = [r['x_height'] for r in blind['pages'] if not r['skipped_because']]
     out = {'measures': {}, 'pages': len(pages), 'pages_used': len(sizes), 'lines': len(values), 'split': {'lines': 0, 'right': 0, 'too_many': 0, 'too_few': 0}, 'lines_found': 0}
     for m in MEASURES:
@@ -304,7 +308,7 @@ def against_text(pages, man, **kw):
             a, b, sd = want[m][0], got[m][0], max(want[m][1], 1e-6)
             if m == 'x_height':
                 a, b = xh, float(np.median(sizes))
-            out['measures'][m] = {'text': a, 'blind': b, 'sd': sd, 'in_sd': (b - a) / sd}
+            out['measures'][m] = {'text': a, 'blind': b, 'sd': sd, 'in_sd': (b - a) / sd, 'sized_in_sd': (sized[m][0] - a) / sd if m != 'x_height' else 0.0}
     for p, _, texts, sets in ref:
         r = blind['found'][p]
         for ln in r['lines'] if not r['why'] else []:
@@ -359,9 +363,10 @@ def summarise(rows):
         v = [r['measures'].get(m) for r in rows]
         off = np.array([abs(x['in_sd']) if x else np.inf for x in v]); v = [x for x in v if x]
         ok = float((off <= MAX_OFF).mean())
+        sized = float(np.mean([bool(x) and abs(x['sized_in_sd']) <= MAX_OFF for x in (r['measures'].get(m) for r in rows)]))
         row = {'text': np.median([x['text'] for x in v]), 'off': np.median([x['blind'] - x['text'] for x in v]),
                'off_abs_90': np.percentile([abs(x['blind'] - x['text']) for x in v], 90), 'sd_of_lines': np.median([x['sd'] for x in v]),
-               'share_within': ok}
+               'share_within': ok, **({} if m == 'x_height' else {'share_within_if_the_size_were_known': sized})}
         out['measures'][m] = {**{k: round(float(x), 3) for k, x in row.items()}, 'readable': ok >= MIN_SHARE}
     return out
 

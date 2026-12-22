@@ -1,0 +1,624 @@
+{
+ "first_look": {
+  "iam-eval": {
+   "writers": 32,
+   "pages": 255,
+   "pages_used": 229,
+   "lines": 1785,
+   "lines_found": 0.771,
+   "split": {
+    "lines": 1376,
+    "right": 0.729,
+    "too_many": 0.065,
+    "too_few": 0.206,
+    "writers_with_80_percent_right": 0.312
+   },
+   "measures": {
+    "x_height": {
+     "text": 5.281,
+     "off": 0.007,
+     "off_abs_90": 0.544,
+     "sd_of_lines": 0.701,
+     "share_within": 0.844,
+     "readable": false
+    },
+    "pitch": {
+     "text": 4.527,
+     "off": -0.017,
+     "off_abs_90": 0.47,
+     "sd_of_lines": 0.558,
+     "share_within": 0.719,
+     "readable": false
+    },
+    "slant": {
+     "text": 4.668,
+     "off": 0.018,
+     "off_abs_90": 0.792,
+     "sd_of_lines": 2.237,
+     "share_within": 0.969,
+     "readable": true
+    },
+    "slope": {
+     "text": 0.787,
+     "off": -0.011,
+     "off_abs_90": 1.284,
+     "sd_of_lines": 1.144,
+     "share_within": 0.875,
+     "readable": false
+    },
+    "drift": {
+     "text": 0.172,
+     "off": -0.006,
+     "off_abs_90": 0.027,
+     "sd_of_lines": 0.06,
+     "share_within": 0.938,
+     "readable": true
+    },
+    "word_gap": {
+     "text": 2.104,
+     "off": -0.033,
+     "off_abs_90": 0.244,
+     "sd_of_lines": 0.355,
+     "share_within": 0.75,
+     "readable": false
+    },
+    "letter_gap": {
+     "text": 0.32,
+     "off": -0.001,
+     "off_abs_90": 0.035,
+     "sd_of_lines": 0.066,
+     "share_within": 0.781,
+     "readable": false
+    }
+   },
+   "same_writer": {
+    "pairs": 29,
+    "verdicts": {
+     "x_height": {
+      "agree": 0,
+      "differ": 1,
+      "open": 28
+     },
+     "pitch": {
+      "agree": 1,
+      "differ": 1,
+      "open": 27
+     },
+     "slant": {
+      "agree": 2,
+      "differ": 0,
+      "open": 27
+     },
+     "slope": {
+      "agree": 3,
+      "differ": 0,
+      "open": 26
+     },
+     "drift": {
+      "agree": 0,
+      "differ": 0,
+      "open": 29
+     },
+     "word_gap": {
+      "agree": 0,
+      "differ": 5,
+      "open": 24
+     },
+     "letter_gap": {
+      "agree": 0,
+      "differ": 2,
+      "open": 27
+     }
+    }
+   },
+   "other_writer": {
+    "pairs": 29,
+    "verdicts": {
+     "x_height": {
+      "agree": 0,
+      "differ": 6,
+      "open": 23
+     },
+     "pitch": {
+      "agree": 0,
+      "differ": 16,
+      "open": 13
+     },
+     "slant": {
+      "agree": 0,
+      "differ": 25,
+      "open": 4
+     },
+     "slope": {
+      "agree": 0,
+      "differ": 13,
+      "open": 16
+     },
+     "drift": {
+      "agree": 0,
+      "differ": 3,
+      "open": 26
+     },
+     "word_gap": {
+      "agree": 1,
+      "differ": 23,
+      "open": 5
+     },
+     "letter_gap": {
+      "agree": 0,
+      "differ": 13,
+      "open": 16
+     }
+    }
+   }
+  },
+  "sheet": {
+   "writers": 1,
+   "pages": 3,
+   "pages_used": 3,
+   "lines": 34,
+   "lines_found": 1.0,
+   "split": {
+    "lines": 34,
+    "right": 0.471,
+    "too_many": 0.118,
+    "too_few": 0.412,
+    "writers_with_80_percent_right": 0.0
+   },
+   "measures": {
+    "x_height": {
+     "text": 6.713,
+     "off": 1.3,
+     "off_abs_90": 1.3,
+     "sd_of_lines": 0.761,
+     "share_within": 0.0,
+     "readable": false
+    },
+    "pitch": {
+     "text": 8.213,
+     "off": -1.265,
+     "off_abs_90": 1.265,
+     "sd_of_lines": 0.113,
+     "share_within": 0.0,
+     "readable": false
+    },
+    "slant": {
+     "text": 13.243,
+     "off": 0.0,
+     "off_abs_90": 0.0,
+     "sd_of_lines": 1.575,
+     "share_within": 1.0,
+     "readable": true
+    },
+    "slope": {
+     "text": -0.102,
+     "off": 0.0,
+     "off_abs_90": 0.0,
+     "sd_of_lines": 0.236,
+     "share_within": 1.0,
+     "readable": true
+    },
+    "drift": {
+     "text": 0.186,
+     "off": -0.049,
+     "off_abs_90": 0.049,
+     "sd_of_lines": 0.029,
+     "share_within": 0.0,
+     "readable": false
+    },
+    "word_gap": {
+     "text": 1.533,
+     "off": -0.354,
+     "off_abs_90": 0.354,
+     "sd_of_lines": 0.219,
+     "share_within": 0.0,
+     "readable": false
+    },
+    "letter_gap": {
+     "text": 0.305,
+     "off": -0.052,
+     "off_abs_90": 0.052,
+     "sd_of_lines": 0.049,
+     "share_within": 0.0,
+     "readable": false
+    }
+   }
+  }
+ },
+ "dots_do_not_count": {
+  "iam-dev": {
+   "writers": 33,
+   "pages": 264,
+   "pages_used": 252,
+   "lines": 1824,
+   "lines_found": 0.828,
+   "split": {
+    "lines": 1510,
+    "right": 0.708,
+    "too_many": 0.073,
+    "too_few": 0.219,
+    "writers_with_80_percent_right": 0.242
+   },
+   "measures": {
+    "x_height": {
+     "text": 5.113,
+     "off": -0.067,
+     "off_abs_90": 0.496,
+     "sd_of_lines": 0.744,
+     "share_within": 0.879,
+     "readable": false
+    },
+    "pitch": {
+     "text": 4.41,
+     "off": 0.099,
+     "off_abs_90": 0.371,
+     "sd_of_lines": 0.603,
+     "share_within": 0.788,
+     "share_within_if_the_size_were_known": 0.97,
+     "readable": false
+    },
+    "slant": {
+     "text": 1.806,
+     "off": 0.0,
+     "off_abs_90": 0.512,
+     "sd_of_lines": 2.463,
+     "share_within": 0.97,
+     "share_within_if_the_size_were_known": 0.97,
+     "readable": true
+    },
+    "slope": {
+     "text": 1.239,
+     "off": -0.012,
+     "off_abs_90": 0.542,
+     "sd_of_lines": 1.012,
+     "share_within": 0.97,
+     "share_within_if_the_size_were_known": 0.97,
+     "readable": true
+    },
+    "drift": {
+     "text": 0.172,
+     "off": -0.002,
+     "off_abs_90": 0.015,
+     "sd_of_lines": 0.059,
+     "share_within": 0.97,
+     "share_within_if_the_size_were_known": 0.97,
+     "readable": true
+    },
+    "word_gap": {
+     "text": 2.291,
+     "off": 0.039,
+     "off_abs_90": 0.263,
+     "sd_of_lines": 0.39,
+     "share_within": 0.727,
+     "share_within_if_the_size_were_known": 0.97,
+     "readable": false
+    },
+    "letter_gap": {
+     "text": 0.37,
+     "off": 0.007,
+     "off_abs_90": 0.04,
+     "sd_of_lines": 0.077,
+     "share_within": 0.909,
+     "share_within_if_the_size_were_known": 1.0,
+     "readable": true
+    }
+   },
+   "same_writer": {
+    "pairs": 32,
+    "verdicts": {
+     "x_height": {
+      "agree": 0,
+      "differ": 0,
+      "open": 32
+     },
+     "pitch": {
+      "agree": 0,
+      "differ": 0,
+      "open": 32
+     },
+     "slant": {
+      "agree": 1,
+      "differ": 1,
+      "open": 30
+     },
+     "slope": {
+      "agree": 2,
+      "differ": 0,
+      "open": 30
+     },
+     "drift": {
+      "agree": 0,
+      "differ": 0,
+      "open": 32
+     },
+     "word_gap": {
+      "agree": 0,
+      "differ": 2,
+      "open": 30
+     },
+     "letter_gap": {
+      "agree": 0,
+      "differ": 0,
+      "open": 32
+     }
+    }
+   },
+   "other_writer": {
+    "pairs": 32,
+    "verdicts": {
+     "x_height": {
+      "agree": 0,
+      "differ": 8,
+      "open": 24
+     },
+     "pitch": {
+      "agree": 0,
+      "differ": 19,
+      "open": 13
+     },
+     "slant": {
+      "agree": 0,
+      "differ": 25,
+      "open": 7
+     },
+     "slope": {
+      "agree": 0,
+      "differ": 21,
+      "open": 11
+     },
+     "drift": {
+      "agree": 0,
+      "differ": 3,
+      "open": 29
+     },
+     "word_gap": {
+      "agree": 0,
+      "differ": 19,
+      "open": 13
+     },
+     "letter_gap": {
+      "agree": 1,
+      "differ": 15,
+      "open": 16
+     }
+    }
+   }
+  },
+  "iam-eval": {
+   "writers": 32,
+   "pages": 255,
+   "pages_used": 230,
+   "lines": 1785,
+   "lines_found": 0.771,
+   "split": {
+    "lines": 1377,
+    "right": 0.73,
+    "too_many": 0.065,
+    "too_few": 0.205,
+    "writers_with_80_percent_right": 0.312
+   },
+   "measures": {
+    "x_height": {
+     "text": 5.281,
+     "off": -0.07,
+     "off_abs_90": 0.627,
+     "sd_of_lines": 0.701,
+     "share_within": 0.781,
+     "readable": false
+    },
+    "pitch": {
+     "text": 4.522,
+     "off": 0.073,
+     "off_abs_90": 0.381,
+     "sd_of_lines": 0.57,
+     "share_within": 0.812,
+     "share_within_if_the_size_were_known": 0.938,
+     "readable": false
+    },
+    "slant": {
+     "text": 4.668,
+     "off": 0.0,
+     "off_abs_90": 0.804,
+     "sd_of_lines": 2.237,
+     "share_within": 0.938,
+     "share_within_if_the_size_were_known": 0.938,
+     "readable": true
+    },
+    "slope": {
+     "text": 0.787,
+     "off": -0.009,
+     "off_abs_90": 1.247,
+     "sd_of_lines": 1.144,
+     "share_within": 0.906,
+     "share_within_if_the_size_were_known": 0.844,
+     "readable": true
+    },
+    "drift": {
+     "text": 0.172,
+     "off": -0.003,
+     "off_abs_90": 0.025,
+     "sd_of_lines": 0.06,
+     "share_within": 0.938,
+     "share_within_if_the_size_were_known": 0.969,
+     "readable": true
+    },
+    "word_gap": {
+     "text": 2.104,
+     "off": 0.013,
+     "off_abs_90": 0.248,
+     "sd_of_lines": 0.355,
+     "share_within": 0.781,
+     "share_within_if_the_size_were_known": 0.969,
+     "readable": false
+    },
+    "letter_gap": {
+     "text": 0.32,
+     "off": 0.007,
+     "off_abs_90": 0.032,
+     "sd_of_lines": 0.066,
+     "share_within": 0.844,
+     "share_within_if_the_size_were_known": 1.0,
+     "readable": false
+    }
+   },
+   "same_writer": {
+    "pairs": 29,
+    "verdicts": {
+     "x_height": {
+      "agree": 0,
+      "differ": 1,
+      "open": 28
+     },
+     "pitch": {
+      "agree": 1,
+      "differ": 0,
+      "open": 28
+     },
+     "slant": {
+      "agree": 2,
+      "differ": 0,
+      "open": 27
+     },
+     "slope": {
+      "agree": 2,
+      "differ": 0,
+      "open": 27
+     },
+     "drift": {
+      "agree": 0,
+      "differ": 1,
+      "open": 28
+     },
+     "word_gap": {
+      "agree": 0,
+      "differ": 2,
+      "open": 27
+     },
+     "letter_gap": {
+      "agree": 0,
+      "differ": 2,
+      "open": 27
+     }
+    }
+   },
+   "other_writer": {
+    "pairs": 29,
+    "verdicts": {
+     "x_height": {
+      "agree": 0,
+      "differ": 8,
+      "open": 21
+     },
+     "pitch": {
+      "agree": 0,
+      "differ": 19,
+      "open": 10
+     },
+     "slant": {
+      "agree": 0,
+      "differ": 24,
+      "open": 5
+     },
+     "slope": {
+      "agree": 0,
+      "differ": 14,
+      "open": 15
+     },
+     "drift": {
+      "agree": 0,
+      "differ": 4,
+      "open": 25
+     },
+     "word_gap": {
+      "agree": 0,
+      "differ": 20,
+      "open": 9
+     },
+     "letter_gap": {
+      "agree": 0,
+      "differ": 14,
+      "open": 15
+     }
+    }
+   }
+  },
+  "sheet": {
+   "writers": 1,
+   "pages": 3,
+   "pages_used": 3,
+   "lines": 34,
+   "lines_found": 1.0,
+   "split": {
+    "lines": 34,
+    "right": 0.471,
+    "too_many": 0.118,
+    "too_few": 0.412,
+    "writers_with_80_percent_right": 0.0
+   },
+   "measures": {
+    "x_height": {
+     "text": 6.713,
+     "off": 1.17,
+     "off_abs_90": 1.17,
+     "sd_of_lines": 0.761,
+     "share_within": 0.0,
+     "readable": false
+    },
+    "pitch": {
+     "text": 8.213,
+     "off": -1.154,
+     "off_abs_90": 1.154,
+     "sd_of_lines": 0.113,
+     "share_within": 0.0,
+     "share_within_if_the_size_were_known": 1.0,
+     "readable": false
+    },
+    "slant": {
+     "text": 13.243,
+     "off": 0.0,
+     "off_abs_90": 0.0,
+     "sd_of_lines": 1.575,
+     "share_within": 1.0,
+     "share_within_if_the_size_were_known": 1.0,
+     "readable": true
+    },
+    "slope": {
+     "text": -0.102,
+     "off": 0.0,
+     "off_abs_90": 0.0,
+     "sd_of_lines": 0.236,
+     "share_within": 1.0,
+     "share_within_if_the_size_were_known": 1.0,
+     "readable": true
+    },
+    "drift": {
+     "text": 0.186,
+     "off": -0.029,
+     "off_abs_90": 0.029,
+     "sd_of_lines": 0.029,
+     "share_within": 0.0,
+     "share_within_if_the_size_were_known": 1.0,
+     "readable": false
+    },
+    "word_gap": {
+     "text": 1.533,
+     "off": -0.242,
+     "off_abs_90": 0.242,
+     "sd_of_lines": 0.219,
+     "share_within": 0.0,
+     "share_within_if_the_size_were_known": 0.0,
+     "readable": false
+    },
+    "letter_gap": {
+     "text": 0.305,
+     "off": -0.024,
+     "off_abs_90": 0.024,
+     "sd_of_lines": 0.049,
+     "share_within": 0.0,
+     "share_within_if_the_size_were_known": 1.0,
+     "readable": false
+    }
+   }
+  }
+ }
+}

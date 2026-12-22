@@ -71,6 +71,13 @@ Joins are read with the stricter test of `pipeline/joins.py` (a pen lift must no
 `tests/quality/requirements.txt` and no handwriting. `python3 research/notes_on_sheet.py PROFILE [--half 0|1]` reads one half of a written sheet as if it were notes,
 with one changed word or letter in about half of the lines, and prints counts only (about 7 minutes). Results in `docs/paper/realism.md` 7.23.
 
+## Pages without a transcript (#94)
+
+`python3 research/line_habits.py notes.pdf photo.jpg --profile PROFILE` measures slant, slope, drift, size, line spacing and gaps per page and per file, names every
+skipped page with the reason, and compares each file with the written sheet of the profile (*agree*, *differ* or *open*). About 150 lines of notes are needed for an answer other than
+*open*. Without files it reads the sheet blindly against its known text. `--iam dev|eval` does the same on IAM-OnDB (needs `iam-survey.json` from `run_iam.py`; about 2 minutes).
+Only numbers are printed, the profile is not changed, and `--out` holds numbers only. Results in `docs/paper/realism.md` 7.24.
+
 ## Two styles of one writer (#95)
 
 `python3 research/style_difference.py PROFILE [PROFILE2 ...]` compares every pair of written sentence sources of the given profiles: size, width, slant
