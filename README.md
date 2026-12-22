@@ -30,8 +30,9 @@ sentences. No account is needed. Your handwriting samples stay on your computer.
 > [docs/known-issues.md](docs/known-issues.md),
 > [docs/decisions.md](docs/decisions.md).
 
-**Glyph sets:** `auto` uses v1 when a profile has `glyphs.json`, otherwise v2. Current human comparisons are small and still
-distinguish generated writing from the writer's own.
+**Letters:** every profile renders with the letters of your sentences; a character with fewer than 3 of them is filled up from the character
+sheets and the old alphabet sheet. Profiles built by an older version need `penclone profile build NAME` once. Current human comparisons are
+small and still distinguish generated writing from the writer's own.
 
 **Experimental (off by default).** These features are not part of the list above. They stay off unless you set
 `PENCLONE_EXPERIMENTAL=1` (or add `--experimental` to a command; for the MCP server, put the variable in its environment):
@@ -40,8 +41,6 @@ distinguish generated writing from the writer's own.
   than joined cursive, and recovers approximate centre lines from the image. Scan imports contain no pen timing, pressure or tilt.
 - *Your own notes* (`penclone import NAME notes.pdf --text notes.txt`): adds letters from pages you have already written on a tablet, if you have
   a text of what they say. Needs a written sample sheet first; lines that do not fit the text are skipped. Tested with synthetic writers and one sheet of a real writer, not yet with real notes.
-- *Combined glyph set* (`--glyph-set combined`, after `penclone profile build NAME --experimental`): the letters of your sentences, filled up from
-  the character sheets; planned as the one default for every profile, waiting for a blind test ([decisions.md §17](docs/decisions.md#17-one-default-glyph-library-65)).
 - *Glyph set v3* (`--glyph-set v3`): curated letters of the old alphabet sheet; not validated.
 - *Handwriting habit review* (`penclone habit`, four MCP tools): advisory only, never changes the rendering, not validated with other writers.
 

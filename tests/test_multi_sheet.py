@@ -103,16 +103,8 @@ class MultiSheetTests(unittest.TestCase):
         layout = read_json(os.path.join(self.profile_dir('duo'), 'layout.json'))
         solo_layout = read_json(os.path.join(self.profile_dir('solo'), 'layout.json'))
         self.assertEqual(layout['sheets'], 2)
-        # the combined library (#65) is opt-in; built from the same sheets, it loses no character and has its own spacing and drift
-        self.assertFalse(os.path.exists(os.path.join(self.profile_dir('duo'), 'glyphs-combined.json')))
-        self.assertNotIn('combined', layout)
-        os.environ['PENCLONE_EXPERIMENTAL'] = '1'
-        try:
-            run('build', 'duo')
-        finally:
-            del os.environ['PENCLONE_EXPERIMENTAL']
-        self.assertEqual(self.glyphs('duo'), two, 'the other library stays the same')
-        combined, layout = self.glyphs('duo', 'glyphs-combined.json'), read_json(os.path.join(self.profile_dir('duo'), 'layout.json'))
+        # the combined library (#65), which `auto` renders with, loses no character and has its own spacing and drift
+        combined = self.glyphs('duo', 'glyphs-combined.json')
         self.assertEqual(set(combined), set(two))
         self.assertGreater(sum(map(len, combined.values())), sum(map(len, two.values())) * 0.9)
         self.assertTrue(any('nx' in v for vs in combined.values() for v in vs), 'neighbours stay linked')
@@ -127,7 +119,7 @@ class MultiSheetTests(unittest.TestCase):
         run('remove-source', 'duo', 'sample-v2-2', '--confirm', '--why', 'test')
         self.assertEqual(self.sources('duo'), ['sample-v2'])
         self.assertEqual(self.glyphs('duo'), one)
-        self.assertFalse(os.path.exists(os.path.join(self.profile_dir('duo'), 'glyphs-combined.json')), 'not older than the sheets')
+        self.assertEqual(self.glyphs('duo', 'glyphs-combined.json'), self.glyphs('solo', 'glyphs-combined.json'), 'not older than the sheets')
         self.assertFalse(os.path.exists(os.path.join(self.profile_dir('duo'), 'samples', 'sample-v2-2')))
         self.assertIn('has no source', run('remove-source', 'duo', 'sample-v2-2', '--confirm', expect=1))
 

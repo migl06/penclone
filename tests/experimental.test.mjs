@@ -55,8 +55,6 @@ test('habit review, scan import and glyph set v3 refuse to run while the switch 
   refused(() => C.importNotes({ profile: 'demo', file: join(HOME, 'scan.png'), text: join(HOME, 'sheet.json') }), 'import of your own notes');
   const v3 = await C.render({ text: 'a', profile: 'demo', glyphSet: 'v3', out: join(HOME, 'v3.pdf') }).then(() => null, (e) => e);
   assert.equal(v3?.code, 'PENCLONE_EXPERIMENTAL');
-  const all = await C.render({ text: 'a', profile: 'demo', glyphSet: 'combined', out: join(HOME, 'all.pdf') }).then(() => null, (e) => e);
-  assert.match(all?.message, /^combined glyph set is experimental and off by default \(/);
   assert.match(v3.message, /^glyph set v3 is experimental and off by default \(/);
 });
 
@@ -72,16 +70,15 @@ test('with the switch on the same calls run', () => {
 
 test('help lists only working features by default and the opt-in ones apart, with their limits', () => {
   const plain = cli(['help'], off()).stdout;
-  assert.doesNotMatch(plain, /penclone habit|v3\b|combined|scanned sample import|own notes/);
+  assert.doesNotMatch(plain, /penclone habit|v3\b|scanned sample import|own notes/);
   assert.match(plain, /Features that are still being tested are off by default; PENCLONE_EXPERIMENTAL=1/);
-  assert.match(plain, /--glyph-set auto\|v1\|v2\|both/);
+  assert.match(plain, /--glyph-set auto\|combined\|v1\|v2\|both/);
   for (const run of [cli(['help'], on()), cli(['--experimental', 'help'], off()), cli(['help', '--experimental'], off())]) {
     const text = run.stdout;
     assert.match(text, /\nExperimental \(on because PENCLONE_EXPERIMENTAL=1 or --experimental is set\):\n/);
     assert.match(text, /penclone habit list\|discover[^\n]*handwriting habit review: advisory only/);
     assert.match(text, /scanned sample import: print handwriting only[^\n]*no timing, pressure or tilt/);
     assert.match(text, /penclone import NAME NOTES\.pdf --text NOTES\.txt +import of your own notes: print handwriting/);
-    assert.match(text, /--glyph-set combined +combined glyph set: /);
     assert.match(text, /--glyph-set v3 +glyph set v3: /);
   }
   assert.ok(plain.indexOf('Features that are still') > plain.indexOf('Lengths accept'));
