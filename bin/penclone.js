@@ -21,6 +21,7 @@ function experimentalHelp() {
 Experimental (on because PENCLONE_EXPERIMENTAL=1 or --experimental is set):
   penclone habit list|discover|inspect|correct|adopt|ignore|enable|disable ...   ${f.habits.name}: ${f.habits.limits}
   penclone import NAME SCAN.png|.jpg|SCAN.pdf --manifest F.json   ${f['scan-import'].name}: ${f['scan-import'].limits}
+  --glyph-set combined    ${f['glyph-set-combined'].name}: ${f['glyph-set-combined'].limits}
   --glyph-set v3          ${f['glyph-set-v3'].name}: ${f['glyph-set-v3'].limits}`;
 }
 
@@ -139,7 +140,7 @@ const commands = {
       r = await C.render({ ...renderOpts(a), input: positionals[0], allowMissing: true });
     }
     console.log(`${r.files.join(', ')}: ${r.pages} page(s), ${r.lines} lines, x-height ${r.xHeightMm} mm, line spacing ${r.lineSpacingMm} mm`);
-    console.log(`  paper ${r.paper}, ${r.output} / ${r.pen}; glyphs ${r.glyphs.join(' + ')}; from your samples: ${r.measuredFromSamples.join(', ') || 'nothing (defaults are assumptions)'}`);
+    console.log(`  paper ${r.paper}, ${r.output} / ${r.pen}; glyphs ${r.glyphSet ? `${r.glyphSet}: ` : ''}${r.glyphs.join(' + ')}; from your samples: ${r.measuredFromSamples.join(', ') || 'nothing (defaults are assumptions)'}`);
     if (r.fitted) console.log(`  fitted to ${r.fitted.pages} page(s): x-height ${r.fitted.xHeightMm} mm (natural ${r.fitted.natural} mm)`);
     if (Object.keys(r.substituted).length) console.log(`  drawn with a look-alike: ${list(r.substituted)}`);
     if (r.overflow.length) console.log(`  too long for a line, written past the margin: ${r.overflow.join(', ')}`);

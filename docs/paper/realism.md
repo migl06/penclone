@@ -657,7 +657,7 @@ synthetic writers and one real sheet. The held-out line test (K5) was not repeat
 two look joined. The renderer now records which letters it joins, and that record shows how little the measurement was worth: beta2 draws no
 join, 2.9 % were read; of the joins that K4 really draws, about a third was found. Now both sides are cut as a build does it (whole-line
 alignment, specks returned, 7.14), and a join counts only if a border at the pen lift fits the templates more than 0.1 per letter worse
-(`research/joins.py`; the limit is that of 7.15). On synthetic writers without joins nothing is read as a join; of 302 known joins 174 are found and
+(`pipeline/joins.py`; the limit is that of 7.15). On synthetic writers without joins nothing is read as a join; of 302 known joins 174 are found and
 1 is false, so the test misses real joins. For writer A the join rate falls from 0.078 to 0.023. The remaining joins are almost all one
 habit: 13 of 17 belong to one letter pair, which this writer joins in half of its occurrences. K4 drew its joins between other letters, where a cut had slipped.
 
@@ -718,6 +718,53 @@ are still thin, because the gate rejects nearly every cut of them (w for example
 53 characters are thin, and about 35 % of the written characters become variants. If that share stays the same, eight guided sheets, about
 two hours of writing, are needed until one character is left thin. That is a projection, not a measurement. The distribution after
 real guided sheets is open. Limits, aims and the writing speed (62 characters per minute, from the 30 minutes stated for the first sheet) are assumptions.
+
+### 7.18 One library for every profile
+
+K7 was a set of experiment conditions. For #65 the build now makes such a library itself (`glyphs-combined.json`, `--glyph-set combined`, opt-in):
+the aligned cuts without a counted defect plus both letters of every confirmed join, the letters of a word chosen together, and only the baseline
+drift that the cuts lack. A character with fewer than 3 cuts also gets the separately written letters; those of the alphabet sheet are fitted
+to the writer's heights, widths and slant where the sentences give enough evidence (#33). A profile **without an alphabet sheet** is built in the same
+way: the letters that cluster counting cut without a defect (up to 8 per character) are the templates of the alignment.
+
+**Table 17.** Writer A, 2 folds × 3 seeds (`research/results/library-65.json`). *beta2* and *v2* are what `auto` writes today with and without an
+alphabet sheet, M1 and M2 the combined library for the same two profiles. M3 and M4 are M1 and M2 with the letters of today's
+`glyphs-v2.json`: with the agreement gate (M3), and from cluster counting alone (M4). In v2, M2 and M4 the alphabet sheet stands in for character sheets.
+
+| | writer (95 % range) | beta2 | v2 | M3 | M4 | M1 | M2 |
+|---|---|---|---|---|---|---|---|
+| join rate, read in the ink | 0.023 (0.011 to 0.035) | 0.000 | 0.015 | 0.006 | 0.010 | 0.009 | 0.012 |
+| join rate, drawn | – | 0 | 0 | 0 | 0 | 0.007 | 0.005 |
+| size CV | 0.196 (0.163 to 0.212) | 0.084 | 0.239 | 0.169 | 0.190 | 0.203 | 0.200 |
+| width CV | 0.226 (0.175 to 0.231) | 0.146 | 0.206 | 0.163 | 0.195 | 0.198 | 0.206 |
+| baseline SD | 0.186 (0.163 to 0.194) | 0.149 | 0.181 | 0.181 | 0.169 | 0.172 | 0.173 |
+| stub | 0.8 % | 0.1 % | 2.4 % | 0.4 % | 1.1 % | 0.5 % | 0.7 % |
+| size | 4.1 % | 1.4 % | 7.4 % | 2.4 % | 3.5 % | 3.1 % | 3.5 % |
+| height above the baseline | 5.4 % | 7.7 % | 7.8 % | 7.4 % | 6.2 % | 7.7 % | 7.0 % |
+| letter gap outside the range | 6.3 % | 15.2 % | 15.0 % | 7.2 % | 4.6 % | 6.1 % | 4.3 % |
+| same drawing twice in a line | 2.9 % | 17.9 % | 2.9 % | 4.5 % | 4.6 % | 3.5 % | 3.2 % |
+| classifier finds the real line | – | 100 % | 96 % | 93 % | 87 % | 87 % | 83 % |
+
+In this run the join rate of M1 lies just below the writer's range. With 5 fresh seeds M1 and M2 have all four habits inside the writer's range (join rate 0.014 and 0.018); the classifier finds the real line in 88 % and
+84 % of the pairs, against 95 % for v2. The two kinds of profile thus come out alike, and both better than what `auto` writes today.
+
+**The gate costs more than it gives here.** M3 contains no join, and its letters vary too little in width. On the synthetic writers of `tests/quality`
+(five sheets, 7,155 letters, ink known) the choice looks like this:
+
+| letters of | kept | wrong |
+|---|---|---|
+| `glyphs-v2.json`, with an alphabet sheet (gate) | 5,084 | 15 (0.3 %) |
+| M1 | 6,326 | 57 (0.9 %) |
+| `glyphs-v2.json`, without an alphabet sheet (cluster counting) | 5,638 | 364 (6.5 %) |
+| M2 | 6,709 | 119 (1.8 %) |
+
+M1 accepts more wrong letters than the gate, most of them from the style with joined letters (31 of 1,143, gate 2 of 618). M2 has a third of the wrong letters of today's library
+for new profiles and 19 % more letters.
+
+**Limits.** One real writer, the one the system was built for, and the same held-out lines on which K7 was chosen. The classifier intervals (34 pairs) of M1 to M4
+overlap. Joins are still too rare when counted in the renderer (0.5 to 0.9 %). The limits of 3 cuts and 8 templates are assumptions; filling up below 1, 3 or 6
+cuts could not be told apart. No reader has compared the versions: `research/blind_test.py PROFILE --conditions beta2,M1`. `auto` changes only after that test
+([decisions.md §17](../decisions.md#17-one-default-glyph-library-65)).
 
 ## 8 Discussion
 

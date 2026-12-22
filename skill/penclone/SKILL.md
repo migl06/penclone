@@ -124,6 +124,8 @@ Overview: [docs/known-issues.md](../../docs/known-issues.md).
 - **Scanned sample import** (print handwriting only, approximate centre lines, no timing, pressure or tilt): the filled-in penclone
   sheet imported as image or raster PDF with `penclone import NAME written.png --manifest sheet.json`
   ([references/writing-samples.md](references/writing-samples.md)).
+- **`--glyph-set combined`** (first `penclone profile build NAME --experimental`): letters of the user's sentences, filled up from the character sheets;
+  measured closer to one writer than the default, not yet compared by readers.
 - **`--glyph-set v3`**: curated letters of the old alphabet sheet; small human comparisons still tell it from the user's own writing.
 - **Handwriting habit review** (advisory-only, never changes rendering, not validated with other writers):
 

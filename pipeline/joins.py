@@ -6,16 +6,12 @@ the experiments measured. `confirm` therefore reads every join a second time wit
 belongs as a whole to the letter before or to the letter after. When one of these readings fits the templates about as well,
 there is no evidence for a join. Real and generated lines go through the same test.
 """
-import os
-import sys
-
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'pipeline'))
-from align_v2 import to_em  # noqa: E402
-from build_glyphs_v2 import line_baselines  # noqa: E402
-from cut_checks import strip_specks  # noqa: E402
-from segment_v2 import fitted_groups, segment  # noqa: E402
+from align_v2 import to_em
+from build_glyphs_v2 import line_baselines
+from cut_checks import strip_specks
+from segment_v2 import fitted_groups, segment
 
 LIFT_MARGIN = 0.1      # a reading with a pen lift may cost this much more per letter (LIFT_BONUS of pipeline/cut_checks.py)
 

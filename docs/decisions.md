@@ -494,6 +494,33 @@ environment, which is the size of numpy, scipy, matplotlib and pypdfium2 themsel
 build (32-bit, FreeBSD, s390x and others) need a system Python; `status` then names the system command. Sources: the uv documentation
 and release assets (`preprint/docs`, read in part), and measurements on synthetic files above.
 
+## 17. One default glyph library (#65)
+
+**Prepared, not switched: `--glyph-set combined` is meant to become what `auto` selects for every profile. The blind test of #62
+decides; until then `auto` stays v1 when `glyphs.json` exists and v2 otherwise.**
+
+| Question | Decision |
+|---|---|
+| Which letters? | The letters of all sentence sheets, cut by aligning them to templates, without the cuts in which the counters find a defect, plus the letters of confirmed joins. **Not** the agreement gate of #63, which the issue asked for: it removes every join and too much variation (M3 in [realism.md §7.18](paper/realism.md#718-one-library-for-every-profile)). The price is more wrong cuts on synthetic writers, 0.9 % instead of 0.3 % |
+| Profiles without an alphabet sheet? | The same way; the writer's own clean letters are the templates |
+| What becomes of v1? | It fills only characters with fewer than 3 sentence letters (assumption), after the character sheets, fitted to the writer's heights, widths and slant in sentences (#33). It is neither dropped nor needed |
+| Existing profiles? | No new writing: `penclone profile build NAME` makes the library from the stored sheets. A profile with only an alphabet sheet renders with that; one that was not rebuilt uses `glyphs-v2.json` |
+| `--glyph-set`? | Stays, for comparisons. The result of `render` and `fill` names the library (`glyphSet`) |
+
+Numbers (writer A, held-out sentences, 5 fresh seeds): size, width and baseline variation and join rate lie inside the writer's range with and without
+an alphabet sheet; today's defaults miss all four (v1) or one (v2). In the first run (3 seeds) the join rate of M1 was just below the range. Blind test: **open**.
+
+**To switch after the test:**
+
+1. `AUTO_GLYPH_SET = 'combined'` in `engine/node.js` and `BUILD_COMBINED = True` in `pipeline/profiles.py`. A first build without an alphabet
+   sheet then takes about 50 s instead of 5 s.
+2. Remove `glyph-set-combined` from `lib/experimental.js`, `lib/commands.js` (`source`) and the help in `bin/penclone.js`.
+3. Four tests state the old rule and have to state the new one: three in `tests/app.test.mjs` (`auto keeps v1`, `the combined library`, `glyph report`), one step in
+   `tests/e2e/installed.mjs` (`auto renders with`); tried on 2026-12-22, everything else passed.
+4. README, known issues and the skill: drop the opt-in note, name the library and write the result of the blind test here and in realism.md.
+
+If raters find M1 as often as beta.2 or more often, nothing is switched, and the result is recorded here.
+
 ## Target architecture
 
 ```

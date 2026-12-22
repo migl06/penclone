@@ -13,6 +13,7 @@ sys.path[:0] = [os.path.join(HERE, '..', 'research'), os.path.join(HERE, '..', '
 import joins as J  # noqa: E402
 import line_defects as D  # noqa: E402
 from align_v2 import Templates  # noqa: E402
+from build_glyphs_v2 import clean_cuts  # noqa: E402
 
 Y = 100.0                  # baseline of the join test
 SC = 0.042                 # em per pt: an x-height of 10 pt
@@ -83,6 +84,8 @@ def check_joins():
         misplaced = [cut('n', 0, line, n + [u[0][:k + 1]], j_out=1), cut('u', 1, line, [u[0][k:]], j_in=0)]
         assert J.joined_cuts(misplaced) and not J.joined_cuts(J.confirm(misplaced, T, SC))
         assert misplaced[0]['join_out'] == 1, 'the input stays as it is'
+        # the combined library (#65) keeps a letter pair that is really joined, whatever the defect counters say about its halves
+        assert len(clean_cuts(joined, T, SC)[0]) == 2
     print('joins: one pen stroke is confirmed, a misplaced cut is not')
 
     # the cuts carry a part of the baseline variation; the renderer gets the rest, never less than nothing

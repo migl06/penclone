@@ -470,6 +470,17 @@ def build(occ, max_variants=MAX_VARIANTS, max_cost=None, narrow=NARROW, links=Fa
     return out, report
 
 
+def rest_drift_sd(drift, glyphs):
+    """The sd of the drift (measure_layout) that is left for the renderer. A cut stands on the straight line fitted to its
+    written line, so the height of its bottom already varies with the drift and the jitter of its place. Adding the whole
+    measured drift again moves the letters more than the writer does. The variance of the cuts is therefore taken off:
+    rest = sill + nugget - cuts. None without a drift or with fewer than 30 cuts."""
+    low = [max(y for s in v['s'] for _, y in s) / XH_EM for ch, vs in glyphs.items() if ch in NO_DESC and ch.isalnum() for v in vs]
+    if not drift or len(low) < 30:
+        return None
+    return round(float(np.sqrt(max(drift['sill'] + drift['nugget'] - np.var(low), 0.0))), 4)
+
+
 def pages_from_capture(fn):
     """Strokes per page from the iPad capture page (penclone capture): points [x, y, t, pressure, tiltX, tiltY] in pt,
     y down from the page top - the same coordinates as a PDF export, so the rest of the pipeline is unchanged."""
@@ -516,33 +527,65 @@ def xheight_pt(occ):
     return normalise(occ)[2]
 
 
-def sheet_occurrences(pdf, man, templates=None, limit=0.9, gate=True):
+OWN_TEMPLATES = 8                  # letters per character used as templates when there is no alphabet sheet (assumption)
+
+
+def sheet_occurrences(pdf, man, templates=None, limit=0.9, gate=True, combined=False):
     """Segment one written sheet into letters; with templates a strict first pass gives the size for the aligned second pass.
     With templates and gate=True the aligned cuts must agree with the strict cuts: first letters whose ink differs are settled
     (cut_checks.settle_borders), then the places are compared (segment_v2.agreement_gate); the result
     then carries the rejected cuts in stats['gate_rejected']. Without templates there is only one segmentation and no gate."""
     pages = pages_from_pdf(pdf, max(l['page'] for l in man['lines']), man)
-    occ, stats = segment(pages, man)
+    return cut_letters(pages, man, json.load(open(templates, encoding='utf-8')) if templates else None, limit, gate,
+                       combined=combined)
+
+
+def clean_cuts(occ, T, sc):
+    """The letters of the combined library (#65) among settled cuts: (kept, rejected). A cut is kept when the counters find no
+    defect in it (cut_defects) or when it is joined to its neighbour and no pen lift explains the ink as well (joins). The
+    agreement gate would drop every word with joined letters and with it a part of the writer's own variation."""
+    from joins import confirm, joined_cuts
+    occ = confirm(occ, T, sc)
+    pairs = joined_cuts(occ)
+    ok = [not bad or (o['word'], o['ci']) in pairs for o, bad in zip(occ, cut_defects.classify(occ))]
+    return [o for o, k in zip(occ, ok) if k], [o for o, k in zip(occ, ok) if not k]
+
+
+def cut_letters(pages, man, templates=None, limit=0.9, gate=True, lines=None, combined=False):
+    """sheet_occurrences for strokes that are already read. templates: a glyph library; lines: only these line indices.
+    combined: also find the letters of the combined library, stats['combined'] = clean_cuts(...). Without templates, the letters
+    that cluster counting cut without a defect are the templates of that second pass, so a profile without an alphabet
+    sheet gets its library in the same way."""
+    occ, stats = segment(pages, man, lines=lines)
     clean = lambda cuts, xh: strip_specks(cuts, xh)[0] if xh else cuts
     xh = xheight_pt(occ)
     if templates:
         from align_v2 import Templates
         sc = normalise(occ)[1]                      # size from the strictly matched words
         print(f'strict pass: {stats["words_ok"]}/{stats["words"]} words, scale {sc:.4f} em/pt')
-        T = Templates(json.load(open(templates, encoding='utf-8')))
-        words = fitted_groups(pages, man, T, sc)
-        occ, stats = segment(pages, man, T, sc, limit, groups=words)
+        T = Templates(templates)
+        words = fitted_groups(pages, man, T, sc, lines)
+        occ, stats = segment(pages, man, T, sc, limit, lines=lines, groups=words)
         print(f'aligned pass: {stats["words_ok"]}/{stats["words"]} words')
         if gate:
-            strict = segment(pages, man, groups=words)[0]
+            strict = segment(pages, man, lines=lines, groups=words)[0]
             occ, strict = clean(occ, xh), clean(strict, xh)
             occ, unsettled = settle_borders(occ, strict, T, line_baselines(occ), sc)
+            if combined:
+                kept, dropped = clean_cuts(occ, T, sc)
             occ, rejected = agreement_gate(occ, strict)
             rejected += unsettled
             stats['gate_rejected'] = rejected
             print(f'agreement gate: {len(occ)} of {len(occ) + len(rejected)} cuts kept')
+            if combined:
+                stats['combined'] = kept, dropped + unsettled
             return occ, stats
-    return clean(occ, xh), stats
+    occ = clean(occ, xh)
+    if combined and not templates and xh:
+        own = build([o for o, bad in zip(occ, cut_defects.classify(occ)) if not bad], OWN_TEMPLATES, narrow=1.0)[0]
+        if own:
+            stats['combined'] = cut_letters(pages, man, own, limit, lines=lines, combined=True)[1]['combined']
+    return occ, stats
 
 
 def merge_sheets(sheets):
@@ -588,25 +631,37 @@ def main():
     ap.add_argument('--max-variants', type=int, default=None,
                     help='keep at most this many variants per character (default: every occurrence; docs/paper/realism.md)')
     ap.add_argument('--narrow', type=float, default=1.0, help='horizontal scale of the glyphs (default 1.0: the writer\'s proportions)')
+    ap.add_argument('--combined-out', help='also write the sentence letters of the combined library (#65); its spacing goes into --report')
     a = ap.parse_args()
     if len(a.pdf) != len(a.manifest):
         ap.error('give one --manifest for every --pdf')
     sheets = []
     for pdf, manifest in zip(a.pdf, a.manifest):
         man = json.load(open(manifest, encoding='utf-8'))
-        occ, st = sheet_occurrences(pdf, man, a.templates, a.limit, gate=not a.no_gate)
+        occ, st = sheet_occurrences(pdf, man, a.templates, a.limit, gate=not a.no_gate, combined=bool(a.combined_out))
         sheets.append((occ, st, man))
     occ, stats, xhs = merge_sheets(sheets)
     for li, why in stats['skipped'][:10]:
         print('  skipped line', li, why)
     # every occurrence, unsqueezed, with links to the next letter of the source word (docs/paper/realism.md, I2, B2, B3)
     glyphs, rep = build(occ, a.max_variants, narrow=a.narrow, links=True, rejected=stats.get('gate_rejected', ()))
-    rep['segmentation'] = {k: v for k, v in stats.items() if k not in ('skipped', 'gate_rejected')} | {'skipped': len(stats['skipped'])}
+    rep['segmentation'] = {k: v for k, v in stats.items() if k not in ('skipped', 'gate_rejected', 'combined')} | {'skipped': len(stats['skipped'])}
     if 'gate_rejected' in stats:
         rep['segmentation']['gate_rejected'] = len(stats['gate_rejected'])
     if len(sheets) > 1:
         rep['sheets'] = [{'xheight_pt': x} for x in xhs]       # per sheet, before the sizes were matched (measure_layout.py)
     json.dump(glyphs, open(a.out, 'w', encoding='utf-8'), separators=(',', ':'), ensure_ascii=False)
+    if a.combined_out:
+        parts = [(st['combined'][0], {**st, 'gate_rejected': st['combined'][1]}, man) if 'combined' in st else (occ, st, man) for occ, st, man in sheets]
+        cuts, st, _ = merge_sheets(parts)
+        lib, crep = build(cuts, a.max_variants, narrow=a.narrow, links=True, rejected=st.get('gate_rejected', ()))
+        for ch, vs in glyphs.items():                # a character that only the first library has is not lost
+            lib.setdefault(ch, [{k: x for k, x in v.items() if k not in ('id', 'nx', 'ng')} for v in vs])
+        with open(a.combined_out, 'w', encoding='utf-8') as f:
+            json.dump(lib, f, separators=(',', ':'), ensure_ascii=False)
+        rep['combined'] = {'letters': sum(len(v) for v in lib.values()), 'characters': len(lib), 'xheight_pt': crep['xheight_pt'],
+                           'cut_defects': crep['cut_defects'], 'letter_spacing': crep['letter_spacing']}
+        print(f'combined library: {rep["combined"]["letters"]} letters of {len(lib)} characters from the sentences')
     if a.report:
         json.dump(rep, open(a.report, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     p = rep['proportions']

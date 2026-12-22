@@ -34,6 +34,24 @@ export function loadLibrary(...sources) {
   return { chars, xHeight: measureXHeight(chars), byId };
 }
 
+/**
+ * Glyph JSON of the writer's sentences, in which every character with fewer than `least` variants also gets those of `extra`
+ * (letters written one by one). Drawings that it already holds are left out, and so are the links of `extra`: their ids
+ * count within their own file.
+ * @param {Record<string, Variant[]>} sentences
+ * @param {Record<string, Variant[]>} extra
+ */
+export function fillThin(sentences, extra, least = 3) {
+  const out = { ...sentences };
+  for (const [ch, vs] of Object.entries(extra)) {
+    const own = out[ch] ?? [];
+    if (own.length >= least) continue;
+    const have = new Set(own.map((v) => JSON.stringify(v.s)));
+    out[ch] = [...own, ...vs.filter((v) => !have.has(JSON.stringify(v.s))).map(({ id, nx, ng, ...v }) => v)];
+  }
+  return out;
+}
+
 function measureXHeight(chars) {
   const tops = [];
   for (const c of XH_CHARS) for (const v of chars.get(c) ?? []) {
