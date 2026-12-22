@@ -44,6 +44,7 @@ import datetime
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -81,11 +82,23 @@ def path(name_or_dir):
     return os.path.join(home(), name_or_dir)
 
 
+def new_path(name):
+    """Folder of a profile that is made now. Its name must not leave or nest in the profiles folder (same rule as checkProfileName
+    in lib/commands.js); profiles that already exist are not checked."""
+    if (not name or name != name.strip() or name[0] in '.-' or name[-1] == '.'
+            or re.search(r'[/\\:*?"<>|\x00-\x1f\x7f-\x9f]', name)):
+        sys.exit(f'"{name}" cannot be a profile name; use letters and digits, for example me or my-notes')
+    d = os.path.join(home(), name)
+    if os.path.exists(d):
+        sys.exit(f'profile already exists: {d}')
+    return d
+
+
 def load(name_or_dir):
     d = path(name_or_dir)
     fn = os.path.join(d, 'profile.json')
     if not os.path.isfile(fn):
-        sys.exit(f'profile not found: {d} (create it with: profiles.py create NAME --pdf FILE)')
+        sys.exit(f'profile not found: {name_or_dir} (create it with: penclone profile create {name_or_dir})')
     with open(fn, encoding='utf-8') as f:
         P = json.load(f)
     P['_dir'] = d
@@ -117,9 +130,7 @@ def log(P, change, why=None):
 
 def create(name, pdf=None, sheet='alphabet-v1', langs=('de',)):
     """Create a profile; without pdf it starts empty (add sample sheet v2 later with add-sample)."""
-    d = path(name)
-    if os.path.exists(d):
-        sys.exit(f'profile already exists: {d}')
+    d = new_path(name)
     if pdf is None:
         os.makedirs(d)
         P = {'name': name, 'version': VERSION, 'created': datetime.date.today().isoformat(), 'languages': list(langs),
@@ -584,7 +595,7 @@ def set_chars(P, key, chars, add=True):
 
 
 def main():
-    ap = argparse.ArgumentParser(description='Manage handwriting profiles.')
+    ap = argparse.ArgumentParser(prog='penclone profile', description='Manage handwriting profiles.')
     sub = ap.add_subparsers(dest='cmd', required=True)
     c = sub.add_parser('create'); c.add_argument('name'); c.add_argument('--pdf', help='alphabet sample sheet v1 (optional)')
     c.add_argument('--sheet', default='alphabet-v1'); c.add_argument('--lang', default='de')
@@ -625,9 +636,9 @@ def main():
             if snap:
                 shutil.rmtree(snap, ignore_errors=True)
             raise
-        if a.build or a.will_build:
+        if a.will_build and not a.build:
             print('added', sid, 'to', P['_dir'])
-        else:
+        elif not a.build:
             only = ' --only chars' if sid.startswith(CHARS) else ''
             print('added', sid, 'to', P['_dir'], f'- now run: build {a.name}{only}')
         if a.build:
@@ -639,6 +650,7 @@ def main():
             if rc:
                 undo(P, snap, f'importing {sid} failed (see above)')
             shutil.rmtree(snap, ignore_errors=True)
+            print('added', sid, 'to', P['_dir'])         # only now is it certain
     elif a.cmd == 'add-notes':
         snap = snapshot(load(a.name))
         try:
@@ -755,19 +767,25 @@ def main():
                             os.path.basename(P['_dir']))
         print('exported to', a.zip)
     elif a.cmd == 'import':
+        if not os.path.isfile(a.zip):
+            sys.exit(f'file not found: {a.zip}')
+        refused = f'{os.path.basename(a.zip)} is not a penclone profile archive (made with: penclone profile export NAME F.zip)'
+        if not zipfile.is_zipfile(a.zip):
+            sys.exit(refused)
         with zipfile.ZipFile(a.zip) as z:
             names = {n.split('/')[0] for n in z.namelist()}
             if len(names) != 1 or any(n.startswith('/') or '..' in n.split('/') for n in z.namelist()):
-                sys.exit('not a penclone profile archive')
+                sys.exit(refused)
             src = names.pop(); dst = a.name or src
-            if os.path.exists(path(dst)):
-                sys.exit(f'profile already exists: {path(dst)}')
+            if f'{src}/profile.json' not in z.namelist():
+                sys.exit(refused)
+            d = new_path(dst)
             os.makedirs(home(), exist_ok=True)
             tmp = os.path.join(home(), '.import-tmp')
             shutil.rmtree(tmp, ignore_errors=True); z.extractall(tmp)
-            shutil.move(os.path.join(tmp, src), path(dst)); shutil.rmtree(tmp)
-        P = load(dst); P['name'] = dst; log(P, f'import from {os.path.basename(a.zip)}'); save(P)
-        print('imported', path(dst))
+            shutil.move(os.path.join(tmp, src), d); shutil.rmtree(tmp)
+        P = load(d); P['name'] = dst; log(P, f'import from {os.path.basename(a.zip)}'); save(P)
+        print('imported', d)
 
 
 if __name__ == '__main__':

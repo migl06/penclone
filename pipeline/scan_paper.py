@@ -43,9 +43,12 @@ def load(path, page=1, width_mm=None):
             return np.array(pdf_strokes.render_gray(path, page, DPI)), DPI / 25.4
         except pdf_strokes.PdfReadError as e:
             raise SystemExit(f'cannot read page {page} of {os.path.basename(path)} as a PDF ({e})')
-    im = Image.open(path)
-    dpi = im.info.get('dpi', (0, 0))[0]
-    im = im.convert('L')
+    try:
+        im = Image.open(path)
+        dpi = im.info.get('dpi', (0, 0))[0]
+        im = im.convert('L')
+    except OSError:               # also PIL.UnidentifiedImageError and a file that breaks off
+        raise SystemExit(f'cannot read {os.path.basename(path)} as an image; use a PNG, JPEG or PDF scan')
     if width_mm:
         ppmm = im.width / width_mm
     elif dpi and dpi > 30:

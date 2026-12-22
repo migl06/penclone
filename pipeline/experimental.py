@@ -17,10 +17,10 @@ def enabled():
     return re.fullmatch(r'1|true|yes|on', os.environ.get('PENCLONE_EXPERIMENTAL', '').strip(), re.I) is not None
 
 
-def require(key):
-    """Stop with one line, before anything is changed, unless the opt-in switch is on."""
+def require(key, found=''):
+    """Stop with one line, before anything is changed, unless the opt-in switch is on. `found`: what led here, said first."""
     if enabled():
         return
     name, limits = FEATURES[key]
-    raise SystemExit(f'{name} is experimental and off by default ({limits}). '
+    raise SystemExit(f'{found}{name} is experimental and off by default ({limits}). '
                      'To use it anyway, set PENCLONE_EXPERIMENTAL=1 (or add --experimental to the command).')

@@ -108,6 +108,9 @@ function renderOpts(a) {
   };
 }
 
+/** Wrong usage: the right one on stderr and exit status 2, so scripts and agents do not take it for success. */
+function usage(text) { console.error(text); process.exitCode = 2; }
+
 const list = (o) => Object.entries(o).map(([c, n]) => `${JSON.stringify(c)}×${n}`).join(' ');
 
 async function confirmMissing(r) {
@@ -150,7 +153,7 @@ const commands = {
   async check(argv) {
     const { values: a, positionals } = args(argv, CHECK_OPTS);
     if (a.help) return console.log(helpText());
-    if (!positionals[0] && a.text == null) return console.log('usage: penclone check FILE|- [options]');
+    if (!positionals[0] && a.text == null) return usage('usage: penclone check FILE|- [options]');
     const r = await C.check({ ...renderOpts(a), input: positionals[0] });
     if (a.json) return console.log(JSON.stringify(r, null, 1));
     console.log(`Automated checks for ${r.pages} page(s). ${r.limitations}`);
@@ -163,7 +166,7 @@ const commands = {
   },
   async fill(argv) {
     const { values: a, positionals } = args(argv, RENDER_OPTS);
-    if (a.help || !positionals[0]) return console.log(helpText());
+    if (!positionals[0]) return usage('usage: penclone fill SHEET --fields F.json [options]');
     let r = await C.fill({ ...renderOpts(a), sheet: positionals[0], fields: a.fields, page: a['sheet-page'] ? Number(a['sheet-page']) : undefined });
     if (a.json) return console.log(JSON.stringify(r, null, 1));
     if (r.confirmationRequired) {
@@ -220,7 +223,7 @@ const commands = {
   },
   async prefs(argv) {
     const [name, ...kv] = argv;
-    if (!name) return console.log('usage: penclone prefs NAME [key=value ...]   keys: output pen color paper page lang format');
+    if (!name) return usage('usage: penclone prefs NAME [key=value ...]   keys: output pen color paper page lang format');
     const set = Object.fromEntries(kv.map((x) => { const i = x.indexOf('='); if (i < 0) throw new Error(`use key=value, got ${x}`); return [x.slice(0, i), x.slice(i + 1)]; }));
     console.log(JSON.stringify(Object.keys(set).length ? C.setPreferences({ profile: name, ...set }) : C.status({ profile: name }).preferences ?? {}, null, 1));
   },
@@ -234,7 +237,7 @@ const commands = {
       return console.log(JSON.stringify(r, null, 1));
     }
     if (sub === 'list') return console.log(JSON.stringify(C.styles({ profile: a.profile }).ownTemplates));
-    console.log('usage: penclone template add NAME --profile P (--from SCAN | --type lined|squared|dotted|blank ...)  |  template list --profile P');
+    usage('usage: penclone template add NAME --profile P (--from SCAN | --type lined|squared|dotted|blank ...)  |  template list --profile P');
   },
   async styles(argv) {
     const { values: a } = args(argv, { profile: { type: 'string' } });
@@ -242,6 +245,7 @@ const commands = {
   },
   async 'sample-sheet'(argv) {
     const { values: a } = args(argv, { out: { type: 'string', short: 'o' }, chars: { type: 'string' }, next: { type: 'boolean' }, lines: { type: 'string' }, lang: { type: 'string' }, profile: { type: 'string' } });
+    if (a.chars !== undefined && !a.chars.trim()) return usage('usage: penclone sample-sheet --chars "§@" --out missing.pdf   (name at least one character)');
     const r = C.sampleSheet({ out: a.out ?? (a.chars ? 'missing.pdf' : a.next ? 'more.pdf' : 'sheet.pdf'), chars: a.chars, next: a.next, lines: a.lines, lang: a.lang, profile: a.profile });
     console.log(`${r.pdf}\n${r.howToWrite}\nthen: ${r.next}`);
   },
@@ -251,12 +255,12 @@ const commands = {
       if (a.manifest || a['no-build']) throw new Error('--text imports your own notes; it cannot be used with --manifest or --no-build');
       return console.log(C.importNotes({ profile: positionals[0], file: positionals[1], text: a.text }));
     }
-    if (positionals.length < 2 || !a.manifest) return console.log('usage: penclone import NAME WRITTEN.pdf|IMAGE --manifest SHEET.json');
+    if (positionals.length < 2 || !a.manifest) return usage('usage: penclone import NAME WRITTEN.pdf|IMAGE --manifest SHEET.json');
     console.log(C.importSamples({ profile: positionals[0], pdf: positionals[1], manifest: a.manifest, build: !a['no-build'] }));
   },
   async capture(argv) {
     const { values: a, positionals } = args(argv, { chars: { type: 'string' }, next: { type: 'boolean' }, port: { type: 'string' }, host: { type: 'string' }, lang: { type: 'string' } });
-    if (!positionals[0]) return console.log('usage: penclone capture NAME [--chars C | --next] [--lang de|en] [--port 8765] [--host 0.0.0.0]');
+    if (!positionals[0]) return usage('usage: penclone capture NAME [--chars C | --next] [--lang de|en] [--port 8765] [--host 0.0.0.0]');
     const { startCapture } = await import('../lib/capture.js');
     const c = await startCapture({ profile: positionals[0], chars: a.chars, next: a.next, lang: a.lang, port: a.port ? Number(a.port) : undefined, host: a.host });
     console.log('Open this in the browser of your tablet (same Wi-Fi) and write with the pen:');
@@ -282,14 +286,14 @@ const commands = {
       const { values: a, positionals } = args(rest, {
         occurrence: { type: 'string' }, rerolls: { type: 'string' }, why: { type: 'string' }, confirm: { type: 'boolean' },
       });
-      if (!positionals[0] || !positionals[1]) return console.log('usage: penclone correction add PROFILE WORD --why REASON --confirm [--occurrence N] [--rerolls N]');
+      if (!positionals[0] || !positionals[1]) return usage('usage: penclone correction add PROFILE WORD --why REASON --confirm [--occurrence N] [--rerolls N]');
       return console.log(JSON.stringify(C.addCorrection({
         profile: positionals[0], word: positionals[1], occurrence: a.occurrence === undefined ? undefined : Number(a.occurrence),
         rerolls: a.rerolls === undefined ? 1 : Number(a.rerolls), why: a.why, confirmed: a.confirm,
       }), null, 1));
     }
     if (sub === 'remove' && rest[0] && rest[1]) return console.log(JSON.stringify(C.removeCorrection({ profile: rest[0], id: rest[1] }), null, 1));
-    console.log('usage: penclone correction list PROFILE | add PROFILE WORD --why REASON --confirm [--occurrence N] [--rerolls N] | remove PROFILE ID');
+    usage('usage: penclone correction list PROFILE | add PROFILE WORD --why REASON --confirm [--occurrence N] [--rerolls N] | remove PROFILE ID');
   },
   async habit(argv) {
     requireExperimental('habits');
@@ -311,7 +315,7 @@ const commands = {
     }
     if (sub === 'disable' && rest[0]) return console.log(JSON.stringify(C.setHabitsEnabled({ profile: rest[0], enabled: false }), null, 1));
     if (sub === 'enable' && rest[0]) return console.log(JSON.stringify(C.setHabitsEnabled({ profile: rest[0], enabled: true }), null, 1));
-    console.log('usage: penclone habit list PROFILE | discover PROFILE [TEXT_FILE OCCURRENCES_JSON] | inspect PROFILE ID | correct PROFILE ID OCCURRENCE_ID CLASSIFICATION | adopt PROFILE ID | ignore PROFILE ID | enable PROFILE | disable PROFILE');
+    usage('usage: penclone habit list PROFILE | discover PROFILE [TEXT_FILE OCCURRENCES_JSON] | inspect PROFILE ID | correct PROFILE ID OCCURRENCE_ID CLASSIFICATION | adopt PROFILE ID | ignore PROFILE ID | enable PROFILE | disable PROFILE');
   },
   async profile(argv) {
     if (argv[0] === 'sources') {
@@ -340,6 +344,7 @@ async function main(argv) {
   const [cmd, ...rest] = argv;
   if (cmd === '--version' || cmd === '-v') return console.log(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version);
   const f = commands[cmd ?? 'help'] ?? (['-h', '--help'].includes(cmd) ? commands.help : null);
+  if (f && cmd !== 'profile' && rest.some((x) => x === '--help' || x === '-h')) return console.log(helpText());
   if (!f) { console.error(`unknown command: ${cmd}\n\n${helpText()}`); process.exitCode = 2; return; }
   await f(rest);
 }
