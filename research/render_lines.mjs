@@ -4,7 +4,8 @@
 //
 // spec: {glyphs: [file, ...], layout: file|null, texts: [str], seed, style: {...}, measuredSpacing: bool,
 //        x0Pt, firstBaselinePt, lineGapPt, pageWidthPt}
-// out:  {lines: [{text, baseline: pt, strokes: [{pts: [[x, y]] (pt), w: pt}]}], missing: {...}}
+// out:  {lines: [{text, baseline: pt, joins: [[letter index]] (per word: joined to the letter before),
+//        strokes: [{pts: [[x, y]] (pt), w: pt}]}], missing: {...}}
 import { readFileSync } from 'node:fs';
 import { loadLibrary } from '../engine/glyphs.js';
 import { layout, measured } from '../engine/layout.js';
@@ -25,7 +26,7 @@ const doc = layout(lib, spec.texts.join('\n'), {
 if (doc.pages.length !== 1 || doc.pages[0].lines.length !== n) throw new Error('every sentence must stay on its own line');
 process.stdout.write(JSON.stringify({
   lines: doc.pages[0].lines.map((l, i) => ({
-    text: spec.texts[i], baseline: rules[i] * PT,
+    text: spec.texts[i], baseline: rules[i] * PT, joins: l.words.map((w) => w.joins),
     strokes: l.strokes.map((s) => ({ pts: s.pts.map(([x, y]) => [x * PT, y * PT]), w: s.w * PT })),
   })),
   missing: doc.missing,

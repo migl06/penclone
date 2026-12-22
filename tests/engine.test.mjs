@@ -800,6 +800,26 @@ test('units: a join is taken up by a letter that begins with one, and a double l
   assert.ok(hit / 200 > 0.45, `join taken up in ${hit}/200 (chance 0.25)`);
 });
 
+test('units: a letter that was joined in the source stands neither alone nor next to an unjoined letter', () => {
+  const g = linkedLibrary(['un', 'un', 'nu', 'n', 'u']);
+  g.u[0].jo = 0; g.n[0].ji = 0;                                     // the first "un" was written in one stroke
+  const lib2 = loadLibrary(g);
+  let both = 0;
+  for (let s = 0; s < 200; s++) {
+    const [u, n] = planUnits(lib2, ['u', 'n'], ['initial', 'final'], prng(s), { joins: true });
+    assert.equal(u === 0, n === 0, 'both halves or none');
+    both += u === 0;
+    const [n1, u1] = planUnits(lib2, ['n', 'u'], ['initial', 'final'], prng(s), { joins: true });
+    assert.ok(n1 !== 0 && u1 !== 0, 'no half join at the ends of a word');
+  }
+  assert.ok(both > 40 && both < 160, `one of two source pairs was joined, drawn ${both}/200`);
+  // the page says which letters are joined, and the joined letters are one stroke
+  for (const line of render(lib2, 'un un un un un un', opts({ style: { units: true, joins: true } })).pages[0].lines) {
+    for (const w of line.words) assert.equal(w.strokes.length, 2 - w.joins.length);
+    assert.ok(line.words.some((w) => w.joins.length) && line.words.some((w) => !w.joins.length));
+  }
+});
+
 test('units: same seed, same page; editing a word leaves the other lines unchanged; off by default', () => {
   const lib2 = loadLibrary(syntheticGlyphs(), linkedLibrary(['nui', 'iun', 'uni', 'nnu', 'uin', 'niu']));
   const draw = (t, style) => render(lib2, t, opts({ style })).pages.flatMap((p) => p.lines.map((l) => JSON.stringify(l.strokes)));

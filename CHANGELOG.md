@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Real joins only (#66, research, off by default):** most joins that the experiments measured were misplaced letter cuts. A join now counts only if a pen lift does not explain the ink as well; for writer A the rate falls from 0.078 to 0.023, nearly all of it one letter pair. `style.units` no longer places half of a joined pair next to an unjoined letter, and the layout reports the joined letters of every word (`joins`). The new experiment K7 is the first version whose join rate, size, width and baseline variation all lie in the writer's range (one writer; no human rating yet; `docs/paper/realism.md` 7.16).
+
 - **No piece of the next letter in a cut (#128):** where the cuts with and without templates hold different ink, the build now takes the border at the pen lift if the letters fit about as well there, and rejects the letters otherwise. On one real sheet 560 instead of 546 cuts are kept, and 2.5 % instead of 5.0 % have a counted defect; on synthetic writers wrong cuts drop from 105 to 35 of about 10,085. Existing profiles change when they are built again. The limits are assumptions; numbers: `docs/paper/realism.md` 7.15.
 
 - **Balanced sides in the blind test (#129, research):** `research/blind_test.py` puts the real line on each side equally often per version and form, in random order. `--score` also shows the result per side and the share of A answers, and marks several forms of one rater as not independent. Old answer files can still be scored.

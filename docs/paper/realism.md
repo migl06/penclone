@@ -551,7 +551,7 @@ size variation into the range.
 
 **What did not.** The writer joins about 7.8 % of the letter pairs. K3 and K4 really draw only 25 joins in 1223 pairs (2.0 %; K0: 22, beta2: none). The measured rate of K3 (0.064)
 looks right only because overlapping letters are read as joins; K4 draws the same joins and measures 0.042. **The measured join rate is
-therefore not a safe criterion for generated lines**, and this also holds for the join rates of the earlier rounds. How a reader judges K4 is
+therefore not a safe criterion for generated lines**, and this also holds for the join rates of the earlier rounds (corrected in 7.16). How a reader judges K4 is
 not measured: `research/blind_test.py --conditions beta2,K4`.
 
 ### 7.12 How many different variants a library really has
@@ -650,6 +650,46 @@ and none holds a piece of a neighbour. Most of the correct but rejected cuts hav
 price of the gate. **Tried and left out:** a cost for borders inside a pen stroke in the alignment itself. It made the aligned cuts of the joined
 synthetic writer worse (93.4 % to 92.6 % correct at the smallest cost). Both limits (0.95 shared ink, 0.1 cost) are assumptions, chosen on
 synthetic writers and one real sheet. The held-out line test (K5) was not repeated, and sheets without v1 glyphs have no second cut to compare.
+
+### 7.16 Joins that are real, and a baseline that moves once
+
+**Most measured joins were misplaced cuts.** The alignment may cut inside a pen stroke; when a piece of one letter goes to its neighbour, the
+two look joined. The renderer now records which letters it joins, and that record shows how little the measurement was worth: beta2 draws no
+join, 2.9 % were read; of the joins that K4 really draws, about a third was found. Now both sides are cut as a build does it (whole-line
+alignment, specks returned, 7.14), and a join counts only if a border at the pen lift fits the templates more than 0.1 per letter worse
+(`research/joins.py`; the limit is that of 7.15). On synthetic writers without joins nothing is read as a join; of 302 known joins 174 are found and
+1 is false, so the test misses real joins. For writer A the join rate falls from 0.078 to 0.023. The remaining joins are almost all one
+habit: 13 of 17 belong to one letter pair, which this writer joins in half of its occurrences. K4 drew its joins between other letters, where a cut had slipped.
+
+**Kept joins (K6).** K6 uses the cuts of K5 with confirmed joins only. The defect filter compared the halves of a joined pair with letters that stand
+alone and removed nearly all of them (K5 draws 2 joins in 1000 pairs); joined pairs now stay. A letter that begins or ends inside a pen stroke is
+no longer placed next to an unjoined one unless there is nothing else.
+**Baseline (K7).** The cuts stand on a straight line per written line, so they carry the baseline variation of their place. The renderer added the
+whole measured drift once more. K7 adds only the variance that the cuts lack (`rest_drift` in `research/harness.py`, from the train lines).
+
+**Table 15.** Writer A, 2 folds × 3 seeds, and K7 again with 10 fresh seeds (`research/results/joins-66.json`). Rows not shown are similar for K4 to K7.
+
+| | writer (95 % range) | beta2 | K4 | K5 | K6 | K7 | K7, fresh seeds |
+|---|---|---|---|---|---|---|---|
+| join rate, read in the ink | 0.023 (0.011 to 0.035) | 0.000 | 0.011 | 0.007 | 0.016 | 0.014 | 0.016 |
+| join rate, drawn | – | 0 | 0.019 | 0.002 | 0.010 | 0.010 | 0.011 |
+| size CV | 0.196 (0.163 to 0.212) | 0.084 | 0.190 | 0.194 | 0.196 | 0.194 | 0.191 |
+| width CV | 0.226 (0.175 to 0.231) | 0.146 | 0.194 | 0.182 | 0.199 | 0.194 | 0.193 |
+| baseline SD | 0.186 (0.163 to 0.194) | 0.149 | 0.190 | 0.201 | 0.201 | 0.181 | 0.178 |
+| stub | 0.8 % | 0.1 % | 0.3 % | 0.4 % | 0.6 % | 0.5 % | 0.6 % |
+| size | 4.1 % | 1.4 % | 2.0 % | 2.5 % | 3.0 % | 2.9 % | 2.9 % |
+| height above the baseline | 5.4 % | 7.7 % | 8.1 % | 9.4 % | 10.8 % | 7.8 % | 7.3 % |
+| letter gap outside the range | 6.3 % | 15.2 % | 4.8 % | 6.3 % | 5.5 % | 5.1 % | 5.6 % |
+| same drawing twice in a line | 2.9 % | 17.9 % | 2.7 % | 2.6 % | 2.5 % | 3.7 % | 3.5 % |
+| classifier finds the real line | – | 100 % | 80 % | 79 % | 80 % | 80 % | 83 % |
+
+K7 is the first version with all four habits inside the writer's range, and stays there with fresh seeds. **Limits.** One writer, and few joins: 15 pairs of
+the held-out lines decide the writer's rate. Counted in the renderer instead of read in the ink, K7 joins 1.0 to 1.1 % of the pairs, at the lower end
+of the range. Stub and size defects are more frequent than in beta2 but below the writer's own rate; repeated drawings are slightly more frequent than
+in K4. The classifier does not separate K4 to K7. The version was chosen on the same held-out lines: **tried and left out** were two versions that
+take the drift out of the cuts instead (baseline SD 0.201 and about 0.16, classifier 88 % and 94 %; the second was measured with partly older
+training data). Whether readers prefer K7 is not measured: `research/blind_test.py --conditions beta2,K7`. The join rates of the earlier sections
+use the old measurement.
 
 ## 8 Discussion
 

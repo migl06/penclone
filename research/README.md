@@ -55,7 +55,8 @@ images hide: stubs, size, slant and height outliers, touching letters, gaps outs
 words that the alignment cannot read. The ranges come from the writer's train lines, and the writer's own held-out lines are counted
 in the same way, so compare with the `writer` column and not with zero. The script also plays the blind test with a classifier:
 trained on other sentences, how often does it find the real line of a pair? It needs scikit-learn, but not the HWD environment.
-The condition `beta2` is what `penclone render` of 0.1.0-beta.2 writes by default.
+Joins are read with the stricter test of `joins.py` (a pen lift must not explain the ink as well); `drawn joins` is the renderer's own count.
+`--first-seed N` repeats a result with fresh random draws. The condition `beta2` is what `penclone render` of 0.1.0-beta.2 writes by default.
 
 ## Blind test with several raters (#62)
 

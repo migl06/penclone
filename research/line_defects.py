@@ -29,6 +29,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import harness as H  # noqa: E402
+import joins as J  # noqa: E402
 from build_glyphs_v2 import ink_profile, line_baselines, XH_EM  # noqa: E402
 from cut_defects import MIN_N, SIZE_RANGE, SLANT_DEG, STUB_RATIO  # noqa: E402
 from measure_layout import measure  # noqa: E402
@@ -230,18 +231,28 @@ def line_features(pages, man, xh_pt, L, wgaps, ref):
 HABITS = ('join_rate', 'size_cv', 'width_cv', 'baseline_sd')
 
 
-def habit_rows(pages, man, xh_pt, L):
-    """Per line what the habits are computed from: {line: (letters [(char, height, width)], joined pairs, pairs, baseline SD)}."""
+def habit_rows(pages, man, xh_pt, L, joins):
+    """Per line what the habits are computed from: {line: (letters [(char, height, width)], joined pairs, pairs, baseline SD)}.
+    joins: joins.join_counts; the joins of the plain alignment (neighbour_gaps) are mostly misplaced cuts (#66)."""
     rows = {li: [[], 0, 0, None] for li in range(len(man['lines']))}
     for x in L:
         rows[x['line']][0].append((x['char'], x['h'], x['w']))
-    for li, mark, joined, _ in neighbour_gaps(L):
-        if not mark:
-            rows[li][1] += joined; rows[li][2] += 1
+    for li, (joined, pairs) in joins.items():
+        rows[li][1:3] = joined, pairs
     for li, ln in enumerate(man['lines']):
         sd = measure(pages, {**man, 'lines': [ln]}, xh_pt)['baseline_residual_sd']
         rows[li][3] = sd['median'] if sd else None
     return rows
+
+
+def drawn_joins(man):
+    """(joins, letter pairs) that the renderer really drew, from its own record; nothing is measured in the ink."""
+    joined = pairs = 0
+    for ln in man['lines']:
+        for w, j in zip(ln['text'].split(), ln['joins']):
+            at = [i for i in range(1, len(w)) if w[i - 1].isalpha() and w[i].isalpha()]
+            pairs += len(at); joined += len(set(at) & set(j))
+    return joined, pairs
 
 
 def habits(rows):
@@ -329,6 +340,7 @@ def job(args):
     import run_experiments as E
     E.W = W
     te = sorted(W.fold(f)[1])
+    drawn = None
     if cid == 'writer':
         t, man, pages = W.train(f), H.sub_manifest(W.man, set(te)), W.pages
     else:
@@ -336,10 +348,11 @@ def job(args):
         t = W.train(f, *H.train_args(c))
         pages, man, _ = H.render([W.man['lines'][i]['text'] for i in te], E.glyphs_for(W, c, t, f), t['layout'], str(seed),
                                  c['style'], c['ms'], t['xh_pt'], W.man, legacy=not c.get('app'))
+        drawn = drawn_joins(man)
     L, wg, st = judge(pages, man, t, ref)
     feats = line_features(pages, man, t['xh_pt'], L, wg, ref)
     return (cid, f, seed, count_defects(L, wg, ref, st['words'], st['words_ok']), {te[li]: v for li, v in feats.items()},
-            list(habit_rows(pages, man, t['xh_pt'], L).values()))
+            list(habit_rows(pages, man, t['xh_pt'], L, J.join_counts(pages, man, W.T, t['sc'], t['xh_pt'], H.LIMIT)).values()), drawn)
 
 
 def summary(counts):
@@ -353,6 +366,7 @@ def main():
     ap.add_argument('profile')
     ap.add_argument('--conditions', default='beta2,J2', help='conditions of run_experiments.py')
     ap.add_argument('--seeds', type=int, default=3)
+    ap.add_argument('--first-seed', type=int, default=1, help='another value repeats a result with fresh random draws')
     ap.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 1))
     ap.add_argument('--out')
     a = ap.parse_args()
@@ -363,23 +377,25 @@ def main():
         E.W = W
         pool.starmap(W.train, sorted(keys, key=str), chunksize=1)
         ref = dict(pool.map(train_ref, (0, 1)))
-        jobs = [('writer', f, 0, ref[f]) for f in (0, 1)] + [(c, f, s, ref[f]) for c in conds for f in (0, 1) for s in range(1, a.seeds + 1)]
+        jobs = [('writer', f, 0, ref[f]) for f in (0, 1)] + [(c, f, s, ref[f]) for c in conds for f in (0, 1) for s in range(a.first_seed, a.first_seed + a.seeds)]
         done = pool.map(job, jobs, chunksize=1)
-    real = {li: v for cid, _, _, _, F, _ in done if cid == 'writer' for li, v in F.items()}
-    out = {'protocol': 'held-out lines, 2 folds; ranges from the train lines', 'seeds': a.seeds, 'conditions': {}}
+    real = {li: v for cid, _, _, _, F, *_ in done if cid == 'writer' for li, v in F.items()}
+    out = {'protocol': 'held-out lines, 2 folds; ranges from the train lines', 'seeds': a.seeds, 'first_seed': a.first_seed, 'conditions': {}}
     for c in ['writer'] + conds:
-        out['conditions'][c] = {'defects': summary([n for cid, _, _, n, _, _ in done if cid == c])}
-        hs = [habits(rows) for cid, _, _, _, _, rows in done if cid == c]
+        out['conditions'][c] = {'defects': summary([n for cid, _, _, n, *_ in done if cid == c])}
+        hs = [habits(rows) for cid, _, _, _, _, rows, _ in done if cid == c]
         out['conditions'][c]['habits'] = {k: round(float(np.mean([h[k] for h in hs if h[k] is not None])), 4) for k in HABITS
                                           if any(h[k] is not None for h in hs)}
         if c == 'writer':
-            out['conditions'][c]['habit_range'] = habit_range([rows for cid, *_, rows in done if cid == c])
+            out['conditions'][c]['habit_range'] = habit_range([rows for cid, *_, rows, _ in done if cid == c])
         else:
             gen = {}
-            for cid, _, _, _, F, _ in done:
+            for cid, _, _, _, F, *_ in done:
                 if cid == c:
                     for li, v in F.items():
                         gen.setdefault(li, []).append(v)
+            j, m = np.sum([d[-1] for d in done if d[0] == c], 0)
+            out['conditions'][c]['joins_drawn'] = {'n': int(j), 'of': int(m), 'rate': round(float(j / m), 4)}
             out['conditions'][c]['classifier'] = pair_accuracy(real, gen)
             if a.seeds > 1:        # two renders of the same version: the classifier must not be able to tell them apart
                 out['conditions'][c]['control'] = pair_accuracy({li: v[0] for li, v in gen.items()}, {li: v[1:2] for li, v in gen.items()})
@@ -390,6 +406,7 @@ def main():
     rng95 = out['conditions']['writer']['habit_range']
     for k in HABITS:
         print(f'{k:11s}' + ''.join(f'{v["habits"].get(k, float("nan")):18.3f}' for v in out['conditions'].values()) + f'   writer 95 %: {rng95[k]}')
+    print(f'{"drawn joins":11s}{"-":>18s}' + ''.join(f'{v["joins_drawn"]["rate"]:18.3f}' for v in out['conditions'].values() if 'joins_drawn' in v))
     print('classifier, real line found: ' + ', '.join(f'{c} {v["classifier"]["accuracy"]:.0%} {v["classifier"]["ci"]}'
                                                        for c, v in out['conditions'].items() if 'classifier' in v))
     print('control, two renders of one version: ' + ', '.join(f'{c} {v["control"]["accuracy"]:.0%}' for c, v in out['conditions'].items() if 'control' in v))

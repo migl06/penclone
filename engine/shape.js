@@ -196,7 +196,7 @@ export const UNITS = {
   untagged: 0.3,       // position unknown (alphabet sheet)
   height: 1.5,         // per unit of relative height difference (1.1 x its usual height next to 0.9 x: 0.2)
   slant: 0.03,         // per degree of slant difference, each letter against the usual slant of its character
-  halfJoin: 0.5,       // one letter runs on, the other does not take it up
+  halfJoin: 5,         // one letter runs on, the other does not take it up: half of a pen stroke, only when nothing else is there
   joinDy: 4,           // per em of height between exit and entry of a join
   spread: 0.35,        // scale of the random part, so that equal words are not drawn equally
 };
@@ -242,7 +242,8 @@ export function planUnits(lib, chars, pos, r, o = {}) {
     const cost = vs.map((v, j) => {
       // Gumbel noise: the cheapest of the noisy costs is a draw that favours low costs (softmax)
       const node = (v.pos === undefined ? UNITS.untagged : v.pos === pos[k] ? 0 : UNITS.pos)
-        + (used ? (used[j] ?? 0) - least : 0) + UNITS.spread * Math.log(-Math.log(Math.max(r(), 1e-12)) + 1e-12);
+        + (used ? (used[j] ?? 0) - least : 0) + (o.joins && ((!k && joinPoint(v, 'in')) || (k === chars.length - 1 && joinPoint(v, 'out'))) ? UNITS.halfJoin : 0)
+        + UNITS.spread * Math.log(-Math.log(Math.max(r(), 1e-12)) + 1e-12);
       if (!k) return node;
       let best = Infinity, arg = 0;
       for (let i = 0; i < prev.length; i++) {
