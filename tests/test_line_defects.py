@@ -13,7 +13,7 @@ sys.path[:0] = [os.path.join(HERE, '..', 'research'), os.path.join(HERE, '..', '
 import joins as J  # noqa: E402
 import line_defects as D  # noqa: E402
 from align_v2 import Templates  # noqa: E402
-from build_glyphs_v2 import clean_cuts  # noqa: E402
+from build_glyphs_v2 import clean_cuts, floating  # noqa: E402
 
 Y = 100.0                  # baseline of the join test
 SC = 0.042                 # em per pt: an x-height of 10 pt
@@ -101,8 +101,21 @@ def check_joins():
     print('joins drawn by the renderer are counted per letter pair')
 
 
+def check_floating():
+    """A letter far above the line does not enter the combined library (#145)."""
+    box = lambda dy, h=8.0: [np.array([[0.0, Y - h - dy], [4.0, Y - dy]])]
+    up = lambda xh: xh * D.XH_EM / SC                                  # x-heights -> pt
+    rng = np.random.default_rng(3)
+    row = [('a', up(d)) for d in rng.uniform(-0.15, 0.15, 12)] + [('g', -up(0.6))] * 6 + [('ä', 0.0), ('ä', up(0.5)), ('ß', up(0.5)), (',', up(0.5))]
+    occ = [cut(ch, i, 0, [s + [10.0 * i, 0] for s in box(dy)]) for i, (ch, dy) in enumerate(row)]
+    off = floating(occ, SC)
+    assert [i for i, f in enumerate(off) if f] == [19], off            # the raised ä only: ß has no reference, a comma is no letter
+    print('letters: one far above the line is found, normal variation, descenders and marks stay')
+
+
 def main():
     check_joins()
+    check_floating()
     train, tg = page(0, 20)
     ref = D.Reference(D.letters(train, SC), tg)
     test, g = page(1)
