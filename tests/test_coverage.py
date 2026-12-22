@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import tracemalloc
 
 import numpy as np
 
@@ -68,6 +69,14 @@ for vs in ([zigzag(i) for i in range(3)], [zigzag(0), zigzag(0), zigzag(1), zigz
     for ch in thr:
         assert abs(drawn[ch][0] / drawn[ch][1] - said[ch]['repeats'] / said[ch]['pairs']) < 0.08, (ch, drawn[ch], said[ch])
 assert C.own_thresholds({'a': own[:C.MIN_CUTS - 1]}) == {}
+
+# a profile of several sheets has hundreds of cuts of a letter: the comparison must stay small (it once took gigabytes)
+X = np.random.default_rng(0).random((40, 576))
+assert np.allclose(C.distances(X), np.sqrt(((X[:, None] - X[None]) ** 2).sum(2)), atol=1e-6)
+tracemalloc.start()
+C.distances(np.random.default_rng(0).random((1200, 576)))
+assert tracemalloc.get_traced_memory()[1] < 100e6
+tracemalloc.stop()
 
 j = C.judge({'a': [zigzag(0)] * 3, 'n': own, 'u': [zigzag(1)], '.': own}, {'a': own, 'n': own, '.': own}, ['anna nun una.'] * 10)
 assert j['grades'] == {'enough': ['n'], 'thin': [], 'too few': ['a']} and j['unknown'] == ['u'], j

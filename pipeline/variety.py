@@ -42,7 +42,9 @@ def shape_vec(strokes, n=24):
 
 
 def distances(V):
-    return np.sqrt(np.maximum(((V[:, None] - V[None]) ** 2).sum(2), 0))
+    """Distances between all rows, from their products: the differences themselves would take gigabytes for a few hundred letters."""
+    sq = (V ** 2).sum(1)
+    return np.sqrt(np.maximum(sq[:, None] + sq[None] - 2 * V @ V.T, 0))
 
 
 def twin_distance(vectors):
