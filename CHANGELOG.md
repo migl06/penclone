@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Chosen or random extra sentences (#91, research):** `research/sample_choice.py` compares random sentences, the coverage rule of the guided sheets and an uncertainty rule with the same writing time. On 32 writers of IAM-OnDB no choice brings the letters closer to the hand than random sentences do; coverage only leaves fewer characters missing. Nothing in the product changes (`docs/paper/realism.md` 7.25).
+
 - **Line habits without a transcript (#94, research):** `research/line_habits.py` measures size, spacing, slant, slope, drift and gaps on pages whose text is not known, and skips dark photos and drawings with a reason. On IAM-OnDB slant and baseline drift can be read without the text; the gaps, line spacing and x-height cannot yet, because the letter size is misread. Nothing is used for rendering (`docs/paper/realism.md` 7.24).
 
 - **Clear messages for ordinary mistakes (#152):** a wrong or missing file, a text that is empty or not plain text, an output folder that does not exist, the empty sheet imported instead of the written one, and a full disk during `penclone setup` now end with one sentence that names the cause and the next step instead of a Python or Node error. Profile names can no longer contain `/`, `\` or `..`, which wrote outside the data folder. A command that is used wrongly exits with status 2 instead of 0. `template add` uses the active handwriting when `--profile` is missing, and a text file may start with a byte order mark (Windows Notepad).

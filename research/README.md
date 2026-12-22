@@ -89,7 +89,7 @@ needs no HWD environment and about a minute per source without an alphabet sheet
 
 `python3 research/sample_choice.py --iam eval` compares three ways to spend five more minutes of writing on a thin profile: random sentences, the coverage rule of the guided
 sheets, and an uncertainty rule. Lines of 32 print-like writers of IAM-OnDB are dealt into base, candidate and held-out lines; the strategies see texts and
-counts, never the ink of a line that is not written yet. It needs `iam-survey.json` from `run_iam.py`, but not the HWD environment (about 50 minutes with 3 jobs). `--iam dev --rules`
+counts, never the ink of a line that is not written yet. It needs `iam-survey.json` from `run_iam.py`, but not the HWD environment (about an hour with 3 jobs). `--iam dev --rules`
 repeats the choice of the uncertainty settings on the other 33 writers, and a profile name runs the comparison on one written sheet. The rule for *adopt*, *drop* and *open* is in
 the header of the script; results in `docs/paper/realism.md` 7.25.
 
