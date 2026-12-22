@@ -25,7 +25,10 @@ def is_ruling(s):
 
 
 def assign_lines(strokes, lines, row_h):
-    """Return {line index: [stroke index]} for the manifest lines of ONE page (list of dicts with baseline/x0/x1)."""
+    """Return {line index: [stroke index]} for the manifest lines of ONE page (list of dicts with baseline/x0/x1).
+    Lines of the writer's own notes (notes.py) already name their strokes."""
+    if lines and all('strokes' in ln for ln in lines):
+        return {i: list(ln['strokes']) for i, ln in enumerate(lines)}
     out = {i: [] for i in range(len(lines))}
     for k, s in enumerate(strokes):
         if is_ruling(s):

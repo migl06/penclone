@@ -875,6 +875,37 @@ On held-out lines (same seeds as Table 19, `research/results/sign-gaps-147.json`
 range, the classifier finds the real line in 85 % and 86 %. The counters have too few gaps next to signs (11 real ones) to show the
 gain itself, so that rests on the measured gaps and on synthetic tests.
 
+### 7.23 Finding notes in a known text
+
+`pipeline/notes.py` matches lines of ink to a text (#93) and has to notice when the text does not say what was written. The first version limited the cost of
+every word. That failed on real ink: on a sheet of writer A, 9 of 18 lines with one changed word and 13 of 16 unchanged lines were used, and no limit separated them.
+Three other checks were tried on one half of the sheet:
+
+1. *Other words compete for the ink.* A line is dropped when replacing, adding or leaving out one word makes it clearly cheaper; the competitors are the words of the sample
+   sentences. With the shape cost of the letter cuts (ink on a small grid) this does not work: a limit that stops nearly all wrong lines uses 1 or 2 of 17 lines.
+2. *The same with stroke directions.* The letters are compared by blurred maps of the ink in four directions. Now the lines separate: 83 % of the unchanged and 2 % of the changed ones
+   are used, and the changed ones that pass differ by one to four letters. This is the rule in the code.
+3. *One other letter.* Letting single letters compete does not separate lines, but it does separate the letters that were cut: a letter whose ink is clearly more like another small
+   letter is dropped. This is the rule against typing errors in the text; it costs 8 % of the right letters.
+
+**Table 20.** Writer A, one sheet read as if it were notes (`research/notes_on_sheet.py`, 10 random texts per kind of error). The limits were set on half 0; half 1 was judged with them
+fixed. A bug fix afterwards (characters without a template) did not change the numbers of half 1.
+
+| | half 0, lines used | half 1, lines used | half 1, wrong letters |
+|---|---|---|---|
+| unchanged text | 154 of 175 | 121 of 172 | 0 of 1,965 |
+| one word replaced, added or left out | 1 of 86 | 1 of 86 | 0 of 31 |
+| one letter of a word changed | 46 of 79 | 50 of 82 | 0 of 794 |
+
+On half 0 one of 3,317 letters was wrong. Letters are counted when the cuts of the sheet itself give a reference; 876 kept letters of half 1 have none and are unchecked.
+
+*Synthetic writers* (`research/notes_alignment.py`, 4 styles, seeds not used for the limits, `research/results/notes-alignment-93.json`): 101 of 112 unchanged lines were used; of
+132 lines with a planted mismatch (a word more or less, another word, crossed out, no text, a formula) none was; 5 of 3,806 kept letters had a wrong label. A space in the middle of a
+written word is not noticed; its letters are still right.
+
+*Limits.* One writer and one sheet: the many trials are different texts for the same 17 lines per half, not different lines. The sheet is written on ruled lines and more regular than
+real notes, and the letters that are compared come from the same sheet. Real notes have not been measured, so the import stays experimental and off by default.
+
 ## 8 Discussion
 
 **Habits beat randomness.** Most of the gain came from matching measured habits (spacing, glyph size, use of every

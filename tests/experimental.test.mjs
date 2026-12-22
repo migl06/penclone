@@ -52,6 +52,7 @@ test('habit review, scan import and glyph set v3 refuse to run while the switch 
   writeFileSync(join(HOME, 'scan.png'), 'x');
   writeFileSync(join(HOME, 'sheet.json'), '{}');
   refused(() => C.importSamples({ profile: 'demo', pdf: join(HOME, 'scan.png'), manifest: join(HOME, 'sheet.json') }), 'scanned sample import');
+  refused(() => C.importNotes({ profile: 'demo', file: join(HOME, 'scan.png'), text: join(HOME, 'sheet.json') }), 'import of your own notes');
   const v3 = await C.render({ text: 'a', profile: 'demo', glyphSet: 'v3', out: join(HOME, 'v3.pdf') }).then(() => null, (e) => e);
   assert.equal(v3?.code, 'PENCLONE_EXPERIMENTAL');
   assert.match(v3.message, /^glyph set v3 is experimental and off by default \(/);
@@ -69,7 +70,7 @@ test('with the switch on the same calls run', () => {
 
 test('help lists only working features by default and the opt-in ones apart, with their limits', () => {
   const plain = cli(['help'], off()).stdout;
-  assert.doesNotMatch(plain, /penclone habit|v3\b|scanned sample import/);
+  assert.doesNotMatch(plain, /penclone habit|v3\b|scanned sample import|own notes/);
   assert.match(plain, /Features that are still being tested are off by default; PENCLONE_EXPERIMENTAL=1/);
   assert.match(plain, /--glyph-set auto\|combined\|v1\|v2\|both/);
   for (const run of [cli(['help'], on()), cli(['--experimental', 'help'], off()), cli(['help', '--experimental'], off())]) {
@@ -77,6 +78,7 @@ test('help lists only working features by default and the opt-in ones apart, wit
     assert.match(text, /\nExperimental \(on because PENCLONE_EXPERIMENTAL=1 or --experimental is set\):\n/);
     assert.match(text, /penclone habit list\|discover[^\n]*handwriting habit review: advisory only/);
     assert.match(text, /scanned sample import: print handwriting only[^\n]*no timing, pressure or tilt/);
+    assert.match(text, /penclone import NAME NOTES\.pdf --text NOTES\.txt +import of your own notes: print handwriting/);
     assert.match(text, /--glyph-set v3 +glyph set v3: /);
   }
   assert.ok(plain.indexOf('Features that are still') > plain.indexOf('Lengths accept'));
