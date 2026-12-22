@@ -38,9 +38,9 @@ Write:
   penclone fill SHEET --fields F.json [opt] write answers into the boxes of a scanned page or PDF, fitted to the space
 
 Handwriting:
-  penclone sample-sheet [--chars C] [--lang de|en] [--profile NAME] --out F.pdf   sheet to write by hand (all sentences, or only some characters)
+  penclone sample-sheet [--chars C | --next] [--lang de|en] [--profile NAME] --out F.pdf   sheet to write by hand (all sentences, only some characters, or --next: what the profile still lacks)
   penclone import NAME WRITTEN.pdf|IMAGE --manifest F.json add a written sheet to a profile and build it
-  penclone capture NAME [--chars C] [--lang de|en]   write the sample sheet in the browser of a tablet with a pen (time, pressure, tilt)
+  penclone capture NAME [--chars C | --next] [--lang de|en]   write the sample sheet in the browser of a tablet with a pen (time, pressure, tilt)
   penclone profile create|list|show|build|export|import|override|block ...   manage profiles
   penclone profile sources NAME             the written sheets of a profile (a profile can hold several; import adds one)
   penclone profile remove-source NAME ID [--page N] --confirm   remove one written sheet (or one page) and rebuild
@@ -239,8 +239,8 @@ const commands = {
     console.log(JSON.stringify(C.styles({ profile: a.profile }), null, 1));
   },
   async 'sample-sheet'(argv) {
-    const { values: a } = args(argv, { out: { type: 'string', short: 'o' }, chars: { type: 'string' }, lines: { type: 'string' }, lang: { type: 'string' }, profile: { type: 'string' } });
-    const r = C.sampleSheet({ out: a.out ?? (a.chars ? 'missing.pdf' : 'sheet.pdf'), chars: a.chars, lines: a.lines, lang: a.lang, profile: a.profile });
+    const { values: a } = args(argv, { out: { type: 'string', short: 'o' }, chars: { type: 'string' }, next: { type: 'boolean' }, lines: { type: 'string' }, lang: { type: 'string' }, profile: { type: 'string' } });
+    const r = C.sampleSheet({ out: a.out ?? (a.chars ? 'missing.pdf' : a.next ? 'more.pdf' : 'sheet.pdf'), chars: a.chars, next: a.next, lines: a.lines, lang: a.lang, profile: a.profile });
     console.log(`${r.pdf}\n${r.howToWrite}\nthen: ${r.next}`);
   },
   async import(argv) {
@@ -249,10 +249,10 @@ const commands = {
     console.log(C.importSamples({ profile: positionals[0], pdf: positionals[1], manifest: a.manifest, build: !a['no-build'] }));
   },
   async capture(argv) {
-    const { values: a, positionals } = args(argv, { chars: { type: 'string' }, port: { type: 'string' }, host: { type: 'string' }, lang: { type: 'string' } });
-    if (!positionals[0]) return console.log('usage: penclone capture NAME [--chars C] [--lang de|en] [--port 8765] [--host 0.0.0.0]');
+    const { values: a, positionals } = args(argv, { chars: { type: 'string' }, next: { type: 'boolean' }, port: { type: 'string' }, host: { type: 'string' }, lang: { type: 'string' } });
+    if (!positionals[0]) return console.log('usage: penclone capture NAME [--chars C | --next] [--lang de|en] [--port 8765] [--host 0.0.0.0]');
     const { startCapture } = await import('../lib/capture.js');
-    const c = await startCapture({ profile: positionals[0], chars: a.chars, lang: a.lang, port: a.port ? Number(a.port) : undefined, host: a.host });
+    const c = await startCapture({ profile: positionals[0], chars: a.chars, next: a.next, lang: a.lang, port: a.port ? Number(a.port) : undefined, host: a.host });
     console.log('Open this in the browser of your tablet (same Wi-Fi) and write with the pen:');
     for (const u of c.urls) console.log('  ' + u);
     console.log('The page is reachable in your local network while this runs; the link contains a secret. Ctrl+C stops it.');

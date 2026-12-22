@@ -4,17 +4,23 @@ Run: python tests/test_sheet_v2.py
 The synthetic writer draws every character as a box-like shape of known height (x-height letters, ascenders, descenders,
 capitals) with a small random wobble, so the expected proportions are known and can be checked.
 """
+import contextlib
+import io
+import json
 import os
 import sys
+import tempfile
+from collections import Counter
 
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'pipeline'))
 from make_sheet import build as sheet_build, pdf_bytes, char_lines
 from sentences_de import select
+import guided_sheet
 import sentences_en
 from segment_v2 import segment
-from build_glyphs_v2 import build as build_glyphs, letter_spacing
+from build_glyphs_v2 import build as build_glyphs, letter_spacing, merge_sheets, sheet_occurrences
 from measure_layout import capture_motion, gap_types, token_kind, vertical_types
 
 XH = 9.0            # pt, x-height of the synthetic writer
@@ -73,10 +79,47 @@ def main():
     pos = {g['pos'] for g in glyphs['e']}
     assert pos <= {'initial', 'medial', 'final', 'single'}
     print('variants of e:', len(glyphs['e']), 'positions', sorted(pos), '- OK')
+    guided_sheets()
     english_round_trip()
     chars_round_trip()
     pair_spacing_measurement()
     contextual_token_measurements()
+
+
+def guided_sheets():
+    """Guided sheets (#64): the first sheet plus guided ones give every common character enough variants after the gate."""
+    G = guided_sheet
+    assert all(len(t) <= 66 for t in G.sentences_de.MORE) and not set(G.sentences_de.MORE) & set(G.sentences_de.POOL)
+    first, sheets, written = select()[0], [], []
+    text, glyphs = first, {}
+    with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+        library, sheet = os.path.join(tmp, 'templates.json'), os.path.join(tmp, 'sheet.json')
+        with open(library, 'w', encoding='utf-8') as f:            # a separate small library of the same writer, in em
+            json.dump({c: [{'s': [(s * 0.42 / XH).tolist() for s in glyph(c, 0, 0)[0]]} for _ in range(3)] for c in G.COMMON}, f)
+        while text and len(sheets) < 6:
+            man = sheet_build(text)[1]
+            assert not sheets or man['minutes'] <= G.MINUTES, man['minutes']
+            with open(sheet, 'w', encoding='utf-8') as f:
+                json.dump({'format': 'penclone-capture', 'pages': {p: [s.tolist() for s in st] for p, st in write(man).items()}}, f)
+            occ, stats = sheet_occurrences(sheet, man, library)
+            sheets.append((occ, stats, man)); written += text
+            occ, stats, _ = merge_sheets(sheets)
+            glyphs = {c: len(v) for c, v in build_glyphs(occ, None, rejected=stats['gate_rejected'])[0].items()}
+            if len(sheets) == 1:
+                before = G.thin(Counter(glyphs))
+            text = G.choose(glyphs, (), written) if G.thin(Counter(glyphs)) else []
+            assert text == (G.choose(glyphs, (), written) if text else []), 'the choice is deterministic'
+    have = Counter(glyphs)
+    assert before and not G.thin(have), (before, {c: have[c] for c in G.thin(have)})
+    for c in G.COMMON:
+        assert have[c] >= (6 if c in G.FREQUENT else 3), (c, have[c])
+    # more is asked of a character whose cuts are often rejected, and none of one that is nearly always rejected
+    full = Counter({c: 50 for c in G.COMMON})
+    assert G.choose(full, (), first) == []
+    asked = lambda cuts, times: sum(t.count('§') for t in G.choose({**full, '§': cuts}, (), ['§'] * times))
+    assert asked(2, 2) < asked(2, 10) and asked(0, 12) == 0 and G.stuck(Counter({**full, '§': 0}), ['§'] * 12) == '§'
+    print('guided sheets: %d after the first (%s min), thin characters %d -> 0 - OK'
+          % (len(sheets) - 1, ' + '.join(str(m['minutes']) for *_, m in sheets[1:]), len(before)))
 
 
 def english_round_trip():

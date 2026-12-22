@@ -691,6 +691,34 @@ take the drift out of the cuts instead (baseline SD 0.201 and about 0.16, classi
 training data). Whether readers prefer K7 is not measured: `research/blind_test.py --conditions beta2,K7`. The join rates of the earlier sections
 use the old measurement.
 
+### 7.17 Guided sheets: how much writing fills the gaps
+
+`pipeline/guided_sheet.py` (#64) chooses the sentences of a further 15-minute sheet from the variants a profile has after the gate and from the share
+of written letters that survive the cutting. A character is *thin* below 6 variants (22 frequent letters) or 3 (the other 68 common characters).
+
+**Table 16.** Synthetic writers of `tests/quality` (with an added §), first sheet plus two further sheets of about 15 minutes: thin (of these missing)
+characters of 90. *Random* takes unwritten sentences from the same pool; one run each, one seed.
+
+| writer | first sheet | + 2 random | + 2 guided |
+|---|---|---|---|
+| clear | 26 (6) | 15 (2) | 0 (0) |
+| slanted | 20 (6) | 12 (2) | 0 (0) |
+| tight | 30 (11) | 20 (4) | 8 (1) |
+| joined | 38 (13) | 22 (5) | 16 (2) |
+
+For the two clear styles two sheets are enough. For the tight and the joined style they are not: after four guided sheets 1 and 7 characters
+are still thin, because the gate rejects nearly every cut of them (w for example). More text does not help there; `status` then recommends a character sheet.
+
+**Writer A before any guided sheet** (first sheet only, built with the cutting of 7.15; numbers of characters):
+
+| variants from sentences | 0 | 1–2 | 3–5 | 6–7 | 8 or more |
+|---|---|---|---|---|---|
+| characters (of 90) | 13 | 35 | 20 | 7 | 15 |
+
+53 characters are thin, and about 35 % of the written characters become variants. If that share stays the same, eight guided sheets, about
+two hours of writing, are needed until one character is left thin. That is a projection, not a measurement. The distribution after
+real guided sheets is open. Limits, aims and the writing speed (62 characters per minute, from the 30 minutes stated for the first sheet) are assumptions.
+
 ## 8 Discussion
 
 **Habits beat randomness.** Most of the gain came from matching measured habits (spacing, glyph size, use of every

@@ -4,6 +4,7 @@ Usage:
     python3 make_sheet.py --out sheet.pdf            # also writes sheet.json next to it
     python3 make_sheet.py --lang en --out sheet.pdf  # English sentences (default: German)
     python3 make_sheet.py --chars "§@" --out missing.pdf   # only the given characters, each between two n
+    python3 make_sheet.py --next PROFILE_DIR --out more.pdf   # guided sheet: what this profile still lacks (guided_sheet.py)
 
 Character sheet (--chars): one line per character, "n§n n§n n§n". The n on both sides gives the size and the baseline
 (x-height letters), so a few characters can be added to a profile later without writing the whole sheet again. Characters
@@ -18,8 +19,10 @@ filled rectangles, not as stroked paths, so they are not mistaken for pen stroke
 """
 import argparse
 import json
+import os
 import unicodedata
 
+import guided_sheet
 import sentences_de
 import sentences_en
 
@@ -61,15 +64,18 @@ def char_lines(chars):
 
 TIPS_V2 = ['Write each sentence on the ruled line below it, in your normal handwriting and speed, with the pen',
            'you want to imitate. Keep each sentence on one line (smaller is fine). Do not write over the grey text.',
-           'Cross out and rewrite a whole sentence if you slip. Stay inside the page margins. About 30 minutes in total.']
+           'Cross out and rewrite a whole sentence if you slip. Stay inside the page margins. {time}']
 TIPS_CHARS = ['Write each line on the ruled line below it, in your normal handwriting and size: the character between',
               'two small n, three times. Leave a gap between the three groups. The n tell penclone how big you write.',
-              'Lines with "?" show the character by its Unicode name; write that character.']
+              'Lines with "?" show the character by its Unicode name; write that character. {time}']
 
 
 def build(sentences, title='penclone sample sheet v2', sheet='sample-v2', tips=None, lang='de'):
     """sentences: list of text, or of (text, shown) pairs when the grey model text differs from the text to write."""
-    pages, manifest = [], {'sheet': sheet, 'lang': lang, 'page_pt': [W, H], 'row_height_pt': ROW_H, 'lines': []}
+    texts = [item[0] if isinstance(item, tuple) else item for item in sentences]
+    time = guided_sheet.minutes(texts)
+    about = f'About {time} minute{"" if time == 1 else "s"} in total.'
+    pages, manifest = [], {'sheet': sheet, 'lang': lang, 'minutes': time, 'page_pt': [W, H], 'row_height_pt': ROW_H, 'lines': []}
     cur, y, first = None, 0, True
 
     def new_page(first):
@@ -80,7 +86,7 @@ def build(sentences, title='penclone sample sheet v2', sheet='sample-v2', tips=N
         if first:
             cur.append(f'BT /F2 14 Tf {M:.1f} {H - M - 10:.1f} Td ({esc(title)}) Tj ET')
             for k, t in enumerate(tips or TIPS_V2):
-                cur.append(f'BT /F1 8.5 Tf 0.25 g {M:.1f} {H - M - 26 - k * 11:.1f} Td ({esc(t)}) Tj ET 0 g')
+                cur.append(f'BT /F1 8.5 Tf 0.25 g {M:.1f} {H - M - 26 - k * 11:.1f} Td ({esc(t.replace("{time}", about))}) Tj ET 0 g')
 
     new_page(True)
     for item in sentences:
@@ -130,9 +136,23 @@ def main():
     ap.add_argument('--out', default='sheet.pdf')
     ap.add_argument('--lines', type=int, default=48, help='maximum number of sentences')
     ap.add_argument('--chars', help='only these characters (e.g. the ones penclone reported as missing)')
+    ap.add_argument('--next', metavar='PROFILE_DIR', help='a guided sheet with what this profile still lacks')
     ap.add_argument('--lang', choices=sorted(LANGS), default='de', help='language of the sentences (default de)')
     a = ap.parse_args()
-    if a.chars:
+    if a.next and a.chars:
+        ap.error('--next and --chars are two different sheets; choose one')
+    if a.next:
+        if a.lang not in guided_sheet.SETS:
+            raise SystemExit(f'guided sheets exist in {", ".join(sorted(guided_sheet.SETS))} so far, not in {a.lang}')
+        cuts, extra, written = guided_sheet.profile_state(a.next)
+        if not written or not os.path.isfile(os.path.join(a.next, 'glyphs-v2.json')):
+            raise SystemExit('write and import the first sample sheet before a guided one')
+        sentences = guided_sheet.choose(cuts, extra, written, a.lang)
+        if not sentences:
+            raise SystemExit('no further sentences are needed; penclone status shows whether a character sheet (--chars) is')
+        pages, manifest = build(sentences, 'penclone: guided sheet', lang=a.lang)
+        manifest['guided'] = True
+    elif a.chars:
         sentences = char_lines(a.chars)
         if not sentences:
             ap.error('--chars is empty')
@@ -143,7 +163,7 @@ def main():
         pages, manifest = build(sentences, lang=a.lang)
     open(a.out, 'wb').write(pdf_bytes(pages))
     json.dump(manifest, open(a.out[:-4] + '.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-    print(f'{a.out}: {len(pages)} pages, {len(sentences)} sentences; manifest {a.out[:-4]}.json')
+    print(f'{a.out}: {len(pages)} pages, {len(sentences)} sentences, about {manifest["minutes"]} min; manifest {a.out[:-4]}.json')
 
 
 if __name__ == '__main__':

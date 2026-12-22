@@ -100,6 +100,38 @@ test('several written sheets: status asks for a build when a sheet is newer than
   } finally { rmSync(d, { recursive: true, force: true }); }
 });
 
+test('status recommends a guided sheet for characters with few variants; sample-sheet --next writes it (#64)', { skip: !hasPython && 'needs Python with numpy' }, () => {
+  const d = join(HOME, 'profiles', 'guided');
+  const env = { environment: { problems: [] } };
+  const step = (id) => C.status({ profile: 'guided', ...env }).optional.find((x) => x.id === id);
+  const library = (n, but = {}) => writeFileSync(join(d, 'glyphs-v2.json'), JSON.stringify(Object.fromEntries(
+    [...C.BASIC_CHARS].map((c) => [c, Array(but[c] ?? n).fill({ adv: 0.3, s: [[[0, 0], [0.1, -0.4]]] })]).filter(([, v]) => v.length))));
+  try {
+    mkdirSync(join(d, 'samples', 'sample-v2'), { recursive: true });
+    writeFileSync(join(d, 'profile.json'), JSON.stringify({ name: 'guided', version: 1, languages: ['de'], overrides: {}, sources: [{ id: 'sample-v2', sheet: 'sample-v2' }] }));
+    writeFileSync(join(d, 'samples', 'sample-v2', 'sheet.json'), JSON.stringify({ lines: [{ page: 1, text: 'wwwwwwwwwwww' }] }));
+    library(6, { Q: 2, e: 5, '§': 0 });
+    assert.equal(C.status({ profile: 'guided', ...env }).thinCommonChars, 'eQ§');
+    assert.match(step('more-samples').cli, /sample-sheet --next --profile guided/);
+    const out = join(HOME, 'more.pdf');
+    const sheet = C.sampleSheet({ out, profile: 'guided', next: true });
+    const manifest = JSON.parse(readFileSync(sheet.manifest, 'utf8')), text = manifest.lines.map((l) => l.text).join(' ');
+    assert.ok(manifest.guided && manifest.sheet === 'sample-v2' && manifest.minutes <= 15, sheet.output);
+    assert.ok(/Q/.test(text) && /§/.test(text), text);
+    assert.match(readFileSync(out, 'latin1'), new RegExp(`About ${manifest.minutes} minutes? in total`));
+    library(8, { w: 1 });
+    assert.equal(step('more-samples'), undefined);
+    assert.match(step('stuck-chars').cli, /--chars 'w'/);
+    assert.throws(() => C.sampleSheet({ out, profile: 'guided', next: true }), /no further sentences are needed/);
+    assert.throws(() => C.sampleSheet({ out, profile: 'guided', next: true, lang: 'en' }), /guided sheets exist in de so far/);
+    assert.throws(() => C.sampleSheet({ out, profile: 'demo', next: true }), /first sample sheet/);
+    assert.throws(() => C.sampleSheet({ out, profile: 'guided', next: true, chars: '§' }), /chooses its own sentences/);
+    const py = JSON.parse(spawnSync('python3', ['-c', 'import json, guided_sheet as g; print(json.dumps([g.COMMON, g.FREQUENT, g.MIN[True], g.MIN[False], *g.STUCK]))'],
+      { cwd: join(import.meta.dirname, '..', 'pipeline'), encoding: 'utf8' }).stdout);
+    assert.deepEqual([[...py[0]].sort(), ...py.slice(1)], [[...C.BASIC_CHARS].sort(), C.FREQUENT_CHARS, C.MIN_VARIANTS.frequent, C.MIN_VARIANTS.other, C.STUCK.written, C.STUCK.share], 'status and the sheet use the same limits');
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
+
 test('auto keeps v1 as the default when experimental glyph sets are present', () => {
   const d = join(HOME, 'profiles', 'demo');
   for (const file of ['glyphs.json', 'glyphs-v2.json', 'glyphs-v3.json']) {
