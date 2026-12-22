@@ -9,7 +9,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'pipeline'))
 from align_v2 import Templates
-from cut_checks import fit_words, strip_specks
+from cut_checks import fit_words, settle_borders, strip_specks
 from segment_v2 import fitted_groups, segment, split_words
 
 # em, y = 0 at the baseline, up is negative
@@ -92,7 +92,39 @@ def specks():
     assert n == 0 and out[0]['join_out'] == 0 and out[1]['join_in'] == 0
 
 
+def borders():
+    T = Templates({c: [{'s': s}] for c, s in SHAPES.items()})
+    fits = {0: (0.0, 100.0)}
+    text = 'u44n'                                                                      # each written once or twice: no median
+    strokes, _ = write(text, [0.1, 0.1, 0.1])
+    own = [[0], [1, 2], [3, 4], [5]]                                                   # strokes per character
+    cut = lambda ci, ink, **kw: {'char': text[ci], 'word': (0, 0), 'ci': ci, 'line': 0, 'strokes': ink,
+                                 'join_in': None, 'join_out': None, **kw}
+    ink = lambda ci: [strokes[i] for i in own[ci]]
+    right = [cut(ci, ink(ci)) for ci in range(4)]
+    show = lambda cuts: [(o['ci'], len(o['strokes']), sum(map(len, o['strokes']))) for o in cuts]
+
+    # the alignment cut the first stroke of n and gave its start to the 4: the border goes back to the pen lift
+    n = strokes[5]
+    wrong = right[:2] + [cut(2, ink(2) + [n[:2]], join_out=2), cut(3, [n[1:]], join_in=0)]
+    out, rejected = settle_borders(wrong, right, T, fits, SC)
+    assert show(out) == show(right) and not rejected, show(out)
+    assert all(o[j] is None for o in out for j in ('join_in', 'join_out'))
+    assert len(wrong[2]['strokes']) == 3                                               # the input is not changed
+    # neither cut fits: the cluster counting gave a whole stroke to the wrong letter; both letters are rejected, the rest stays
+    moved = right[:1] + [cut(1, ink(1) + ink(2)[:1]), cut(2, ink(2)[1:])] + right[3:]
+    out, rejected = settle_borders(right, moved, T, fits, SC)
+    assert [o['ci'] for o in out] == [0, 3] and [o['ci'] for o in rejected] == [1, 2]
+    # a wide letter that both cut the same way stays, however far it is from its template, and so does a real join
+    wide = [cut(0, [(ink(0)[0] - [50, 0]) * [2.5, 1] + [50, 0]], join_out=0)] + right[1:]
+    out, rejected = settle_borders(wide, [dict(wide[0], join_out=None)] + right[1:], T, fits, SC)
+    assert out == wide and not rejected
+    # a word that only the alignment could cut is left to the agreement gate
+    assert settle_borders(wrong, [], T, fits, SC) == (wrong, [])
+
+
 if __name__ == '__main__':
     words_follow_the_text()
     specks()
-    print('cut checks: words follow the text, cut-off stroke ends go back, specks removed, real dots and joins kept - OK')
+    borders()
+    print('cut checks: words follow the text, cut-off stroke ends go back, specks removed, borders settled, real dots and joins kept - OK')

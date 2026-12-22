@@ -4,6 +4,8 @@
                 wide gaps around it cannot shift the words after it (segment_v2.split_words looks at the gaps alone)
   strip_specks  very short pieces: the end of a neighbour's stroke that the alignment cut in the wrong place goes back to the
                 neighbour, a separate short stroke is removed
+  settle_borders  a letter whose two cuts (with and without templates) hold different ink: a piece of the next letter is in one
+                of them (#128). The border at the pen lift is taken where the letters fit about as well, else the cuts are rejected
 
 Rejecting a cut because its ink fits another character better was tried and left out: once the words are right, all 8 cuts it
 rejected on that sheet were correct.
@@ -13,11 +15,13 @@ import unicodedata
 
 import numpy as np
 
-from align_v2 import MAX_GROUP, NO_TEMPLATE_COST, WIDTH_W, cut_stroke
+from align_v2 import MAX_GROUP, NO_TEMPLATE_COST, WIDTH_W, cut_stroke, to_em
 
 GAP_W = 1.0                # weight of the gap term against the shape cost of one letter
 SPECK_XH = 0.35            # a speck is shorter than this many x-heights ...
 SPECK_SHARE = 0.15         # ... and than this share of the ink of its cut
+SAME_INK = 0.95            # two cuts of a letter are the same if they share this much of their points (intersection over union)
+LIFT_BONUS = 0.1           # a border at a pen lift may cost this much more per letter than one inside a pen stroke
 
 
 def _samples(s):
@@ -146,3 +150,45 @@ def strip_specks(occ, xh_pt):
                     and ink[i] < SPECK_XH * xh_pt and ink[i] < SPECK_SHARE * sum(ink)):
                 drop(o, i); changed += 1
     return out, changed
+
+
+def _same_ink(a, b):
+    a, b = ({tuple(p) for s in o['strokes'] for p in np.asarray(s, float)} for o in (a, b))
+    return len(a & b) >= SAME_INK * len(a | b)
+
+
+def settle_borders(aligned, strict, T, fits, sc):
+    """Compare the ink of the two cuts of every letter. The template alignment may cut anywhere inside a pen stroke, so it can
+    give the start of the next letter to this one; the cluster counting (strict) only cuts at pen lifts, but can take a stroke
+    of a neighbour. Neighbouring letters that differ are settled together, because they share their borders: if the strict cuts
+    fit the templates at most LIFT_BONUS worse per letter, they replace the aligned ones, else all of them are rejected.
+    No median is needed, so it works for a character that was written once. Letters without a strict cut pass unchanged.
+    fits: {line: (slope, offset)} of the baselines (pt); sc: em per pt. Returns (cuts, rejected); every aligned cut is in one
+    of them, itself or replaced."""
+    ref = {(o['word'], o['ci']): o for o in strict}
+    out = {(o['word'], o['ci']): o for o in aligned}
+    rejected = []
+
+    def cost(o):
+        m, b = fits[o['line']]
+        return T.cost(o['char'], to_em(o['strokes'], lambda x: m * x + b, sc))
+
+    differ = [k for k in sorted(out) if k in ref and not _same_ink(out[k], ref[k])]
+    runs = []
+    for w, ci in differ:
+        if runs and runs[-1][-1] == (w, ci - 1):
+            runs[-1].append((w, ci))
+        else:
+            runs.append([(w, ci)])
+    for run in runs:
+        new = {k: cost(ref[k]) for k in run}
+        if sum(new.values()) > sum(cost(out[k]) for k in run) + LIFT_BONUS * len(run):
+            rejected += [out.pop(k) for k in run]
+            continue
+        for k in run:
+            out[k] = {**ref[k], 'cost': new[k]}
+        w = run[0][0]                                # the pen was lifted at both ends of the run
+        for k, side in (((w, run[0][1] - 1), 'join_out'), ((w, run[-1][1] + 1), 'join_in')):
+            if k in out:
+                out[k] = {**out[k], side: None}
+    return [out[k] for k in ((o['word'], o['ci']) for o in aligned) if k in out], rejected

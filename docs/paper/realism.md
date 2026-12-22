@@ -631,6 +631,26 @@ pairs (95 % interval 64 to 86 %; K4 84 %, 75 to 93 %), which does not separate t
 Height above the baseline is slightly worse (9.4 %; K4 8.2 %, writer 5.4 %), and the baseline SD of 0.204 now lies above the writer's range (to 0.194).
 The counters cannot see a wrong character at all. One writer, no human rating of K5 yet.
 
+### 7.15 A piece of the next letter
+
+Some cuts still held the start of the next letter (#128): `w` with half of the `a` in `warmen`. The alignment may cut anywhere inside a pen
+stroke, and the agreement gate compares only boxes, so it accepted such cuts. In 21 of the 546 kept cuts of writer A the two segmentations hold
+different ink. Those letters are now settled (`settle_borders` in `pipeline/cut_checks.py`): the cut at the pen lifts replaces the aligned one if it
+fits the templates at most 0.1 worse per letter, else both letters are rejected. No median is needed, so it also works for rare characters.
+
+**Table 14.** Writer A (default build), and 10 synthetic sheets whose seeds were not used to choose the limits (known ink).
+
+| | A: cuts kept | A: with a counted defect | synthetic: kept | wrong | correct but rejected |
+|---|---|---|---|---|---|
+| before | 546 | 5.0 % | 10084 | 105 | 3038 |
+| after | 560 | 2.5 % | 10085 | 35 | 3066 |
+
+"With a counted defect" is judged against all aligned cuts (`research/cut_defect_share.py`). Every kept `T` and `w` of writer A was looked at once,
+and none holds a piece of a neighbour. Most of the correct but rejected cuts have no matching cut without templates (joined letters); that is the
+price of the gate. **Tried and left out:** a cost for borders inside a pen stroke in the alignment itself. It made the aligned cuts of the joined
+synthetic writer worse (93.4 % to 92.6 % correct at the smallest cost). Both limits (0.95 shared ink, 0.1 cost) are assumptions, chosen on
+synthetic writers and one real sheet. The held-out line test (K5) was not repeated, and sheets without v1 glyphs have no second cut to compare.
+
 ## 8 Discussion
 
 **Habits beat randomness.** Most of the gain came from matching measured habits (spacing, glyph size, use of every

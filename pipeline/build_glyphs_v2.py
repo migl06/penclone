@@ -20,7 +20,7 @@ import numpy as np
 
 import pdf_strokes
 from segment_v2 import segment, agreement_gate, fitted_groups
-from cut_checks import strip_specks
+from cut_checks import settle_borders, strip_specks
 from shapes import raster
 from scan_strokes import pages_from_scan
 import experimental
@@ -518,7 +518,8 @@ def xheight_pt(occ):
 
 def sheet_occurrences(pdf, man, templates=None, limit=0.9, gate=True):
     """Segment one written sheet into letters; with templates a strict first pass gives the size for the aligned second pass.
-    With templates and gate=True the aligned cuts must agree with the strict cuts (segment_v2.agreement_gate); the result
+    With templates and gate=True the aligned cuts must agree with the strict cuts: first letters whose ink differs are settled
+    (cut_checks.settle_borders), then the places are compared (segment_v2.agreement_gate); the result
     then carries the rejected cuts in stats['gate_rejected']. Without templates there is only one segmentation and no gate."""
     pages = pages_from_pdf(pdf, max(l['page'] for l in man['lines']), man)
     occ, stats = segment(pages, man)
@@ -534,7 +535,10 @@ def sheet_occurrences(pdf, man, templates=None, limit=0.9, gate=True):
         print(f'aligned pass: {stats["words_ok"]}/{stats["words"]} words')
         if gate:
             strict = segment(pages, man, groups=words)[0]
-            occ, rejected = agreement_gate(clean(occ, xh), clean(strict, xh))
+            occ, strict = clean(occ, xh), clean(strict, xh)
+            occ, unsettled = settle_borders(occ, strict, T, line_baselines(occ), sc)
+            occ, rejected = agreement_gate(occ, strict)
+            rejected += unsettled
             stats['gate_rejected'] = rejected
             print(f'agreement gate: {len(occ)} of {len(occ) + len(rejected)} cuts kept')
             return occ, stats
