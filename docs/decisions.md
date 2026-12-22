@@ -513,6 +513,9 @@ often as 0.1.0-beta.2 or more often, the decision is opened again.
 Numbers (writer A, held-out sentences, 5 fresh seeds): size, width and baseline variation and join rate lie inside the writer's range with and without
 an alphabet sheet; today's defaults miss all four (v1) or one (v2). In the first run (3 seeds) the join rate of M1 was just below the range. Blind test: **open**.
 
+Review by the writer (2026-12-22, side order random, versions not named): in 2 of 3 short texts this library looked more like their own hand than v1, in 1 of 3 v1 did.
+Three texts and one rater are not evidence of a difference; the review only gave no reason against the switch.
+
 ## Target architecture
 
 ```
