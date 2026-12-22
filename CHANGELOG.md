@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Fewer broken letters (#159):** letters that are only a piece (an `n` that is one bar) or hold a stroke of the letter before are left out. On synthetic writers the wrong letters fall from 57 to 45 of about 6,300, without an alphabet sheet from 119 to 100 of about 6,700. Run `penclone profile build NAME` to apply it.
+
 - **No more rings for colons (#156):** the dots of separately written `. : ; ! ?` are shrunk to the size of your periods in sentences if they are larger. Run `penclone profile build NAME` to apply it to an existing profile.
 
 - **Chosen or random extra sentences (#91, research):** `research/sample_choice.py` compares random sentences, the coverage rule of the guided sheets and an uncertainty rule with the same writing time. On 32 writers of IAM-OnDB no choice brings the letters closer to the hand than random sentences do; coverage only leaves fewer characters missing. Nothing in the product changes (`docs/paper/realism.md` 7.25).

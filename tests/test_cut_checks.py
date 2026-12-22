@@ -9,6 +9,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'pipeline'))
 from align_v2 import Templates
+from build_glyphs_v2 import odd_cuts
 from cut_checks import fit_words, settle_borders, strip_specks
 from segment_v2 import fitted_groups, segment, split_words
 
@@ -123,7 +124,21 @@ def borders():
     assert settle_borders(wrong, [], T, fits, SC) == (wrong, [])
 
 
+def pieces_and_foreign_strokes():
+    n = lambda w=30.0: [np.array([[0, 0], [0, -45], [w * 0.9, -45], [w, 0.0]])]
+    bar, stem = [np.array([[0, 0], [1, -45.0]])], np.array([[-12, 0], [-10, -60.0]])
+    cut = lambda ch, strokes: {'char': ch, 'strokes': strokes}
+    clean = [cut('n', n(w)) for w in np.linspace(20, 45, 20)]
+    assert not any(odd_cuts(clean))                                                      # a hand that varies
+    assert odd_cuts(clean + [cut('n', bar)]) == [False] * 20 + [True]                    # a piece
+    assert odd_cuts(clean + [cut('n', n() + [stem])]) == [False] * 20 + [True]           # a stem of the letter before
+    assert not any(odd_cuts(clean + [cut('n', n() + [stem])] * 6))                       # the writer often uses two strokes
+    assert not any(odd_cuts(clean[:6] + [cut('n', bar)]))                                # too few cuts to tell
+    assert not any(odd_cuts([cut('.', n())] * 10 + [cut('.', bar)]))                     # signs are not tested
+
+
 if __name__ == '__main__':
+    pieces_and_foreign_strokes()
     words_follow_the_text()
     specks()
     borders()
