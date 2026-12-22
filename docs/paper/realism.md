@@ -864,6 +864,12 @@ letter when there are fewer than 5 cuts (#145). In the full sheet of writer A th
 The counter's distance to the writer falls to about a third of the one before for M1. The variation stays inside the writer's range; the join rate of M1 sits at its lower limit
 in both runs. The classifier does not see the change. The counter uses the same limit as the filter, so it is not an independent judge.
 
+**Pieces and foreign strokes (#159).** A few broken letters still passed: an `n` that was one bar, an `e` with a stem of the letter before. A letter or digit with at least 8 cuts is
+now also left out when it is narrower than 0.35 of the median of its character, or has more strokes than usual and at most 10 % of the cuts have as many (assumptions). In
+the library of writer A this picked 5 letters, all broken when looked at. On the five synthetic sheets of `tests/quality` the wrong letters fall from 57 of 6,326 to 45 of 6,311 (M1) and
+from 119 of 6,709 to 100 of 6,684 (M2). A shape distance to the other cuts of the character was tried first; most of what it picked was sound. The limits were chosen on the
+letters of writer A, and the held-out lines were not measured again. Pieces of the next letter written in one stroke with an `e` still pass.
+
 ### 7.22 Gaps around signs
 
 The layout measurement split a line at its widest gaps. That fails where the gaps around signs are narrow, so whole lines were dropped and 159 of 301 word
