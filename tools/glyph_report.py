@@ -136,6 +136,7 @@ if __name__ == '__main__':
     ap.add_argument('--profile', help='handwriting profile name (checks all built glyph sets)')
     ap.add_argument('--sheet', help='write a contact sheet PNG')
     ap.add_argument('--chars', default=':kKNIläöü', help='characters for the contact sheet')
+    ap.add_argument('--auto', choices=['combined'], help='with --profile: `auto` renders with the combined library (engine/node.js, #65)')
     a = ap.parse_args()
     if a.profile:
         import os, sys
@@ -155,7 +156,9 @@ if __name__ == '__main__':
             sys.exit(f"profile '{a.profile}' has no built glyph sets yet (run: penclone profile build {a.profile})")
         labels = [label for label, _, _ in sets]
         primary = 'v1' if 'v1' in labels else ('v2' if 'v2' in labels else None)
-        if primary:
+        if a.auto:
+            auto_desc = a.auto
+        elif primary:
             auto_desc = f'{primary} + chars' if 'chars' in labels else primary
         elif 'chars' in labels:
             auto_desc = 'chars'
@@ -177,7 +180,9 @@ if __name__ == '__main__':
         if a.sheet:
             sheet_label = primary or labels[0]
             sheet_G = dict(loaded[sheet_label])
-            if 'chars' in loaded and sheet_label != 'chars':
+            if a.auto:
+                sheet_G = profiles.combined_library(P)
+            elif 'chars' in loaded and sheet_label != 'chars':
                 sheet_G.update(loaded['chars'])
             sheet(sheet_G, a.chars, a.sheet)
     else:

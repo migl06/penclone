@@ -23,7 +23,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'pipeline'))
 
 from align_v2 import Templates  # noqa: E402
-from build_glyphs_v2 import NO_DESC, XH_EM, build, letter_spacing, line_baselines, normalise, pages_from_pdf  # noqa: E402
+from build_glyphs_v2 import build, cut_letters, letter_spacing, line_baselines, normalise, pages_from_pdf, rest_drift_sd  # noqa: E402
 from measure_layout import measure  # noqa: E402
 from cut_checks import strip_specks  # noqa: E402
 from cut_defects import classify  # noqa: E402
@@ -79,13 +79,24 @@ class Writer:
         (clean, with the words of a line found by aligning the whole line and without specks, #124) or 'joined' (checked, but
         joins that a pen lift explains as well are dropped, and both letters of every other join are kept, #66) or 'rest'
         (joined, and the layout keeps only the drift that the cuts do not carry themselves, see rest_drift). The habits are measured on
-        the cuts of the older word split in every case, so that conditions differ in their letters only."""
+        the cuts of the older word split in these cases, so that conditions differ in their letters only. The other four
+        (#65) are what `penclone profile build` makes of the train lines, letters, spacing and drift alike: 'build' and 'plain'
+        glyphs-v2.json of a profile with and without an alphabet sheet, 'combined' and 'own' its glyphs-combined.json."""
         key = train_key(f, merge, max_variants, max_cost, narrow, links, cuts)
         fn = os.path.join(CACHE, key + '.json')
         if os.path.exists(fn):
             return json.load(open(fn, encoding='utf-8'))
         tr, _ = self.fold(f)
         sc, xh_pt = self.scale(tr)
+        if cuts in ('build', 'combined', 'plain', 'own'):
+            occ, st = cut_letters(self.pages, self.man, self.v1 if cuts in ('build', 'combined') else None, LIMIT, lines=tr,
+                                  combined=cuts in ('combined', 'own'))
+            if 'combined' in st:
+                occ, st['gate_rejected'] = st['combined']
+            glyphs, rep = build(occ, None, narrow=1.0, links=True, rejected=st.get('gate_rejected', ()))
+            lay = measure(self.pages, sub_manifest(self.man, tr), rep['xheight_pt'])
+            lay['drift'], lay['letter_spacing'] = rest_drift(lay['drift'], glyphs), rep['letter_spacing']
+            return self._store(fn, glyphs, lay, sc, xh_pt, rep, st)
         occ, st = segment(self.pages, self.man, self.T, sc, LIMIT, lines=tr, merge=merge)
         glyphs, rep = build(occ, max_variants, max_cost, **({'narrow': narrow} if narrow is not None else {}), links=links)
         if cuts in ('checked', 'joined', 'rest'):
@@ -103,6 +114,10 @@ class Writer:
         if cuts == 'rest':
             lay['drift'] = rest_drift(lay['drift'], glyphs)
         lay['letter_spacing'] = rep['letter_spacing']
+        return self._store(fn, glyphs, lay, sc, xh_pt, rep, st)
+
+    @staticmethod
+    def _store(fn, glyphs, lay, sc, xh_pt, rep, st):
         res = {'glyphs': glyphs, 'layout': lay, 'sc': sc, 'xh_pt': xh_pt, 'proportions': rep.get('proportions'),
                'words_aligned': st['words_ok'], 'words': st['words']}
         os.makedirs(CACHE, exist_ok=True)
@@ -111,13 +126,9 @@ class Writer:
 
 
 def rest_drift(drift, glyphs):
-    """The drift (measure_layout) that is left for the renderer. A cut stands on the straight line fitted to its written line, so
-    the height of its bottom already varies with the drift and the jitter of its place. Adding the whole measured drift again
-    moves the letters more than the writer does. The variance of the cuts is therefore taken off: drift = sill + nugget - cuts."""
-    low = [max(y for s in v['s'] for _, y in s) / XH_EM for ch, vs in glyphs.items() if ch in NO_DESC and ch.isalnum() for v in vs]
-    if not drift or len(low) < 30:
-        return drift
-    return {**drift, 'drift_sd': round(float(np.sqrt(max(drift['sill'] + drift['nugget'] - np.var(low), 0.0))), 4)}
+    """The drift with only the part that the cuts do not carry themselves (build_glyphs_v2.rest_drift_sd)."""
+    sd = rest_drift_sd(drift, glyphs)
+    return drift if sd is None else {**drift, 'drift_sd': sd}
 
 
 def train_key(f, merge, max_variants, max_cost=None, narrow=None, links=False, cuts='all'):

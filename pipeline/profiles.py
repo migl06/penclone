@@ -8,6 +8,7 @@ outside the repository so it survives updates and re-downloads:
         samples/<source>/   the sample PDF and its extracted pages (pg1.svg ...)
         glyphs.json         glyph library built from the samples + rules
         glyphs-v2.json      glyph library from sample sheet v2 (+ report-v2.json)
+        glyphs-combined.json  sentence letters of the combined library (#65)
         glyphs-chars.json   characters added later with character sheets (make_sheet.py --chars)
         layout.json         measured line habits from sample sheet v2: word gaps, baseline drift (measure_layout.py)
 
@@ -295,7 +296,7 @@ def remove_source_files(P, sid):
     sets = {'glyphs.json': any(s['id'] == 'alphabet-v1' for s in P['sources']),
             'glyphs-chars.json': any(s.get('sheet') == CHARS for s in P['sources'])}
     has_v2 = bool(v2_sources(P))
-    for fn in ('glyphs-v2.json', 'report-v2.json', 'layout.json'):
+    for fn in ('glyphs-v2.json', 'glyphs-combined.json', 'report-v2.json', 'layout.json'):
         sets[fn] = has_v2
     for fn in ('glyphs-v3.json', 'report-v3.json'):
         sets[fn] = has_v2 and sets['glyphs.json']
@@ -352,9 +353,39 @@ def build_chars(P):
     return 0
 
 
+def fill_thin(sentences, extra, least=3):
+    """Letters cut from sentences, in which every character with fewer than `least` variants also gets those of `extra` that it
+    does not hold yet, without their links (same as fillThin in engine/glyphs.js)."""
+    out = dict(sentences)
+    for ch, vs in extra.items():
+        own = out.get(ch, [])
+        if len(own) < least:
+            have = [v['s'] for v in own]
+            out[ch] = own + [{k: x for k, x in v.items() if k not in ('id', 'nx', 'ng')} for v in vs if v['s'] not in have]
+    return out
+
+
+def combined_library(P):
+    """The combined library of a profile (#65), as combined() in engine/node.js puts it together."""
+    def read(fn):
+        with open(os.path.join(P['_dir'], fn), encoding='utf-8') as f:
+            return json.load(f)
+    has = lambda fn: os.path.isfile(os.path.join(P['_dir'], fn))
+    lib = next((read(fn) for fn in ('glyphs-combined.json', 'glyphs-v2.json') if has(fn)), {})
+    for fn in ('glyphs-chars.json', 'glyphs-v3.json' if has('glyphs-v3.json') else 'glyphs.json'):
+        if has(fn):
+            lib = fill_thin(lib, read(fn))
+    return lib
+
+
 def written_file(P, source_id):
     s = next(x for x in P['sources'] if x['id'] == source_id)
     return os.path.join(source_dir(P, source_id), s.get('file', 'written.pdf'))
+
+
+# Build the letters of the combined library (#65) for everyone? False: only with PENCLONE_EXPERIMENTAL=1, because a profile without
+# an alphabet sheet then takes about 45 s longer per sheet. Belongs to AUTO_GLYPH_SET in engine/node.js (docs/decisions.md §17).
+BUILD_COMBINED = False
 
 
 def build_v2(P, limit=0.9):
@@ -368,6 +399,12 @@ def build_v2(P, limit=0.9):
         inputs += ['--pdf', written_file(P, s['id']), '--manifest', os.path.join(source_dir(P, s['id']), 'sheet.json')]
     cmd = [sys.executable, os.path.join(here, 'build_glyphs_v2.py'), *inputs, '--out', out,
            '--report', os.path.join(P['_dir'], 'report-v2.json'), '--limit', str(limit)]
+    combined = os.path.join(P['_dir'], 'glyphs-combined.json')
+    with_combined = BUILD_COMBINED or experimental.enabled()
+    if with_combined:
+        cmd += ['--combined-out', combined]
+    elif os.path.isfile(combined):
+        os.remove(combined)          # it would be older than the sheets
     if os.path.isfile(glyphs_path(P)):
         cmd += ['--templates', glyphs_path(P)]
     else:
@@ -403,6 +440,11 @@ def build_v2(P, limit=0.9):
         with open(lay_fn, encoding='utf-8') as f:
             lay = json.load(f)
         lay['letter_spacing'] = rep['letter_spacing']
+        if with_combined:            # its own spacing, and the part of the baseline drift that its letters do not carry themselves
+            from build_glyphs_v2 import rest_drift_sd
+            with open(combined, encoding='utf-8') as f:
+                lay['combined'] = {'letter_spacing': rep['combined']['letter_spacing'],
+                                   'drift_sd': rest_drift_sd(lay.get('drift'), json.load(f))}
         with open(lay_fn, 'w', encoding='utf-8') as f:
             json.dump(lay, f, indent=1)
     return rc

@@ -16,7 +16,8 @@ import time
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import harness as H  # noqa: E402
+import harness as H  # noqa: E402  (puts pipeline/ on the path)
+from profiles import fill_thin  # noqa: E402
 
 CONST_WIDTH = {'widthSd': 0, 'pressSd': 0}
 # glyphs: 'v1' = alphabet sheet only (what `penclone render` uses by default today); 'v2' = sentences of the train fold
@@ -110,6 +111,18 @@ CONDITIONS = {
            ('K5', 'K4 with words found by whole-line alignment, no specks (#124)', 'checked', {'units': True, 'separate': 0.025}),
            ('K6', 'K5 with the joins that no pen lift explains (#66)', 'joined', {'units': True, 'separate': 0.025}),
            ('K7', 'K6 with only the baseline drift that the cuts do not carry (#66)', 'rest', {'units': True, 'separate': 0.025}))},
+    # one default library (#65), written as K7 (lib/commands.js COMBINED_STYLE); characters with fewer than 3 cuts filled up.
+    # M1 is `--glyph-set combined` for a profile with an alphabet sheet, M2 for one without (its thin characters come from the
+    # alphabet sheet as written, in place of the character sheets that such a profile would have)
+    **{cid: dict(label=label, base='K7', glyphs='sentences', merge=True, mv=None, ms=True, narrow=1.0, cuts=cuts, fill=fill,
+                 style={**CONST_WIDTH, 'joins': True, 'centreGaps': True, 'wobble': 0, 'punct': True, 'units': True, 'separate': 0.025})
+       for cid, label, cuts, fill in (
+           ('M1', 'combined library, profile with an alphabet sheet', 'combined', 'v3'),
+           ('M2', 'combined library, profile without an alphabet sheet', 'own', 'v1'),
+           ('M3', 'M1 with the cuts of the agreement gate', 'build', 'v3'),
+           ('M4', 'M2 with the cuts of cluster counting', 'plain', 'v1'))},
+    # what `penclone render` writes today for a profile without an alphabet sheet
+    'v2': dict(label='glyph set v2, no alphabet sheet', glyphs='v2', merge=True, mv=None, ms=True, narrow=1.0, cuts='plain', app=True, style={}),
     'D0': dict(label='D1 without the separation of letters', base='D1', glyphs='curated', merge=True, mv=None, ms=True,
                narrow=1.0, style={**CONST_WIDTH, 'deck': True, 'centreGaps': True}),
     'L1': dict(label='A6 without every occurrence (8 variants)', glyphs='v2', merge=True, mv=8, ms=True, style={'joins': True, **CONST_WIDTH}),
@@ -144,6 +157,17 @@ def glyphs_for(W, c, t, fold=None):
         return W.v1
     if c['glyphs'] == 'hybrid':
         return {ch: list(W.v1.get(ch, [])) + list(t['glyphs'].get(ch, [])) for ch in set(W.v1) | set(t['glyphs'])}
+    if c['glyphs'] == 'sentences':
+        extra = W.v1
+        if c['fill'] == 'v3':         # glyphs-v3.json as pipeline/profiles.py build_v2 makes it from glyphs-v2.json
+            import glyph_qa
+            key = ('v3', fold)
+            if fold is None or key not in _CURATED:
+                gated = W.train(fold, *H.train_args({**c, 'cuts': 'build'}))
+                _CURATED[key] = glyph_qa.curate(W.v1, gated['glyphs'], proportions=gated.get('proportions'), morphs=36, spread=0.6,
+                                                habits=True, slant=True, use_sentence_shapes=True, use_punctuation_shapes=True)[0]
+            extra = _CURATED[key]
+        return fill_thin(t['glyphs'], extra)
     if c['glyphs'] == 'units':
         return H.with_fallback(t['glyphs'], glyphs_for(W, {**c, 'glyphs': 'curated'}, t, fold))
     if c['glyphs'] == 'curated':      # pipeline/glyph_qa.py: sheet-v1 shapes at the writer's proportions, sentences only for scale

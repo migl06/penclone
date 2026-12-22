@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { homedir } from 'node:os';
 import { join, resolve as resolvePath } from 'node:path';
 import { deflateSync, gzipSync } from 'node:zlib';
-import { loadLibrary } from './glyphs.js';
+import { fillThin, loadLibrary } from './glyphs.js';
 import { measured } from './layout.js';
 import { toExcalidraw, toInkML, toPDF, toSVG, toXournal } from './output.js';
 
@@ -46,30 +46,60 @@ export function listProfileNames() {
   return readdirSync(h).filter((n) => !n.startsWith('.') && existsSync(join(h, n, 'profile.json'))).sort();
 }
 
+/**
+ * What `auto` selects: 'combined' for every profile, or null for the rule of 0.1 (v1 when glyphs.json exists, otherwise v2).
+ * The blind test decides (#65); docs/decisions.md §17 lists what else changes with this line.
+ * @type {'combined'|null}
+ */
+export const AUTO_GLYPH_SET = null;
+
 const GLYPH_SETS = { v1: ['glyphs.json'], v2: ['glyphs-v2.json'], v3: ['glyphs-v3.json'], both: ['glyphs.json', 'glyphs-v2.json'] };
+
+/**
+ * The combined library (#65): the letters of the sentence sheets (glyphs-combined.json, build_glyphs_v2.clean_cuts); a character
+ * with fewer than 3 of them also gets the character sheets and the alphabet sheet v1, the latter fitted to the sentences
+ * (glyphs-v3.json) where that was built. Without sentence sheets it holds the separately written letters alone, so every
+ * profile renders.
+ */
+function combined(dir) {
+  const has = (f) => existsSync(join(dir, f));
+  const sentences = ['glyphs-combined.json', 'glyphs-v2.json'].filter(has).slice(0, 1);   // profiles built before #65 lack the first
+  const single = ['glyphs-chars.json', has('glyphs-v3.json') ? 'glyphs-v3.json' : 'glyphs.json'].filter(has);
+  let json = sentences.length ? readJson(join(dir, sentences[0])) : {};
+  for (const f of single) json = fillThin(json, readJson(join(dir, f)));
+  return { files: [...sentences, ...single], json };
+}
 
 /**
  * Load a profile's glyph library and measured layout habits.
  * @param {string} name profile name or directory
- * @param {{glyphSet?: 'auto'|'v1'|'v2'|'v3'|'both'}} [o] glyph library: auto selects v1 when glyphs.json exists, otherwise v2.
- *        v2 uses sentence cuts; v3 curates sheet-v1 letters to sentence proportions (pipeline/glyph_qa.py) and remains experimental.
+ * @param {{glyphSet?: 'auto'|'combined'|'v1'|'v2'|'v3'|'both'}} [o] glyph library: auto see AUTO_GLYPH_SET; combined see
+ *        combined(); v2 uses sentence cuts; v3 curates sheet-v1 letters to sentence proportions (pipeline/glyph_qa.py).
  *        Characters added with character sheets (glyphs-chars.json) are always included.
  */
 export function loadProfile(name, o = {}) {
   const { dir, P } = readProfile(name);
   let set = o.glyphSet ?? 'auto';
-  if (set === 'auto') set = existsSync(join(dir, 'glyphs.json')) ? 'v1' : 'v2';
-  const files = GLYPH_SETS[set];
-  if (!files) throw new Error(`unknown glyph set ${set}; use auto, v1, v2, v3 or both`);
-  const found = files.filter((f) => existsSync(join(dir, f)));
-  if (existsSync(join(dir, 'glyphs-chars.json'))) found.push('glyphs-chars.json');
+  if (set === 'auto') set = AUTO_GLYPH_SET ?? (existsSync(join(dir, 'glyphs.json')) ? 'v1' : 'v2');
+  if (set !== 'combined' && !Object.hasOwn(GLYPH_SETS, set)) throw new Error(`unknown glyph set ${set}; use auto, combined, v1, v2, v3 or both`);
+  let found, json;
+  if (set === 'combined') ({ files: found, json } = combined(dir));
+  else {
+    found = GLYPH_SETS[set].filter((f) => existsSync(join(dir, f)));
+    if (existsSync(join(dir, 'glyphs-chars.json'))) found.push('glyphs-chars.json');
+  }
   if (!found.length) throw new Error(`profile ${name} has no glyphs yet (run: penclone profile build ${name})`);
-  const lib = loadLibrary(...found.map((f) => readJson(join(dir, f))));
+  const lib = json ? loadLibrary(json) : loadLibrary(...found.map((f) => readJson(join(dir, f))));
   const layoutFile = join(dir, 'layout.json');
   const layoutJson = existsSync(layoutFile) ? readJson(layoutFile) : null;
+  // the combined library has its own letter spacing, and its letters keep the height at which they stood, so only the rest of
+  // the measured drift is added (missing in profiles built before #65)
+  const own = set === 'combined' ? layoutJson?.combined : null;
+  const habits = measured(own ? { ...layoutJson, letter_spacing: own.letter_spacing ?? layoutJson.letter_spacing } : layoutJson);
+  if (habits.drift && Number.isFinite(own?.drift_sd)) habits.drift.sd = own.drift_sd;
   const reportFile = join(dir, 'report-v3.json');
   const renderModel = set === 'v3' && existsSync(reportFile) ? readJson(reportFile).render_model : null;
-  return { dir, P, lib, glyphSet: set, glyphFiles: found, layoutJson, layout: measured(layoutJson), renderModel,
+  return { dir, P, lib, glyphSet: set, glyphFiles: found, layoutJson, layout: habits, renderModel,
     preferences: P.preferences ?? {} };
 }
 

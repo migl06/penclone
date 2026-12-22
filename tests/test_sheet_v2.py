@@ -20,7 +20,7 @@ from sentences_de import select
 import guided_sheet
 import sentences_en
 from segment_v2 import segment
-from build_glyphs_v2 import build as build_glyphs, letter_spacing, merge_sheets, sheet_occurrences
+from build_glyphs_v2 import build as build_glyphs, cut_letters, letter_spacing, merge_sheets, sheet_occurrences
 from measure_layout import capture_motion, gap_types, token_kind, vertical_types
 
 XH = 9.0            # pt, x-height of the synthetic writer
@@ -79,11 +79,30 @@ def main():
     pos = {g['pos'] for g in glyphs['e']}
     assert pos <= {'initial', 'medial', 'final', 'single'}
     print('variants of e:', len(glyphs['e']), 'positions', sorted(pos), '- OK')
+    combined_letters(man)
     guided_sheets()
     english_round_trip()
     chars_round_trip()
     pair_spacing_measurement()
     contextual_token_measurements()
+
+
+def combined_letters(man):
+    """The letters of the combined library (#65) come out alike with and without an alphabet sheet, and no character is lost."""
+    pages = write(man)
+    alphabet = {c: [{'s': [(s * 0.42 / XH).tolist() for s in glyph(c, 0, 0)[0]]} for _ in range(3)] for c in {c for ln in man['lines'] for c in ln['text']} - {' '}}
+    with contextlib.redirect_stdout(io.StringIO()):
+        gated, old = cut_letters(pages, man, alphabet, combined=True)
+        strict, new = cut_letters(pages, man, combined=True)
+        assert 'combined' not in cut_letters(pages, man, alphabet)[1] and 'combined' not in cut_letters(pages, man)[1]
+    total = sum(len(ln['text'].replace(' ', '')) for ln in man['lines'])
+    for kept, rejected in (old['combined'], new['combined']):
+        assert len(kept) > 0.9 * total and len(kept) + len(rejected) <= total, (len(kept), len(rejected), total)
+    assert len(old['combined'][0]) >= len(gated)
+    same = {(o['word'], o['ci'], o['char']) for o in old['combined'][0]} & {(o['word'], o['ci'], o['char']) for o in new['combined'][0]}
+    assert len(same) > 0.9 * len(old['combined'][0])
+    print('combined library: %d letters with an alphabet sheet, %d without, %d in both, of %d - OK'
+          % (len(old['combined'][0]), len(new['combined'][0]), len(same), total))
 
 
 def guided_sheets():

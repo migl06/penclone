@@ -148,6 +148,61 @@ test('auto keeps v1 as the default when experimental glyph sets are present', ()
   assert.deepEqual(C.listProfiles()[0].glyphs, ['glyphs.json', 'glyphs-v2.json', 'glyphs-v3.json']);
 });
 
+test('the combined library is the same kind for every profile: sentence letters, thin characters filled up (#65)', async () => {
+  const g = (n, x, more = {}) => Array.from({ length: n }, (_, i) => ({ adv: 0.3, s: [[[x + i / 100, 0], [0.12, -0.42], [0.24, 0]]], ...more }));
+  const cuts = { a: g(4, 0, { id: 7, nx: 8, pos: 'initial' }), b: g(1, 0, { id: 8 }) };
+  const chars = { a: g(3, 0.05), b: [...cuts.b, ...g(1, 0.05, { id: 8 })], '@': g(3, 0.05, { id: 9 }) };
+  const v1 = { a: g(3, 0.1), b: g(3, 0.1), Q: g(3, 0.1) };
+  const kinds = {
+    new: [{ 'glyphs-combined.json': cuts, 'glyphs-chars.json': chars }, { a: 4, b: 2, '@': 3 }],
+    unbuilt: [{ 'glyphs-v2.json': cuts, 'glyphs-chars.json': chars }, { a: 4, b: 2, '@': 3 }],
+    sentences: [{ 'glyphs-combined.json': cuts, 'glyphs-v2.json': cuts }, { a: 4, b: 1 }],
+    old: [{ 'glyphs.json': v1 }, { a: 3, b: 3, Q: 3 }],
+    both: [{ 'glyphs.json': v1, 'glyphs-combined.json': cuts, 'glyphs-chars.json': chars }, { a: 4, b: 5, Q: 3, '@': 3 }],
+    fitted: [{ 'glyphs.json': v1, 'glyphs-v2.json': v1, 'glyphs-combined.json': cuts, 'glyphs-v3.json': { ...v1, b: g(6, 0.2) } }, { a: 4, b: 7, Q: 3 }],
+  };
+  process.env.PENCLONE_EXPERIMENTAL = '1';
+  try {
+    for (const [name, [files, want]] of Object.entries(kinds)) {
+      const d = join(HOME, 'combined', name);
+      mkdirSync(d, { recursive: true });
+      writeFileSync(join(d, 'profile.json'), JSON.stringify({ name, version: 1, sources: [] }));
+      for (const [f, json] of Object.entries(files)) writeFileSync(join(d, f), JSON.stringify(json));
+      writeFileSync(join(d, 'layout.json'), JSON.stringify({ drift: { model: 'exponential', drift_sd: 0.2, range: 3 }, combined: { drift_sd: 0.1 } }));
+      const S = loadProfile(d, { glyphSet: 'combined' });
+      assert.deepEqual(Object.fromEntries([...S.lib.chars].map(([c, vs]) => [c, vs.length])), want, name);
+      assert.equal(S.layout.drift.sd, 0.1, 'the cuts carry the rest of the drift');
+      assert.equal(loadProfile(d).layout.drift.sd, 0.2, 'the other libraries are drawn as before');
+      const ids = [...S.lib.chars.values()].flat().filter((v) => v.id !== undefined);
+      assert.equal(ids.length, name === 'old' ? 0 : 5, `${name}: only sentence letters keep their links`);
+      const render = (out) => C.render({ text: 'ab ba ab', profile: d, glyphSet: 'combined', out: join(d, out) });
+      if (name === 'unbuilt') {      // it loads (as `auto` would have to), but asking for it by name says what is missing
+        await assert.rejects(render('out.svg'), /not built yet \(run: penclone profile build .* --experimental\)/);
+        continue;
+      }
+      const r = await render('out.svg');
+      assert.equal(r.glyphSet, 'combined');
+      assert.deepEqual(r.missing, {});
+      const again = await render('again.svg');
+      assert.equal(readFileSync(r.files[0], 'utf8'), readFileSync(again.files[0], 'utf8'), 'deterministic');
+      if (hasPython) {
+        const py = spawnSync('python3', ['-c', 'import json, sys, profiles; print(json.dumps(profiles.combined_library({"_dir": sys.argv[1]})))', d],
+          { cwd: join(import.meta.dirname, '..', 'pipeline'), encoding: 'utf8' });
+        assert.deepEqual(JSON.parse(py.stdout), Object.fromEntries(S.lib.chars), `${name}: pipeline and engine build the same library`);
+      }
+    }
+    assert.equal((await C.render({ text: 'ab', profile: 'demo', out: join(HOME, 'named.svg') })).glyphSet, 'v1', 'the result names the library');
+    assert.throws(() => loadProfile('demo', { glyphSet: /** @type {any} */ ('constructor') }), /unknown glyph set/);
+    if (hasPython) {
+      const report = spawnSync('python3', [join(import.meta.dirname, '..', 'tools', 'glyph_report.py'), '--profile', 'demo', '--auto', 'combined'], { encoding: 'utf8' });
+      assert.match(report.stdout, /auto renders with: combined/);
+    }
+  } finally {
+    delete process.env.PENCLONE_EXPERIMENTAL;
+    rmSync(join(HOME, 'combined'), { recursive: true, force: true });
+  }
+});
+
 test('lined paper: baselines sit on the rules', () => {
   const lib = loadLibrary(glyphs());
   const doc = layout(lib, 'eins\nzwei\ndrei', { paper: 'lined-college', margin: [20, 20, 20, 20], baselineOffset: 0 });
