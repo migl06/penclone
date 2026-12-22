@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.2.0 — One library from your sentences, setup without manual Python, guided sheets
+
+**Existing profiles:** run `penclone profile build NAME` once. Nothing has to be written again.
+
+In short: every profile writes with the letters of your own sentences; `penclone setup` provides Python, and poppler is no longer needed; a profile can
+hold several sheets, and guided sheets add what it lacks; Windows works; ordinary mistakes end with one clear sentence. A blind test with several
+raters is still open, so there is no claim yet that readers find 0.2.0 more human than 0.1.0-beta.2.
+
 - **No more rings for colons (#156):** the dots of separately written `. : ; ! ?` are shrunk to the size of your periods in sentences if they are larger. Run `penclone profile build NAME` to apply it to an existing profile.
 
 - **Chosen or random extra sentences (#91, research):** `research/sample_choice.py` compares random sentences, the coverage rule of the guided sheets and an uncertainty rule with the same writing time. On 32 writers of IAM-OnDB no choice brings the letters closer to the hand than random sentences do; coverage only leaves fewer characters missing. Nothing in the product changes (`docs/paper/realism.md` 7.25).
@@ -16,7 +24,7 @@
 
 - **Calculations and units as narrow as you write them (#147):** `6 · 8 = 48` and `24 €` no longer get full word gaps. The build finds the words of a line by aligning it to its text, so lines with signs are measured too (301 instead of 159 gaps of one real sheet), and pools all signs next to a number. A sign from the alphabet sheet now stands at the measured height; before, that height was added to its own. Run `penclone profile build NAME` to measure an existing profile again.
 
-- **No floating letters in the combined library (#145, off by default like the library):** a letter or digit that stands more than 0.35 x-heights off its usual height is left out. On held-out lines of one writer the share of such letters falls from 8.1 % to 6.3 % (writer 5.4 %). Run `penclone profile build NAME --experimental` to apply it.
+- **No floating letters in the combined library (#145):** a letter or digit that stands more than 0.35 x-heights off its usual height is left out. On held-out lines of one writer the share of such letters falls from 8.1 % to 6.3 % (writer 5.4 %). Run `penclone profile build NAME` to apply it.
 
 - **One hand or two styles (#95, research):** `research/style_difference.py` compares the letters of two written sources of a writer with the variation inside each source and says *pool* or *separate*. On 65 writers of IAM-OnDB it separates one hand in 2 cases and two hands in all 65. Pooling stays the default, because no second style of one writer has been measured yet (`docs/paper/realism.md` 7.20).
 
@@ -24,11 +32,9 @@
 
 - **Blind test ready for several raters (#62, research):** `research/blind_test.py` makes one form for each of four raters, the last page saves the answers as a file, and `--score` compares the versions over all raters. Cached training results of `research/` are no longer reused after the handwriting or the code changed; before, a blind test could mix letter spacing measured by an old version with new letters. `docs/paper/realism.md` 7.19 checks the release gate for the defect counters: not met for every counter.
 
-- **One library for every profile, prepared (#65, off by default):** `--glyph-set combined` writes with the letters of your sentences, filled up from the character sheets and the alphabet sheet where a character has fewer than 3. Profiles without an alphabet sheet are built the same way, with their own clean letters as templates. On one writer's held-out sentences it is closer to the writer than today's defaults (`docs/paper/realism.md` 7.18). It needs `penclone profile build NAME --experimental`. `auto` does not change before the blind test. The results of `render` and `fill` now name the glyph library (`glyphSet`).
-
 - **Guided sheets (#64):** `penclone sample-sheet --next --profile NAME` (or `penclone capture NAME --next`, MCP `next: true`) makes a sheet of about 15 minutes with the German sentences that fill what the profile still lacks: capitals, rare letters, digits and punctuation in context. `penclone status` recommends it, and names characters whose cuts are nearly always rejected, for which a character sheet is the better way. Every sheet prints its estimated writing time. On synthetic writers two guided sheets bring 26 and 20 thin characters to 0 for the two clear styles; no real writer has written one yet. The first sheet is unchanged.
 
-- **Real joins only (#66, research, off by default):** most joins that the experiments measured were misplaced letter cuts. A join now counts only if a pen lift does not explain the ink as well; for writer A the rate falls from 0.078 to 0.023, nearly all of it one letter pair. `style.units` no longer places half of a joined pair next to an unjoined letter, and the layout reports the joined letters of every word (`joins`). The new experiment K7 is the first version whose join rate, size, width and baseline variation all lie in the writer's range (one writer; no human rating yet; `docs/paper/realism.md` 7.16).
+- **Real joins only (#66):** most joins that the experiments measured were misplaced letter cuts. A join now counts only if a pen lift does not explain the ink as well; for writer A the rate falls from 0.078 to 0.023, nearly all of it one letter pair. `style.units` no longer places half of a joined pair next to an unjoined letter, and the layout reports the joined letters of every word (`joins`). The new experiment K7 is the first version whose join rate, size, width and baseline variation all lie in the writer's range (one writer; no human rating yet; `docs/paper/realism.md` 7.16).
 
 - **No piece of the next letter in a cut (#128):** where the cuts with and without templates hold different ink, the build now takes the border at the pen lift if the letters fit about as well there, and rejects the letters otherwise. On one real sheet 560 instead of 546 cuts are kept, and 2.5 % instead of 5.0 % have a counted defect; on synthetic writers wrong cuts drop from 105 to 35 of about 10,085. Existing profiles change when they are built again. The limits are assumptions; numbers: `docs/paper/realism.md` 7.15.
 
@@ -44,7 +50,7 @@
 
 - **Coverage model (#72, research):** `research/coverage.py` computes how many really different variants a character has and predicts the repeats in a text; results in `docs/paper/realism.md` 7.12. `status` and `report` are unchanged.
 
-- **Letters of a word chosen together (#66, research):** the engine style `units` picks the variants of a word with join costs, so that letter pairs and words from the writer's own sentences stay together. It is off by default and no command uses it yet; the measurements, including what did not improve (joins), are in `docs/paper/realism.md` 7.11.
+- **Letters of a word chosen together (#66):** the engine style `units` picks the variants of a word with join costs, so that letter pairs and words from the writer's own sentences stay together. The combined library (#65) uses it; the measurements, including what did not improve (joins), are in `docs/paper/realism.md` 7.11.
 
 - **Line-defect counters and blind-test kit (#62):** `research/line_defects.py` counts local defects on whole held-out lines, real and generated alike, and lets a classifier take the blind test; the baseline for 0.1.0-beta.2 is in `docs/paper/realism.md` 7.10. `research/blind_test.py` now compares several versions in one session with counterbalanced forms, extra answers and a result per rater. The blind test itself still needs raters. Letter alignment is about 3.7 times faster with identical results.
 

@@ -1,6 +1,6 @@
 # penclone
 
-[![npm beta version](https://img.shields.io/npm/v/penclone/beta?label=npm%20beta)](https://www.npmjs.com/package/penclone) [![Latest release: see what changed](https://img.shields.io/github/v/release/migl06/penclone?include_prereleases&sort=semver&label=release)](CHANGELOG.md)
+[![npm version](https://img.shields.io/npm/v/penclone?label=npm)](https://www.npmjs.com/package/penclone) [![Latest release: see what changed](https://img.shields.io/github/v/release/migl06/penclone?include_prereleases&sort=semver&label=release)](CHANGELOG.md)
 
 **Type a note. Get it back in your own print handwriting as editable pen strokes.**
 
@@ -18,14 +18,14 @@ Typical uses: study notes, letters and cards, answers on worksheets, mockups.
 **Set up my handwriting locally:** start with [installation](#install), then create a profile and write the guided sample
 sentences. No account is needed. Your handwriting samples stay on your computer.
 
-> **Beta: penclone 0.1.0-beta.2** · [Release notes](https://github.com/migl06/penclone/releases/tag/v0.1.0-beta.2) · [See the current limits](docs/known-issues.md).
-> The beta is usable for early testing. It needs your own sample sheet and local setup; generated writing can still differ
+> **penclone 0.2.0** · [Release notes](https://github.com/migl06/penclone/releases/tag/v0.2.0) · [See the current limits](docs/known-issues.md).
+> This is early software, usable for testing. It needs your own sample sheet and local setup; generated writing can still differ
 > visibly from your handwriting, and broader validation is still open. Working: handwriting profiles, sample sheets (full or only
 > missing characters), layout with
 > German hyphenation and a line model measured from your samples, paper (lined, squared, dotted, German Lineaturen, your own
 > scanned paper), pens and an iPad look, worksheets, PDF / SVG / PNG and editable ink (Xournal++, InkML, Excalidraw), MCP server,
 > skill. `penclone check` reports missing/look-alike glyphs, line overflow, and ink beyond page edges locally. It does not judge
-> legibility or naturalness. The npm beta is published; broader validation is still open. Research evaluation with OCR, style metrics and blind
+> legibility or naturalness. Research evaluation with OCR, style metrics and blind
 > comparisons exists, but is limited; see [docs/paper/realism.md](docs/paper/realism.md). Details:
 > [docs/known-issues.md](docs/known-issues.md),
 > [docs/decisions.md](docs/decisions.md).
@@ -94,18 +94,6 @@ Python, `--python PATH` or the `PYTHON` variable use a Python of your own and ne
 and names the install command of your system, for example `sudo apt install python3 python3-venv` or `brew install python`.
 A missing package stops a command with one line and its fix before anything is changed. Windows works (CI runs the whole user flow on `windows-latest`, #73): the data
 folder is `%LOCALAPPDATA%\penclone`, `winget install Python.Python.3.12` or `penclone setup` provides Python, and nothing else is needed.
-
-`penclone setup` and the poppler-free PDF and PNG handling exist from 0.2.0. The published beta, `0.1.0-beta.2`, still needs
-poppler; make the environment by hand:
-
-```bash
-npm install -g penclone@beta
-python3 -m venv "$HOME/.venvs/penclone"
-"$HOME/.venvs/penclone/bin/python" -m pip install numpy scipy pillow matplotlib
-export PYTHON="$HOME/.venvs/penclone/bin/python"      # keep this line in your shell startup file
-sudo apt install poppler-utils                        # macOS: brew install poppler
-penclone status
-```
 
 ## Three ways to use it
 
@@ -237,9 +225,9 @@ call its writing and worksheet tools. penclone itself is not an AI model.
 **Which languages and writing styles does it support?** German-first, with English too (English sample sheet and capture page included; hyphenation exists for German only). It is designed for print handwriting,
 not cursive.
 
-**Is penclone ready for production?** penclone is open-source beta software, currently released as `0.1.0-beta.2` on npm.
-It is for early testing; broader validation is still open, and some glyph sets remain experimental. See the
-[release notes](https://github.com/migl06/penclone/releases/tag/v0.1.0-beta.2) and [known limitations](docs/known-issues.md).
+**Is penclone ready for production?** Not yet. The current release is `0.2.0` on npm.
+It is for early testing; broader validation is still open, and some features remain experimental. See the
+[release notes](https://github.com/migl06/penclone/releases/tag/v0.2.0) and [known limitations](docs/known-issues.md).
 
 **Does penclone create a handwriting font?** No. It renders text from a profile built from your own pen strokes. Its outputs
 are page documents and editable digital ink, not an installable font.
@@ -247,8 +235,8 @@ are page documents and editable digital ink, not an installable font.
 **Is penclone free?** The source code is available under the MIT license. The CLI and MCP server are distributed in the
 `penclone` npm package.
 
-**How do I install the beta?** Run `npm install -g penclone@beta`, then follow the [quickstart](docs/guide.md). Python and
-Poppler are needed for profile creation, sample import, scans and worksheet tools; rendering an existing profile needs Node.js.
+**How do I install it?** Run `npm install -g penclone` and `penclone setup`, then follow the [quickstart](docs/guide.md). `setup` provides
+Python for profile creation, sample import, scans and worksheet tools; rendering an existing profile needs Node.js only.
 
 **Are handwriting samples uploaded?** No. Samples and profiles stay on your computer and are not sent by penclone. MCP
 page previews and glyph contact sheets are not returned by default; if explicitly requested, the configured MCP host

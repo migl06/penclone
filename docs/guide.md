@@ -23,17 +23,6 @@ and never download one. Offline, `setup` says what it could not fetch and names 
 unless `NODE_USE_ENV_PROXY=1` is set (recent Node versions); behind a proxy set it, or install Python yourself. When a package is missing, a command stops with one line and its
 fix before it changes anything. On Windows the data folder is `%LOCALAPPDATA%\penclone`, and the whole user flow runs in CI on `windows-latest` (#73). `penclone capture` listens on your network; if Windows Firewall asks, allow Node on private networks, or use `--host 127.0.0.1` for this computer only.
 
-`penclone setup` and the poppler-free PDF and PNG handling exist from 0.2.0. The published beta `0.1.0-beta.2` still needs poppler; make the environment by hand:
-
-```bash
-npm install -g penclone@beta
-python3 -m venv "$HOME/.venvs/penclone"
-"$HOME/.venvs/penclone/bin/python" -m pip install numpy scipy pillow matplotlib
-export PYTHON="$HOME/.venvs/penclone/bin/python"      # keep this line in your shell startup file
-sudo apt install poppler-utils                        # macOS: brew install poppler
-penclone status
-```
-
 `penclone status` always tells you the next step.
 
 ## 2. Teach it your handwriting (once, about 30 minutes)
