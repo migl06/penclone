@@ -282,9 +282,15 @@ class ProfileTests(unittest.TestCase):
             run(home, 'remove-source', 'me', 'notes', '--confirm')
             self.assertEqual(load('glyphs-v2.json'), glyphs)
             self.assertFalse(os.path.exists(os.path.join(me, 'samples', 'notes')))
-            os.remove(os.path.join(me, 'samples', 'sample-v2', 'written.pdf'))
+            os.remove(os.path.join(me, 'report-v2.json'))
+            os.mkdir(os.path.join(me, 'report-v2.json'))              # the build cannot write its report
             clean = state(me)
             self.assertIn('the profile is exactly as it was before', add('notes.txt', 1))
+            self.assertEqual(state(me), clean)
+            # without the letters of the sheet nothing is compared
+            os.remove(os.path.join(me, 'samples', 'sample-v2', 'written.pdf'))
+            clean = state(me)
+            self.assertIn('nothing was imported', add('notes.txt', 1))
             self.assertEqual(state(me), clean)
 
 

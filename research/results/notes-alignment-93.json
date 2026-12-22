@@ -1,7 +1,7 @@
 {
  "seeds": [
-  51,
-  52
+  61,
+  62
  ],
  "lines": {
   "nothing planted": {
@@ -55,29 +55,28 @@
    "used wrongly": 0
   },
   "word split in the text": {
-   "used": 14,
-   "skipped": 0,
+   "used": 12,
+   "skipped": 4,
    "used wrongly": 0
   }
  },
  "letters": {
   "clear": {
-   "characters on used lines": 1394,
-   "right": 1088,
-   "wrong": 1
+   "characters on used lines": 1385,
+   "right": 1144
   },
   "slanted": {
-   "characters on used lines": 1484,
-   "right": 1239
+   "characters on used lines": 1394,
+   "right": 1184
   },
   "tight": {
-   "characters on used lines": 1472,
-   "right": 1111,
-   "wrong": 5
+   "characters on used lines": 1483,
+   "right": 1073,
+   "wrong": 3
   },
   "joined": {
-   "characters on used lines": 1313,
-   "right": 551,
+   "characters on used lines": 1157,
+   "right": 400,
    "wrong": 2
   }
  }

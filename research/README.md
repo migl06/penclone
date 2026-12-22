@@ -65,10 +65,13 @@ Joins are read with the stricter test of `pipeline/joins.py` (a pen lift must no
 `penclone report` (`pipeline/variety.py`): predicted against drawn repeats on the held-out sentences, next to what a plain count predicts.
 `--iam N` instead measures how often print-like writers of IAM-OnDB repeat a letter themselves (needs `iam-survey.json` from `run_iam.py`; about 20 minutes).
 
-## Two styles of one writer (#95)
+## Own notes with a known text (#93)
 
-`python3 research/notes_alignment.py` writes synthetic notes with planted mismatches and counts which lines the import of own notes uses (#93,
-`docs/paper/realism.md` 7.23). It needs `tests/quality/requirements.txt` and no handwriting.
+`python3 research/notes_alignment.py` writes synthetic notes with planted mismatches and counts which lines the import of own notes uses. It needs
+`tests/quality/requirements.txt` and no handwriting. `python3 research/notes_on_sheet.py PROFILE [--half 0|1]` reads one half of a written sheet as if it were notes,
+with one changed word or letter in about half of the lines, and prints counts only (about 7 minutes). Results in `docs/paper/realism.md` 7.23.
+
+## Two styles of one writer (#95)
 
 `python3 research/style_difference.py PROFILE [PROFILE2 ...]` compares every pair of written sentence sources of the given profiles: size, width, slant
 and join rate per character, in standard deviations of that character inside a source, with a verdict per pair (*pool* or *separate*). It

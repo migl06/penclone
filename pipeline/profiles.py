@@ -255,6 +255,8 @@ def notes_library(P):
             alphabet = json.load(f)
     with open(os.path.join(source_dir(P, s['id']), 'sheet.json'), encoding='utf-8') as f:
         man = json.load(f)
+    if not os.path.isfile(written_file(P, s['id'])):
+        sys.exit(f'the written sheet {s["id"]} is missing in the profile; nothing was imported')
     with contextlib.redirect_stdout(io.StringIO()):
         occ = sheet_occurrences(written_file(P, s['id']), man, glyphs_path(P) if alphabet else None)[0]
     return notes.library(alphabet, own_templates(occ))
