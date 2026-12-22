@@ -9,7 +9,7 @@ FEATURES = {
                     'print handwriting only, centre lines are approximate, and a scan has no timing, pressure or tilt'),
     'notes-import': ('import of your own notes',
                      'print handwriting from a tablet with a text of what you wrote; lines that do not fit the text are skipped, '
-                     'and it has only been tested with synthetic handwriting'),
+                     'and it has not been tested with real notes yet'),
 }
 
 

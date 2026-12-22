@@ -160,6 +160,34 @@ class AlignTests(unittest.TestCase):
         lines, _ = notes.align(self.pages, 'Quarks und Zyklen bringen jedes Pferd zum Lachen'.split(), self.library)
         self.assertFalse(any(r['text'] for r in lines), [r['text'] for r in lines])
 
+    def test_another_word_of_the_same_length_is_noticed(self):
+        # the ink says one word, the text another one with as many letters; the vocabulary does not know the word of the ink
+        ink = ['Wir laden heute gerne unsere Nachbarn ein', 'Der Hund liegt lange unter dem Tisch']
+        text = 'Wir laden heute gerne unsere Nachbarn ein Der Hund liegt lange unter dem Stuhl'.split()
+        w, pages = Writer(12), {1: []}
+        for i, t in enumerate(ink):
+            pages[1] += w.line(t, 50, 70 + 30 * i)[0]
+        lines, _ = notes.align(pages, text, self.library, ['Kanne', 'Regen', 'heute', 'nun', 'Garten', 'am'])
+        self.assertEqual([r['text'] for r in lines], [ink[0], None])
+        self.assertEqual(lines[1]['why'], 'other words fit better than the text')
+        self.assertLessEqual(lines[0]['doubt'], notes.DOUBT_LIMIT)
+        self.assertGreater(lines[1]['doubt'], notes.DOUBT_LIMIT)
+
+    def test_a_letter_that_looks_like_another_one_is_dropped(self):
+        # a typing error in the text: the ink of the third letter is an n, the text says e
+        w, text = Writer(13), 'Winter und Sommer'
+        chars, strokes, occ, x = text.replace(' ', ''), [], [], 50.0
+        for ch in chars:
+            S = [s + [x, 70.0] for s in w.letter(ch)]
+            x = max(s[:, 0].max() for s in S) + 2
+            strokes += S
+            occ.append({'line': 0, 'char': ch, 'strokes': S})
+        occ[2] = {**occ[2], 'char': 'e'}
+        man = {'lines': [{'page': 1, 'text': text, 'strokes': list(range(len(strokes)))}]}
+        kept, unclear = notes.clear_letters(occ, {1: strokes}, man, self.library, 0.42 / XH)
+        self.assertEqual([o['char'] for o in unclear], ['e'])
+        self.assertEqual(len(kept), len(chars) - 1)
+
     def test_empty_input(self):
         self.assertEqual(notes.align({1: []}, self.words, self.library), ([], None))
         self.assertTrue(all(r['text'] is None for r in notes.align(self.pages, [], self.library)[0]))

@@ -76,8 +76,8 @@ penclone profile remove-source me notes --confirm      # takes them out again
 ```
 
 The text needs the same words in the same order; its line breaks do not matter. penclone matches it to the written lines and uses only
-lines on which every word fits. Lines with a word more or less, crossed-out or underlined words, formulas and drawings are skipped, and
-the output lists them with the reason, then the letters gained per character. The import can take a few minutes. Only the strokes and words of the lines that are used are
+lines that no other word fits better. Lines with a word more or less, crossed-out or underlined words, formulas and drawings are skipped, and
+the output lists them with the reason, then the letters gained per character. A line is also skipped when penclone is not sure, about three in ten on the sheet we measured. The import takes some seconds per line. Only the strokes and words of the lines that are used are
 stored in the profile, on your computer. Not supported: scans and photos, cursive, slanted or curved lines, several columns.
 
 **Guided sheets: fill the gaps.** One sheet gives few variants of capitals, rare letters, digits and punctuation.

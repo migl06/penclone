@@ -254,7 +254,7 @@ class Directions:
         v, w = _direction_map(P)
         out = np.full(len(self.kinds), 9.0)
         np.minimum.at(out, self.of, 1 - self.maps @ v + WIDTH_W * np.abs(self.widths - w))
-        out[self.missing] = np.median(out[out < 9])        # unknown characters neither help nor harm
+        out[self.missing] = out.min()                      # a character without templates cannot be doubted
         return out
 
     def shapes(self, ln, sc):
@@ -283,23 +283,23 @@ def rivals(ln, shape, words, kinds, gap):
     by_length = {}
     for w in words:
         by_length.setdefault(len(w), []).append([kinds.index(c) for c in w])
-    end = np.arange(m)[:, None] + np.arange(MAX_WORD_INK + 1)              # start, pieces used so far -> piece that comes next
-    ok, at = end < m, np.minimum(end, m - 1)
     shape = np.concatenate([shape, np.full((1, *shape.shape[1:]), np.inf)])
     for n, group in by_length.items():
-        chars = np.array(group)
-        cur = np.full((len(chars), m, MAX_WORD_INK + 1), np.inf)           # word, start, pieces used
+        chars, most = np.array(group), min(MAX_WORD_INK, MAX_GROUP * n, m)
+        end = np.arange(m)[:, None] + np.arange(most + 1)                  # start, pieces used so far -> piece that comes next
+        at = np.where(end < m, end, m)
+        cur = np.full((len(chars), m, most + 1), np.inf)                   # word, start, pieces used
         cur[:, :, 0] = 0
         for j in range(n):
             new = np.full_like(cur, np.inf)
-            before = cur + (np.where(ok, inside[at], np.inf) if j else 0)
-            for k in range(1, min(MAX_GROUP, MAX_WORD_INK) + 1):
+            before = cur + (np.append(inside, np.inf)[at] if j else 0)
+            for k in range(1, min(MAX_GROUP, most) + 1):
                 step = k * shape[:, k][:, chars[:, j]].T                   # word, first piece
-                np.minimum(new[:, :, k:], before[:, :, :-k] + step[:, np.where(ok, end, m)[:, :-k]], out=new[:, :, k:])
+                np.minimum(new[:, :, k:], before[:, :, :-k] + step[:, at[:, :-k]], out=new[:, :, k:])
             cur = new
         best = cur.min(0)
         for a in range(m):
-            b = np.arange(min(MAX_WORD_INK, m - a) + 1)
+            b = np.arange(min(most, m - a) + 1)
             out[a, a + b] = np.minimum(out[a, a + b], best[a, b])
     out[:m] += space[:, None]
     return out

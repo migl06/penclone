@@ -1,12 +1,12 @@
 {
  "seeds": [
-  21,
-  22
+  51,
+  52
  ],
  "lines": {
   "nothing planted": {
-   "used": 99,
-   "skipped": 13,
+   "used": 101,
+   "skipped": 11,
    "used wrongly": 0
   },
   "long word only in the ink": {
@@ -55,28 +55,30 @@
    "used wrongly": 0
   },
   "word split in the text": {
-   "used": 11,
-   "skipped": 4,
-   "used wrongly": 1
+   "used": 14,
+   "skipped": 0,
+   "used wrongly": 0
   }
  },
  "letters": {
   "clear": {
-   "characters on used lines": 1421,
-   "right": 1134
+   "characters on used lines": 1394,
+   "right": 1088,
+   "wrong": 1
   },
   "slanted": {
-   "characters on used lines": 1503,
-   "right": 1313
+   "characters on used lines": 1484,
+   "right": 1239
   },
   "tight": {
-   "characters on used lines": 1456,
-   "right": 1080,
-   "wrong": 6
+   "characters on used lines": 1472,
+   "right": 1111,
+   "wrong": 5
   },
   "joined": {
-   "characters on used lines": 1033,
-   "right": 387
+   "characters on used lines": 1313,
+   "right": 551,
+   "wrong": 2
   }
  }
 }
