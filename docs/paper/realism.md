@@ -556,27 +556,42 @@ not measured: `research/blind_test.py --conditions beta2,K4`.
 
 ### 7.12 How many different variants a library really has
 
-`research/coverage.py` (#72) replaces the count of cuts by two numbers. The *effective variant count* of a character is 1 / P(two random uses are
+`pipeline/variety.py` (#72) puts two numbers next to the count of cuts; `research/coverage.py` checks them. The *effective variant count* of a character is 1 / P(two random uses are
 the same drawing): the order-2 diversity with similarity of Leinster and Cobbold [12] (`peer-reviewed`; summary only, the formula from a paper that cites it, arXiv:1509.02958), with "the same" as in the counter of
 Section 7.10 and after the variation the renderer adds to every use. From the variants allowed at each word position it predicts how many
 letter pairs of a line will be the same drawing, and compares this with the letters the engine draws for the held-out sentences.
 
-**Table 11.** Writer A, 2 folds × 5 seeds, 29 character-fold pairs that occur twice in a line (`research/results/coverage-72.json`).
+**Table 11.** Writer A, 2 folds × 5 seeds, 29 character-fold pairs that occur twice in a line (`research/results/coverage-72.json`). *Count* is what
+N variants predict when all are different: one pair in N. The last column is the 95 % interval of the difference between the two rank correlations.
 
-| | variants (median) | effective | repeats predicted | repeats drawn | mean error per character | rank correlation | the same for the plain count |
+| | variants (median) | effective | repeats drawn | predicted: model / count | mean error per character: model / count | rank correlation: model / count | difference |
 |---|---|---|---|---|---|---|---|
-| beta2 | 3 | 3.0 | 40.5 % | 45.7 % | 6.1 points | 0.88 | 0.00 |
-| J2 | 39 | 14.1 | 12.3 % | 14.6 % | 2.7 points | 0.94 | −0.11 |
-| B6 | 13 | 13.5 | 2.0 % | 3.5 % | 1.8 points | 0.47 | 0.48 |
-| K4 | 12 | 12.8 | 6.6 % | 8.1 % | 2.2 points | 0.58 | 0.58 |
+| beta2 | 3 | 2.8 | 45.7 % | 46.8 / 33.6 % | 2.8 / 18.5 points | 0.89 / 0.00 | 0.64 to 1.05 |
+| J2 | 39 | 14.6 | 14.6 % | 12.1 / 2.6 % | 2.7 / 12.2 points | 0.95 / −0.11 | 0.89 to 1.24 |
+| K4 | 12 | 12.9 | 8.0 % | 6.6 / 5.1 % | 2.1 / 3.2 points | 0.58 / 0.58 | −0.16 to 0.16 |
+| v2 | 15 | 14.1 | 6.3 % | 6.3 / 4.9 % | 1.3 / 2.3 points | 0.83 / 0.76 | −0.10 to 0.25 |
+| M1 | 16 | 13.4 | 6.5 % | 5.8 / 3.9 % | 2.1 / 3.0 points | 0.65 / 0.75 | −0.33 to 0.11 |
+| M2 | 23 | 18.1 | 5.2 % | 4.8 / 2.9 % | 1.3 / 2.5 points | 0.84 / 0.79 | −0.10 to 0.21 |
 
-The 39 variants of J2, most of them blends of three drawings, are worth about 14. For the libraries made from the alphabet sheet the model ranks the
-characters well, where the plain count says nothing. For libraries of real sentence letters it is no better than the count: there almost every
-cut is different, so counting is enough. The model is always somewhat too low (1.5 to 5 points); why is not known.
+The 39 variants of J2, most of them blends of three drawings, are worth about 15. The model predicts the number of repeats better than the count for every
+library. It *ranks* the characters better only for the libraries made from the alphabet sheet. For real sentence letters (K4, v2, M1, M2) the
+count ranks them about as well: there almost every cut is different.
 
-**Proposed thresholds** (assumption): a character is *enough* when it is expected to repeat at most once within a line on a page of 25 lines, *thin* up to
-three times, else *too few*. With 17 training sentences 19 of the 34 character-fold pairs of K4 have too few variants. No study was found that
-says when readers notice repeated letters; the search was short and is not a proof that there is none. `status` and `report` still use the count (follow-up).
+The first version of this section reported predictions that were 1.5 to 5 points too low, without a known reason. Part of the reason was an error in the model: it gave every
+letter the full spread of the slow size and rotation walk, but in the engine the walk starts at zero with every word. With that corrected, the error for beta2 falls from 6.1 to 2.8 points,
+and v2 and beta2 are predicted without a clear bias. J2, K4, M1 and M2 stay 0.5 to 2.5 points too low; a likely reason is that the rules by which they choose or redraw variants are not in the model.
+
+**How often a hand repeats itself.** With the threshold from the train lines, 2.9 % of the same-character pairs in writer A's own held-out lines count as the same drawing
+(11 of 377, 95 % interval 1.3 to 4.7 %). For 63 print-like writers of IAM-OnDB the median is 2.8 % (interval 2.3 to 3.2 %, middle half of the writers 2.0 to 3.6 %, 19,510 pairs).
+
+**Thresholds.** The first proposal, at most one repeat of a character per page, fails for the writers themselves: `e` forms about 490 same-line pairs on a page of 25 German lines, so a
+hand repeats about 15 of them. The grades now count only what goes beyond 3 % of the pairs: up to 1 per page is *enough*, up to 3 *thin*, else *too few*. The 3 % are measured;
+the limits 1 and 3 are assumptions, because no study was found that says when readers notice repeated letters (the search was short and is not a proof that there is none).
+On our German sentences *enough* then means about 31 effective variants for `e`, 28 for `n`, 25 for `r`, `i` and `t`, 16 to 22 for `a`, `s`, `u`, `h`, `d` and `l`, and 3 or 4 for rare letters.
+The fixed targets of the guided sheets (6 and 3, Section 7.17) are far below that for the frequent letters and about right for the rare ones.
+
+**Use.** `penclone report` prints these grades for the library that `auto` renders with and for the sentence letters. `status` and the guided sheets keep the count: for sentence letters, which
+is what they count, the model ranks no better, and higher targets for frequent letters would mean many more sheets. Whether that is worth the writing time is a product decision.
 
 ### 7.13 Slow changes along a line and down a page
 

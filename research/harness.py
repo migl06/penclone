@@ -30,6 +30,7 @@ from measure_layout import measure  # noqa: E402
 from cut_checks import strip_specks  # noqa: E402
 from cut_defects import classify  # noqa: E402
 from joins import confirm, joined_cuts  # noqa: E402
+from variety import shape_vec  # noqa: E402
 from segment_v2 import agreement_gate, assign_lines, fitted_groups, local_baseline, segment, split_words  # noqa: E402
 
 CACHE = os.environ.get('PENCLONE_RESEARCH_CACHE', os.path.expanduser('~/.cache/penclone-research'))
@@ -199,23 +200,6 @@ def render(texts, glyphs, layout, seed, style, measured_spacing, xh_pt, man, leg
 
 
 # ------------------------------------------------------------------------------------------------ measurements
-
-def shape_vec(strokes, n=24):
-    """Blurred ink raster of one letter in em (x from its own left edge, y from -0.9 to 0.4), unit length."""
-    from scipy.ndimage import gaussian_filter
-    img = np.zeros((n, n))
-    x0 = min(s[:, 0].min() for s in strokes)
-    for s in strokes:
-        segs = zip(s[:-1], s[1:]) if len(s) > 1 else [(s[0], s[0])]
-        for a, b in segs:
-            for t in np.linspace(0, 1, max(2, int(np.hypot(*(b - a)) * 120))):
-                x, y = a + (b - a) * t
-                i, j = int((y + 0.9) / 1.3 * n), int((x - x0) / 1.0 * n)
-                if 0 <= i < n and 0 <= j < n:
-                    img[i, j] = 1
-    v = gaussian_filter(img, 0.8).ravel()
-    return v / (np.linalg.norm(v) or 1)
-
 
 def letters_em(occ, sc):
     """Letter occurrences in em at a FIXED scale (the train scale), baseline from the line fit."""

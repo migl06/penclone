@@ -34,10 +34,10 @@ from build_glyphs_v2 import ink_profile, line_baselines, XH_EM  # noqa: E402
 from cut_defects import MIN_N, SIZE_RANGE, SLANT_DEG, STUB_RATIO  # noqa: E402
 from measure_layout import measure  # noqa: E402
 from segment_v2 import assign_lines, segment, split_words  # noqa: E402
+from variety import distances, twin_distance  # noqa: E402
 
 RANGE = (2.5, 97.5)        # the writer's middle 95 %
 HEIGHT_POS_XH = 0.35       # bottom of a letter away from its usual height, in x-heights
-TWIN_PCT = 1               # two letters are a repeat when closer than this percentile of the writer's own pairs
 LINE_SLANT_SD = 2.0
 MIN_MARK_N = 3             # digits and marks are rare: a median of three
 CLASSES = ('stub', 'size', 'slant', 'height_pos', 'touch', 'gap', 'gap_mark', 'word_gap', 'repeat', 'line_slant', 'unread')
@@ -109,10 +109,6 @@ def shapes_by_char(L):
     return by
 
 
-def distances(V):
-    return np.sqrt(np.maximum(((V[:, None] - V[None]) ** 2).sum(2), 0))
-
-
 class Reference:
     """The writer's habits, from the train lines only."""
 
@@ -133,9 +129,9 @@ class Reference:
         self.word_gap = span([x for v in wgaps.values() for x in v])
         self.twin = {}
         for ch, vs in shapes_by_char(L).items():
-            if len(vs) >= 6:
-                D = distances(np.array([v for _, v in vs]))
-                self.twin[ch] = float(np.percentile(D[np.triu_indices(len(vs), 1)], TWIN_PCT))
+            d = twin_distance([v for _, v in vs])
+            if d is not None:
+                self.twin[ch] = d
         lean = list(self.lean(L).values())
         self.line_slant = (float(np.mean(lean)), float(np.std(lean, ddof=1))) if len(lean) >= 5 else None
 
