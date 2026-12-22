@@ -59,7 +59,7 @@ export const PUNCTUATION_CLOSE_TO_OPEN = Object.freeze(
  *   punctEnclosureClearance?: Record<string, {n: number, contexts: number, open: number[], close: number[],
  *     form?: EnclosureFormProfile}>,
  *   punct?: boolean, inspect?: boolean|{lo?: number, hi?: number}, continuation?: boolean,
- *   deck?: boolean, centreGaps?: boolean, separate?: number, clearanceScale?: number, units?: boolean}} Style
+ *   deck?: boolean, centreGaps?: boolean, separate?: number, clearanceScale?: number, units?: boolean, wordSpacing?: number}} Style
  *   clearance: quantiles (em) of the white between neighbouring letters, measured from the writer (else a fixed minimum);
  *   areaClearance / pairAreaClearance: quantiles (em) of weighted white area across shared ink bands;
  *   joins: join letters where the writer's variants were joined; widthSd / pressSd: pen width variation per letter / word;
@@ -74,6 +74,7 @@ export const PUNCTUATION_CLOSE_TO_OPEN = Object.freeze(
  *   units: choose the variants of a word together (planUnits): letters that followed each other in the writer's own words stay
  *   together with their real distance and join, other neighbours must fit in height, slant and join. Replaces `continuation`;
  *   needs a library with links (build_glyphs_v2.build with links), without them only the fit counts;
+ *   wordSpacing: 0 to 1, how much of the variation of the white between letters belongs to the whole word (0: every gap on its own);
  *   clearanceScale: factor on the measured clearances (calibration, e.g. for a library whose letters are narrower than the
  *   ones the clearance was measured on);
  *   separate: white (em) that the ink of a letter keeps from the previous one at least; no letter overlaps the one before
@@ -269,6 +270,20 @@ export function planUnits(lib, chars, pos, r, o = {}) {
   let j = prev.indexOf(Math.min(...prev));
   for (let k = chars.length - 1; k >= 0; k--) { out[k] = j; j = back[k][j]; }
   return out;
+}
+
+/** The standard normal distribution function (Abramowitz and Stegun 26.2.17). */
+function normalCdf(z) {
+  const t = 1 / (1 + 0.2316419 * Math.abs(z));
+  const tail = Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI)
+    * t * (0.319381530 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+  return z > 0 ? 1 - tail : tail;
+}
+
+/** Uniform draws that belong together: `share` of their (normal scale) variance is common to all of them, so that a word is written
+ * narrow or wide as a whole. Each single draw stays uniform, so the measured distribution is kept. */
+function sharedUniform(r, common, share) {
+  return normalCdf(Math.sqrt(share) * common + Math.sqrt(1 - share) * gauss(r));
 }
 
 /** A value from measured quantiles (equally spaced probabilities from 0 to 1), linearly interpolated. */
@@ -618,6 +633,7 @@ export function shapeWord(lib, text, o) {
   const st = o.style ?? {};
   const r = stream(o.seed, 'word', ...o.key);
   const rs = stream(o.seed, 'space', ...o.key);       // own stream: spacing does not change the letter shapes
+  const wordWide = st.wordSpacing ? gauss(stream(o.seed, 'space-word', ...o.key)) : 0;
   const press = Math.max(SHAPE.pressMin, Math.min(SHAPE.pressMax, 1 + gauss(r) * (st.pressSd ?? SHAPE.pressSd)));
   const penW = SHAPE.pen * (o.bold ? SHAPE.bold : 1) * press;
   const walk = { sz: 1, rot: 0 };
@@ -761,7 +777,7 @@ export function shapeWord(lib, text, o) {
       const pairedSample = pairedSpacing[i] === undefined ? sampled : pairedSpacing[i] - penW;
       const continuationClear = cont && prevV?.ng !== undefined ? prevV.ng - penW : undefined;
       const areaQ = letter && prevLetter && continuationClear === undefined ? areaQuantiles(prevChar, c, st) : undefined;
-      const areaSample = areaQ ? fromQuantiles(rs, areaQ) - penW : undefined;
+      const areaSample = areaQ ? (st.wordSpacing ? quantileAt(areaQ, sharedUniform(rs, wordWide, st.wordSpacing)) : fromQuantiles(rs, areaQ)) - penW : undefined;
       clear.push(continuationClear ?? areaSample ?? pairedSample);
       area.push(areaSample !== undefined);
       fallbackClear.push(sampled);

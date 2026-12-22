@@ -1017,6 +1017,24 @@ between penclone's lines and the writer's. *All* adds every candidate line (abou
 more there. The base (about 6 minutes) is thinner than a real first sheet (30 minutes). IAM-OnDB is English, on a whiteboard, and the writers were selected for separate letters. The error is a distance of ink shapes, not a
 reader's judgement. The budget, the split, the 10 % and the prior of the join frequencies are assumptions. The test with real writers, a separate session and two repetitions of the same sentences has not been done; #91 stays open for it.
 
+### 7.26 Letter gaps belong to the word
+
+The maintainer stopped the blind test of #62 early (no answers scored) and named one tell: gaps between letters inside a word that are too large or too small and never occur in
+their writing. The form mixed beta2 and M1, so the remark does not say which version showed it. `research/gap_variation.py` measures the white between letters on held-out lines (#161).
+
+**Table 24.** Writer A, 2 folds × 5 seeds, x-heights. *Word share*: part of the variance that belongs to the word (words with at least 3 gaps).
+
+| | writer | beta2 | M1 before | M1 now |
+|---|---|---|---|---|
+| smallest white, middle 95 % | -0.02 to 0.85 | 0.21 to 1.10 | 0.17 to 0.92 | 0.16 to 0.93 |
+| word share, smallest white | 8 % | 0 % | 0 % | 8 % |
+| word share, white area | 13 % | 2 % | 5 % | 13 % |
+
+beta2 leaves too many wide gaps; the combined library had mostly removed them, but drew every gap on its own. The writer writes a word narrow or wide as a whole: for the area the share is 13 %
+(bootstrap 3 to 23 %, p < 0.001 against gaps dealt out at random), for the smallest white 8 % (-2 to 19 %, p = 0.02). The renderer now gives the gaps of a word a common part
+(`wordSpacing` 0.3) and keeps their overall distribution. The strength was chosen on these same lines of one writer and is an assumption for others. The other counters and habits stay about the same
+(4 fresh seeds: gaps outside the range 5.8 % instead of 6.5 %, repeated drawings 3.6 % instead of 3.2 %, classifier 82 % instead of 85 %, inside its interval). Nobody has compared the two versions.
+
 ## 8 Discussion
 
 **Habits beat randomness.** Most of the gain came from matching measured habits (spacing, glyph size, use of every
