@@ -115,7 +115,7 @@ CONDITIONS = {
     # M1 is `--glyph-set combined` for a profile with an alphabet sheet, M2 for one without (its thin characters come from the
     # alphabet sheet as written, in place of the character sheets that such a profile would have)
     **{cid: dict(label=label, base='K7', glyphs='sentences', merge=True, mv=None, ms=True, narrow=1.0, cuts=cuts, fill=fill,
-                 style={**CONST_WIDTH, 'joins': True, 'centreGaps': True, 'wobble': 0, 'punct': True, 'units': True, 'separate': 0.025})
+                 style={**CONST_WIDTH, 'joins': True, 'centreGaps': True, 'wobble': 0, 'punct': True, 'units': True, 'separate': 0.025, 'wordSpacing': 0.3})
        for cid, label, cuts, fill in (
            ('M1', 'combined library, profile with an alphabet sheet', 'combined', 'v3'),
            ('M2', 'combined library, profile without an alphabet sheet', 'own', 'v1'),
