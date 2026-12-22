@@ -23,7 +23,7 @@ import numpy as np
 import pdf_strokes
 from segment_v2 import segment, agreement_gate, fitted_groups
 from cut_checks import settle_borders, strip_specks
-from shapes import raster
+from shapes import points_along, raster
 from scan_strokes import pages_from_scan
 import experimental
 import cut_defects
@@ -151,14 +151,17 @@ def ink_profile(strokes):
     n = int(round((y1 - y0) / bh))
     L, R = np.full(n, np.inf), np.full(n, -np.inf)
     for st in strokes:
-        pts = [st[0]]
-        for a, b in zip(st[:-1], st[1:]):
-            k = max(1, int(np.ceil(np.hypot(*(b - a)) / 0.015)))
-            pts += [a + (b - a) * t for t in np.linspace(0, 1, k + 1)[1:]]
-        for x, y in pts:
-            i = int((y - y0) // bh)
-            if 0 <= i < n:
-                L[i] = min(L[i], x); R[i] = max(R[i], x)
+        st = np.asarray(st, float)
+        pts = st[:1]
+        if len(st) > 1:
+            a, b = st[:-1], st[1:]
+            num = np.maximum(1, np.ceil(np.hypot(b[:, 0] - a[:, 0], b[:, 1] - a[:, 1]) / 0.015).astype(int)) + 1
+            along, first = points_along(a, b, num)
+            pts = np.concatenate([pts, np.delete(along, first, axis=0)])
+        i = ((pts[:, 1] - y0) // bh).astype(int)
+        k = (0 <= i) & (i < n)
+        np.minimum.at(L, i[k], pts[k, 0])
+        np.maximum.at(R, i[k], pts[k, 0])
     return L, R
 
 

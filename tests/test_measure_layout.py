@@ -3,6 +3,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'pipeline'))
 from measure_layout import robust_summary  # noqa: E402
+from test_shapes import test_shapes_equal_the_point_by_point_loop  # noqa: E402, F401 (CI runs this file)
 
 
 def test_line_slope_summary_trims_an_extreme_line():
