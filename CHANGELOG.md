@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Letter gaps that hold a word together (#161):** a word is now written narrow or wide as a whole, as one measured writer does, instead of drawing every gap on its own. The overall distribution of the gaps stays that of your samples. No rebuild is needed (`docs/paper/realism.md` 7.26).
+
 - **Fewer broken letters (#159):** letters that are only a piece (an `n` that is one bar) or hold a stroke of the letter before are left out. On synthetic writers the wrong letters fall from 57 to 45 of about 6,300, without an alphabet sheet from 119 to 100 of about 6,700. Run `penclone profile build NAME` to apply it.
 
 - **No more rings for colons (#156):** the dots of separately written `. : ; ! ?` are shrunk to the size of your periods in sentences if they are larger. Run `penclone profile build NAME` to apply it to an existing profile.

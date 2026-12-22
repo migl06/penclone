@@ -835,3 +835,17 @@ test('units: same seed, same page; editing a word leaves the other lines unchang
   assert.equal(a[0], b[0]); assert.equal(a[2], b[2]); assert.notEqual(a[1], b[1]);
   assert.notDeepEqual(a, draw('uni nun\ninnu uni\nniu', { joins: true }));
 });
+
+test('wordSpacing: the gaps of a word are narrow or wide together, their overall distribution stays', () => {
+  const q = Array.from({ length: 21 }, (_, i) => 0.1 + i * 0.01);
+  const words = (wordSpacing) => Array.from({ length: 400 }, (_, i) => shapeWord(lib, 'nunmnu', {
+    seed: 5, key: ['w', i], style: { clearance: q, areaClearance: q, jitter: 0, ...(wordSpacing ? { wordSpacing } : {}) },
+  }).spacing.clear.slice(1));
+  const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  const sd = (a) => { const m = mean(a); return Math.sqrt(mean(a.map((v) => (v - m) ** 2))); };
+  const own = words(0), shared = words(0.5);
+  assert.ok(sd(shared.map(mean)) > 1.4 * sd(own.map(mean)));
+  assert.ok(Math.abs(mean(shared.flat()) - mean(own.flat())) < 0.005);
+  assert.ok(Math.abs(sd(shared.flat()) / sd(own.flat()) - 1) < 0.1);
+  assert.deepEqual(words(0.5), shared);
+});
