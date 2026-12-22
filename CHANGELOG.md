@@ -9,6 +9,7 @@
 In short: every profile writes with the letters of your own sentences; `penclone setup` provides Python, and poppler is no longer needed; a profile can
 hold several sheets, and guided sheets add what it lacks; Windows works; ordinary mistakes end with one clear sentence. A blind test with several
 raters is still open, so there is no claim yet that readers find 0.2.0 more human than 0.1.0-beta.2.
+- **Fewer broken letters (#159):** letters that are only a piece (an `n` that is one bar) or hold a stroke of the letter before are left out. On synthetic writers the wrong letters fall from 57 to 45 of about 6,300, without an alphabet sheet from 119 to 100 of about 6,700. Run `penclone profile build NAME` to apply it.
 
 - **No more rings for colons (#156):** the dots of separately written `. : ; ! ?` are shrunk to the size of your periods in sentences if they are larger. Run `penclone profile build NAME` to apply it to an existing profile.
 

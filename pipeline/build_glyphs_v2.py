@@ -567,14 +567,41 @@ def floating(occ, sc):
     return [o['char'].isalnum() and r is not None and abs(y - r) > FLOAT_XH * XH_EM for o, y, r in zip(occ, bottoms, ref)]
 
 
+MIN_ODD = 8                # cuts of a character needed for the two limits below (assumption)
+NARROW = 0.35              # width below this share of the character's median: a piece of the letter (assumption)
+RARE_PARTS = 0.1           # more strokes than usual, in at most this share of the character's cuts: foreign ink (assumption)
+
+
+def odd_cuts(occ):
+    """For every cut: is this letter or digit only a piece (far too narrow), or does it hold a stroke that the writer's other cuts of
+    the character do not have (#159)? Needs MIN_ODD cuts of the character. A shape distance to the other cuts was tried instead: it
+    mostly picks sound but unusual letters."""
+    by = {}
+    for o in occ:
+        a = np.concatenate(o['strokes'])
+        by.setdefault(o['char'], []).append((float(np.ptp(a[:, 0])), len(o['strokes'])))
+    out = []
+    for o in occ:
+        all_cuts = by[o['char']]
+        if not o['char'].isalnum() or len(all_cuts) < MIN_ODD:
+            out.append(False)
+            continue
+        width, parts = float(np.ptp(np.concatenate(o['strokes'])[:, 0])), len(o['strokes'])
+        counts = [n for _, n in all_cuts]
+        rare = sum(n >= parts for n in counts) <= RARE_PARTS * len(counts) and parts > np.median(counts)
+        out.append(bool(rare or width < NARROW * np.median([w for w, _ in all_cuts])))
+    return out
+
+
 def clean_cuts(occ, T, sc):
     """The letters of the combined library (#65) among settled cuts: (kept, rejected). A cut is kept when the counters find no
-    defect in it (cut_defects) and it stands at its usual height (floating), or when it is joined to its neighbour and no pen lift explains the ink as well (joins). The
+    defect in it (cut_defects), it stands at its usual height (floating) and is neither a piece nor holds foreign ink (odd_cuts), or when it is joined to its neighbour and no pen lift explains the ink as well (joins). The
     agreement gate would drop every word with joined letters and with it a part of the writer's own variation."""
     from joins import confirm, joined_cuts
     occ = confirm(occ, T, sc)
     pairs = joined_cuts(occ)
-    ok = [not (bad or off) or (o['word'], o['ci']) in pairs for o, bad, off in zip(occ, cut_defects.classify(occ), floating(occ, sc))]
+    ok = [not (bad or off or odd) or (o['word'], o['ci']) in pairs
+          for o, bad, off, odd in zip(occ, cut_defects.classify(occ), floating(occ, sc), odd_cuts(occ))]
     return [o for o, k in zip(occ, ok) if k], [o for o, k in zip(occ, ok) if not k]
 
 
