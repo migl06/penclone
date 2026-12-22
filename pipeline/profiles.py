@@ -242,6 +242,24 @@ def add_sample_v2(name, pdf, manifest):
     return P, sid
 
 
+def notes_library(P):
+    """The letters that notes are compared with: the alphabet sheet and the first written sheet, as build_glyphs_v2.py takes them."""
+    import contextlib
+    import io
+    import notes
+    from build_glyphs_v2 import own_templates, sheet_occurrences
+    s = next(x for x in P['sources'] if is_v2(x))
+    alphabet = {}
+    if os.path.isfile(glyphs_path(P)):
+        with open(glyphs_path(P), encoding='utf-8') as f:
+            alphabet = json.load(f)
+    with open(os.path.join(source_dir(P, s['id']), 'sheet.json'), encoding='utf-8') as f:
+        man = json.load(f)
+    with contextlib.redirect_stdout(io.StringIO()):
+        occ = sheet_occurrences(written_file(P, s['id']), man, glyphs_path(P) if alphabet else None)[0]
+    return notes.library(alphabet, own_templates(occ))
+
+
 def add_notes(name, file, text):
     """Add the writer's own notes (vector PDF or penclone capture) with a text of what they say. Only the lines that fit the text
     are stored; nothing is written when no line fits. Returns (profile, source id)."""
@@ -251,8 +269,7 @@ def add_notes(name, file, text):
         sys.exit('notes must be a PDF with pen strokes from a tablet, or a penclone capture; scans and photos are not supported')
     if not any(is_v2(s) for s in P['sources']):
         sys.exit(f'profile {name} has no written sample sheet yet; the letters of the notes are found with the letters of the sheet')
-    library = next((fn for fn in (glyphs_path(P), os.path.join(P['_dir'], 'glyphs-v2.json')) if os.path.isfile(fn)), None)
-    if library is None:
+    if not os.path.isfile(os.path.join(P['_dir'], 'glyphs-v2.json')):
         sys.exit(f'profile {name} is not built yet; run: build {name}')
     digest = new_file(P, file)
     import notes                # needs numpy, which profile management otherwise does not
@@ -274,8 +291,7 @@ def add_notes(name, file, text):
             sys.exit(f'{os.path.basename(file)} is not a penclone capture file')
     if not any(pages.values()):
         sys.exit(f'{os.path.basename(file)} has no pen strokes; scans and photos are not supported')
-    with open(library, encoding='utf-8') as f:
-        lines, _ = notes.align(pages, words, json.load(f))
+    lines, _ = notes.align(pages, words, notes_library(P))
     used = {}
     for r in lines:
         if r['text'] is not None:

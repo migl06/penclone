@@ -574,6 +574,10 @@ def cut_letters(pages, man, templates=None, limit=0.9, gate=True, lines=None, co
             strict = segment(pages, man, lines=lines, groups=words)[0]
             occ, strict = clean(occ, xh), clean(strict, xh)
             occ, unsettled = settle_borders(occ, strict, T, line_baselines(occ), sc)
+            if man.get('sheet') == 'notes':          # the text may have a typing error: the ink has to look like the letter
+                from notes import clear_letters
+                occ, unclear = clear_letters(occ, pages, man, templates, sc)
+                unsettled += unclear
             if combined:
                 kept, dropped = clean_cuts(occ, T, sc)
             occ, rejected = agreement_gate(occ, strict)
@@ -646,11 +650,13 @@ def main():
     sheets = []
     for pdf, manifest in zip(a.pdf, a.manifest):
         man = json.load(open(manifest, encoding='utf-8'))
-        if man.get('sheet') == 'notes' and not a.templates:
-            # notes always pass the agreement gate, which needs templates: the letters of the sheets before them
+        if man.get('sheet') == 'notes':
+            # notes always pass the agreement gate, with the letters that found their lines (profiles.notes_library)
             if not sheets:
-                ap.error('notes need --templates or a written sheet before them')
-            occ, st = cut_letters(pages_from_pdf(pdf, 0, man), man, own_templates(sheets[0][0]), a.limit, combined=bool(a.combined_out))
+                ap.error('notes need a written sheet before them')
+            from notes import library
+            alphabet = json.load(open(a.templates, encoding='utf-8')) if a.templates else {}
+            occ, st = cut_letters(pages_from_pdf(pdf, 0, man), man, library(alphabet, own_templates(sheets[0][0])), a.limit, combined=bool(a.combined_out))
         else:
             occ, st = sheet_occurrences(pdf, man, a.templates, a.limit, gate=not a.no_gate, combined=bool(a.combined_out))
         sheets.append((occ, st, man))

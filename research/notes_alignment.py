@@ -85,12 +85,14 @@ def trial(style, seed):
     pages = {p: [np.round(s, 3) for s in S] for p, S in pages.items()}
     owner = {tuple(np.round(p, 3)): o for p, o in owner.items()}
     library = writers.Writer(style, seed + 50).templates(set(''.join(t for t, _, _ in ink) + ''.join(text)) - {' '})
-    report, _ = notes.align(pages, text, library)
+    # real notes hold words that the vocabulary does not know, so the words of this ink do not compete either
+    vocabulary = {w for t in POOL + MORE for w in t.split()} - {w for t, _, _ in ink for w in t.split()}
+    report, _ = notes.align(pages, text, library, vocabulary)
     known = lambda S: Counter(o for s in S for p in s if (o := owner.get(tuple(p))) and o != writers.STRAY)
     lines, cuts = Counter(), Counter()
     for r in report:
         li = Counter(o[0] for o in known(pages[r['page']][i] for i in r['strokes']).elements()).most_common(1)[0][0]
-        right = r['text'] == ink[li][0]
+        right = r['text'] is not None and r['text'].replace(' ', '') == ink[li][0].replace(' ', '')     # a split word keeps its letters
         kind = ink[li][1]
         lines[(kind, 'skipped' if r['text'] is None else 'used' if right and kind in HARMLESS else 'used wrongly')] += 1
     capture, used = notes.manifest(pages, report)

@@ -8,30 +8,36 @@ Method (print handwriting, lines about level):
   1. strokes -> lines: peaks of the ink along y; ruled lines and grids of the paper are dropped, dots go to the nearest letter
   2. lines -> words of the text, for all lines at once: dynamic programming over the text, with the shape costs of cut_checks.
      A line may hold any run of words after the previous one; a line of ink may be left out and words of the text may be left out
-  3. a line is used only if every word on it fits and the gaps between its letters agree with the spaces of the text. Everything
+  3. a line is used only if no other word fits its ink clearly better: replacing, adding or leaving out one word of the text must
+     not make the line cheaper (`doubt`). The costs of this step compare the directions of the strokes, not only the ink. Everything
      else (a word more or less, crossed-out words, formulas, drawings) is skipped as a whole line and reported
-Every limit is an assumption, set with synthetic writers (tests/test_notes.py); no real notes have been measured yet.
+  4. a letter is kept only if its ink looks like it and not clearly more like another letter (`clear_letters`): typing errors
+SKIP_COST, DOUBT_LIMIT and LETTER_LIMIT were set on half a sheet of one writer (docs/paper/realism.md 7.21), the other limits are assumptions.
 """
 import unicodedata
 
 import numpy as np
+from scipy.ndimage import gaussian_filter
 
-from align_v2 import MAX_GROUP, Templates, cut_stroke
+import sentences_de
+from align_v2 import MAX_GROUP, NO_TEMPLATE_COST, Templates, cut_stroke
 from cut_checks import GAP_W, _cost_table, _samples
 from segment_v2 import local_baseline
 from svg_strokes import xclusters
 
 NOTES = 'notes'
 RULE_SHARE = 0.5           # a straight level or upright stroke this long, as a share of the writing on the page, is paper
-SKIP_COST = 0.55           # mean cost per piece of ink from which leaving a line out is cheaper than matching it
+SKIP_COST = 0.75           # mean cost per piece of ink from which leaving a line out is cheaper than matching it
 WORD_SKIP = 0.6            # cost of a word of the text that no line holds
-WORD_LIMIT = 0.75          # largest mean cost of one word on a line that is used
-WORD_REGRET = 0.13         # ... and largest mean cost above the best character for the same ink: another word of about the same width
+DOUBT_LIMIT = 0.2          # largest cost that another word may save on a line that is used
 SCALES = (0.75, 0.85, 0.95, 1.05, 1.2, 1.35)    # sizes that are tried, times the first guess of the x-height
 SCALE_LINES = 8            # lines used to choose the size
 KNOWN_SHARE = 0.8          # share of the characters of a line that the library must hold; the others are not checked
 MAX_ATOMS = 400            # more pieces in one line are a drawing
+LETTER_LIMIT = 0.06        # largest cost that another small letter may save on the ink of one letter that is kept
 TEMPLATES = 8              # letters per character that are compared
+GRID, WIDTH_W, SPACE_W = 12, 0.15, 0.5      # stroke directions: size of the map, weight of the width, weight of the gaps between letters
+MAX_WORD_INK = 48          # pieces of ink that one word of the competition may cover
 
 
 def read_words(fn):
@@ -46,6 +52,11 @@ def read_words(fn):
 def few(glyphs, n=TEMPLATES):
     """At most n letters per character, evenly spread over the library."""
     return {c: [v[i] for i in sorted({int(x) for x in np.linspace(0, len(v) - 1, n)})] for c, v in glyphs.items() if v}
+
+
+def library(alphabet, sentences):
+    """The letters that notes are compared with: a few of the alphabet sheet and more from written sentences, which look like notes."""
+    return {c: few(alphabet, 4).get(c, []) + few(sentences, 8).get(c, []) for c in {*alphabet, *sentences}}
 
 
 def _size(s):
@@ -199,35 +210,159 @@ def match(lines, shapes, words, kinds, gap):
     return out[::-1]
 
 
-def word_costs(found, shape, words, kinds, known):
-    """[(mean cost per piece of ink, how much of it the best character for every letter would save)] of the words on one line.
-    Characters that the library does not hold cannot be compared and are left out."""
-    s, e, parts = found
-    out, at = [], 0
-    for w in words[s:e]:
-        P = parts[at:at + len(w)]; at += len(w)
-        see = [(a, b, kinds.index(c)) for (a, b), c in zip(P, w) if c in known]
-        n = max(sum(b - a for a, b, _ in see), 1)
-        cost = sum((b - a) * shape[a, b - a, c] for a, b, c in see) / n
-        out.append((cost, cost - sum((b - a) * shape[a, b - a].min() for a, b, _ in see) / n))
+def _directions(s):
+    """[(x, y, direction, length)] of short pieces of a stroke (em)."""
+    s = np.asarray(s, float)
+    if len(s) < 2:
+        return np.zeros((0, 4))
+    out = []
+    for a, b in zip(s[:-1], s[1:]):
+        length = np.hypot(*(b - a))
+        n = max(1, int(np.ceil(length / 0.02)))
+        out.append(np.c_[a + (b - a) * ((np.arange(n) + 0.5)[:, None] / n), np.full(n, np.arctan2(*(b - a)[::-1])), np.full(n, length / n)])
+    return np.concatenate(out)
+
+
+def _direction_map(P):
+    """(unit vector, log of the width): the ink in four directions on a small blurred grid; the height on the line counts."""
+    x0, x1 = P[:, 0].min(), P[:, 0].max()
+    x = (P[:, 0] - (x0 + x1) / 2) / max(x1 - x0, 0.25) + 0.5
+    col = np.rint(np.clip(x * (GRID - 3) + 1, 0, GRID - 1)).astype(int)
+    row = np.rint(np.clip((P[:, 1] + 0.9) / 1.2 * (GRID - 1), 0, GRID - 1)).astype(int)
+    turn = P[:, 2] % np.pi / np.pi * 4
+    d, part = turn.astype(int) % 4, turn % 1
+    maps = np.zeros((4, GRID, GRID))
+    np.add.at(maps, (d, row, col), P[:, 3] * (1 - part))
+    np.add.at(maps, ((d + 1) % 4, row, col), P[:, 3] * part)
+    v = np.sqrt(gaussian_filter(maps, (0, 1, 1))).ravel()
+    return v / max(np.linalg.norm(v), 1e-9), np.log(max(x1 - x0, 0.04))
+
+
+class Directions:
+    """How well ink fits every character, by the directions of its strokes. Tells words apart that _cost_table does not."""
+    def __init__(self, glyphs, kinds):
+        self.kinds = kinds
+        items = [(kinds.index(c), _direction_map(np.concatenate([_directions(s) for s in g['s']])))
+                 for c, v in glyphs.items() if c in kinds for g in v if any(len(s) > 1 for s in g['s'])]
+        self.of = np.array([c for c, _ in items], int)
+        self.maps, self.widths = np.array([m for _, (m, _) in items]), np.array([w for _, (_, w) in items])
+        self.missing = sorted(set(range(len(kinds))) - set(self.of.tolist()))
+
+    def costs(self, P):
+        if not len(P) or not len(self.of):
+            return np.full(len(self.kinds), NO_TEMPLATE_COST)
+        v, w = _direction_map(P)
+        out = np.full(len(self.kinds), 9.0)
+        np.minimum.at(out, self.of, 1 - self.maps @ v + WIDTH_W * np.abs(self.widths - w))
+        out[self.missing] = np.median(out[out < 9])        # unknown characters neither help nor harm
+        return out
+
+    def shapes(self, ln, sc):
+        """The table of Line.shapes."""
+        ink = [_directions(a * sc) for a in ln.atoms]
+        base = [ln.base(float(a[:, 0].mean())) * sc for a in ln.atoms]
+        out = np.full((ln.m, MAX_GROUP + 1, len(self.kinds)), np.inf)
+        for i in range(ln.m):
+            for k in range(1, min(MAX_GROUP, ln.m - i) + 1):
+                out[i, k] = self.costs(np.concatenate(ink[i:i + k]) - [0, base[i + (k - 1) // 2], 0, 0])
+        return out
+
+
+def _gap_costs(ln, gap):
+    """Cost in front of every piece of ink if a new word starts there, and if the word goes on."""
+    wide = np.clip(ln.gap / gap, 0, 2)
+    space, inside = SPACE_W * np.maximum(1 - wide, 0), SPACE_W * np.maximum(wide - 1, 0)
+    space[0] = 0.0
+    return space, inside
+
+
+def rivals(ln, shape, words, kinds, gap):
+    """(m + 1, m + 1): the cost of the ink a..b-1 as the cheapest of these words."""
+    m, (space, inside) = ln.m, _gap_costs(ln, gap)
+    out = np.full((m + 1, m + 1), np.inf)
+    by_length = {}
+    for w in words:
+        by_length.setdefault(len(w), []).append([kinds.index(c) for c in w])
+    end = np.arange(m)[:, None] + np.arange(MAX_WORD_INK + 1)              # start, pieces used so far -> piece that comes next
+    ok, at = end < m, np.minimum(end, m - 1)
+    shape = np.concatenate([shape, np.full((1, *shape.shape[1:]), np.inf)])
+    for n, group in by_length.items():
+        chars = np.array(group)
+        cur = np.full((len(chars), m, MAX_WORD_INK + 1), np.inf)           # word, start, pieces used
+        cur[:, :, 0] = 0
+        for j in range(n):
+            new = np.full_like(cur, np.inf)
+            before = cur + (np.where(ok, inside[at], np.inf) if j else 0)
+            for k in range(1, min(MAX_GROUP, MAX_WORD_INK) + 1):
+                step = k * shape[:, k][:, chars[:, j]].T                   # word, first piece
+                np.minimum(new[:, :, k:], before[:, :, :-k] + step[:, np.where(ok, end, m)[:, :-k]], out=new[:, :, k:])
+            cur = new
+        best = cur.min(0)
+        for a in range(m):
+            b = np.arange(min(MAX_WORD_INK, m - a) + 1)
+            out[a, a + b] = np.minimum(out[a, a + b], best[a, b])
+    out[:m] += space[:, None]
     return out
 
 
-def gaps_agree(found, ln, words, gap):
-    """Do the wide gaps of the ink lie where the text has its spaces? A word that is only in the ink leaves a gap inside a word."""
-    s, e, parts = found
-    first = set(np.cumsum([len(w) for w in words[s:e]])[:-1].tolist())
-    spaces = {parts[j][0] for j in first}
-    inside = [g for i, g in enumerate(ln.gap) if i and i not in spaces]
-    return all(ln.gap[i] > 0.6 * gap for i in spaces) and max(inside, default=0.0) < 1.5 * gap
+def doubt(ln, shape, rival, words, kinds, gap):
+    """How much cheaper the ink gets when one word of the text is replaced, added or left out; below 0 if the text is the best."""
+    m, edges = ln.m, _gap_costs(ln, gap)
+
+    def ways(words, back):
+        """cost of the ink before (back: from) every piece, for the first (last) 0, 1, ... words"""
+        out = [np.full(m + 1, np.inf)]
+        out[0][m if back else 0] = 0.0
+        for w in words[::-1] if back else words:
+            cur = out[-1]
+            for j in range(len(w))[::-1 if back else 1]:
+                new, edge, c = np.full(m + 1, np.inf), edges[j > 0], kinds.index(w[j])
+                for k in range(1, min(MAX_GROUP, m) + 1):
+                    cost = k * shape[:m - k + 1, k, c] + edge[:m - k + 1]
+                    if back:
+                        new[:m - k + 1] = np.minimum(new[:m - k + 1], cur[k:] + cost)
+                    else:
+                        new[k:] = np.minimum(new[k:], cur[:m - k + 1] + cost)
+                cur = new
+            out.append(cur)
+        return out[::-1] if back else out
+
+    before, after, n = ways(words, False), ways(words, True), len(words)
+    own = before[n][m]
+    if not np.isfinite(own):
+        return np.inf
+    replaced = min((before[k][:, None] + rival + after[k + 1]).min() for k in range(n))
+    added = min((before[k][:, None] + rival + after[k]).min() for k in range(n + 1))
+    left_out = min((before[k] + after[k + 1]).min() for k in range(n))
+    return float(own - min(replaced, added, left_out))
 
 
-def align(pages, words, glyphs):
-    """pages: {page: strokes}; words: the text; glyphs: a glyph library of the writer.
-    Returns (lines, xheight in pt). Every line of ink is in it: {page, strokes (indices), text, why}; why is None for a line that
-    is used, else the reason why it is skipped (text is then None)."""
+def clear_letters(occ, pages, man, glyphs, sc):
+    """(cuts whose ink is clearly not another small letter, the others); sc: em per pt. Signs and digits pass unchecked."""
+    kinds = sorted(c for c, v in glyphs.items() if v)
+    directions, base, kept, unclear = Directions(few(glyphs, 12), kinds), {}, [], []
+    for o in occ:
+        if o['line'] not in base:
+            ln = man['lines'][o['line']]
+            base[o['line']] = local_baseline(pages[ln['page']], ln['strokes'])
+        P = np.concatenate([_directions(np.asarray(s, float) * sc) for s in o['strokes']])
+        rest = [i for i, c in enumerate(kinds) if c.isalpha() and c.islower() and c != o['char'].lower()]
+        if o['char'].isalpha() and o['char'] in kinds and rest and len(P):
+            cost = directions.costs(P - [0, base[o['line']](float(P[:, 0].mean()) / sc) * sc, 0, 0])
+            if cost[kinds.index(o['char'])] > cost[rest].min() + LETTER_LIMIT:
+                unclear.append(o)
+                continue
+        kept.append(o)
+    return kept, unclear
+
+
+def align(pages, words, glyphs, vocabulary=None):
+    """pages: {page: strokes}; words: the text; glyphs: a glyph library of the writer; vocabulary: the words that compete with
+    those of the text (default: the sentences of the sample sheets).
+    Returns (lines, xheight in pt). Every line of ink is in it: {page, strokes (indices), text, why, doubt}; why is None for a
+    line that is used, else the reason why it is skipped (text is then None)."""
     rows = [(p, idx) for p in sorted(pages) for idx in find_lines(pages[p])]
-    report = [{'page': p, 'strokes': idx, 'text': None, 'why': None} for p, idx in rows]
+    report = [{'page': p, 'strokes': idx, 'text': None, 'why': None, 'doubt': None} for p, idx in rows]
     known = {c for c, v in glyphs.items() if v}
     if not rows or not words:
         return report, None
@@ -241,6 +376,9 @@ def align(pages, words, glyphs):
     guess = float(np.median(tops))
     if not guess > 0:
         return report, None
+    if vocabulary is None:
+        vocabulary = {w for t in sentences_de.POOL + sentences_de.MORE for w in t.split()}
+    vocabulary = sorted(w for w in vocabulary if known.issuperset(w))
     kinds = sorted({c for w in words for c in w} | known)
     costs = _cost_table(Templates(few(glyphs)), kinds)
     todo = []
@@ -259,20 +397,21 @@ def align(pages, words, glyphs):
     shapes = [ln.shapes(costs, len(kinds), 0.42 / xh) for ln in lines]
     gap = word_gap(lines)
     found = match(lines, shapes, words, kinds, gap)
-    fits = [word_costs(f, s, words, kinds, known) if f else [] for f, s in zip(found, shapes)]
-    for (r, ln), f, cost in zip(todo, found, fits):
+    directions = Directions(few(glyphs, 12), kinds)
+    for (r, ln), f in zip(todo, found):
         if struck(ln.strokes, ln.idx, xh):
             r['why'] = 'crossed out or underlined'
         elif f is None:
             r['why'] = 'no part of the text fits'
         elif np.mean([c in known for w in words[f[0]:f[1]] for c in w]) < KNOWN_SHARE:
             r['why'] = 'too many characters that the profile does not have'
-        elif any(c > WORD_LIMIT or more > WORD_REGRET for c, more in cost):
-            r['why'] = 'a word does not fit the text'
-        elif not gaps_agree(f, ln, words, gap):
-            r['why'] = 'the gaps do not fit the words'
         else:
-            r['text'] = ' '.join(words[f[0]:f[1]])
+            shape, text = directions.shapes(ln, 0.42 / xh), words[f[0]:f[1]]
+            r['doubt'] = doubt(ln, shape, rivals(ln, shape, vocabulary, kinds, gap), text, kinds, gap)
+            if r['doubt'] > DOUBT_LIMIT:
+                r['why'] = 'other words fit better than the text'
+            else:
+                r['text'] = ' '.join(text)
     return report, xh
 
 
