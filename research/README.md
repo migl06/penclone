@@ -59,6 +59,12 @@ Joins are read with the stricter test of `pipeline/joins.py` (a pen lift must no
 `--first-seed N` repeats a result with fresh random draws. The condition `beta2` is what `penclone render` of 0.1.0-beta.2 writes by default,
 `v2` what it writes for a profile without an alphabet sheet, and `M1` and `M2` are the combined library (#65) for these two kinds of profile.
 
+## How varied a library is (#72)
+
+`python3 research/coverage.py PROFILE [--conditions beta2,J2,K4,v2,M1,M2] [--out FILE]` checks the model behind the variety section of
+`penclone report` (`pipeline/variety.py`): predicted against drawn repeats on the held-out sentences, next to what a plain count predicts.
+`--iam N` instead measures how often print-like writers of IAM-OnDB repeat a letter themselves (needs `iam-survey.json` from `run_iam.py`; about 20 minutes).
+
 ## Blind test with several raters (#62)
 
 1. `python3 research/blind_test.py PROFILE --conditions beta2,NEW` writes four forms (HTML, `--forms N` for more raters) and their keys into the cache folder. No

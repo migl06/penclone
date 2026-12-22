@@ -1,65 +1,158 @@
 {
  "threshold": "closest 1 % of the writer's own pairs",
  "seeds": 5,
+ "writer": {
+  "repeats": 11,
+  "pairs": 377,
+  "rate": 0.0292,
+  "ci": [
+   0.0134,
+   0.0469
+  ]
+ },
  "conditions": {
   "beta2": {
-   "median_variants": 3.0,
-   "median_effective": 3.0,
-   "predicted": 0.4054,
-   "drawn": 0.4567,
-   "mean_abs_error": 0.0608,
-   "rank_correlation": 0.881,
-   "rank_correlation_count_only": 0.0,
    "characters": 29,
+   "median_variants": 3.0,
+   "median_effective": 2.8,
+   "drawn": 0.4567,
+   "predicted": 0.4676,
+   "predicted_by_count": 0.3357,
+   "mean_abs_error": 0.0279,
+   "mean_abs_error_count": 0.1849,
+   "rank_correlation": 0.888,
+   "rank_correlation_count": 0.0,
+   "rank_correlation_gain_ci": [
+    0.64,
+    1.05
+   ],
    "grades": {
     "too few": 28,
     "enough": 6
    }
   },
-  "B6": {
-   "median_variants": 13.0,
-   "median_effective": 13.5,
-   "predicted": 0.0198,
-   "drawn": 0.0354,
-   "mean_abs_error": 0.0181,
-   "rank_correlation": 0.47,
-   "rank_correlation_count_only": 0.483,
-   "characters": 29,
-   "grades": {
-    "thin": 8,
-    "enough": 22,
-    "too few": 4
-   }
-  },
   "J2": {
-   "median_variants": 39.0,
-   "median_effective": 14.1,
-   "predicted": 0.1232,
-   "drawn": 0.1457,
-   "mean_abs_error": 0.0269,
-   "rank_correlation": 0.936,
-   "rank_correlation_count_only": -0.113,
    "characters": 29,
+   "median_variants": 39.0,
+   "median_effective": 14.6,
+   "drawn": 0.1457,
+   "predicted": 0.1211,
+   "predicted_by_count": 0.0257,
+   "mean_abs_error": 0.0275,
+   "mean_abs_error_count": 0.1217,
+   "rank_correlation": 0.951,
+   "rank_correlation_count": -0.113,
+   "rank_correlation_gain_ci": [
+    0.89,
+    1.24
+   ],
    "grades": {
-    "too few": 15,
-    "enough": 8,
-    "thin": 11
+    "too few": 8,
+    "enough": 18,
+    "thin": 8
    }
   },
   "K4": {
-   "median_variants": 12.0,
-   "median_effective": 12.8,
-   "predicted": 0.066,
-   "drawn": 0.0805,
-   "mean_abs_error": 0.0218,
-   "rank_correlation": 0.58,
-   "rank_correlation_count_only": 0.575,
    "characters": 29,
+   "median_variants": 12.0,
+   "median_effective": 12.9,
+   "drawn": 0.0799,
+   "predicted": 0.0663,
+   "predicted_by_count": 0.0513,
+   "mean_abs_error": 0.0214,
+   "mean_abs_error_count": 0.0317,
+   "rank_correlation": 0.584,
+   "rank_correlation_count": 0.582,
+   "rank_correlation_gain_ci": [
+    -0.16,
+    0.16
+   ],
    "grades": {
-    "too few": 19,
-    "enough": 7,
-    "thin": 8
+    "too few": 10,
+    "thin": 14,
+    "enough": 10
+   }
+  },
+  "v2": {
+   "characters": 29,
+   "median_variants": 15.0,
+   "median_effective": 14.1,
+   "drawn": 0.0626,
+   "predicted": 0.0635,
+   "predicted_by_count": 0.0494,
+   "mean_abs_error": 0.0131,
+   "mean_abs_error_count": 0.0232,
+   "rank_correlation": 0.828,
+   "rank_correlation_count": 0.756,
+   "rank_correlation_gain_ci": [
+    -0.1,
+    0.25
+   ],
+   "grades": {
+    "thin": 16,
+    "too few": 7,
+    "enough": 11
+   }
+  },
+  "M1": {
+   "characters": 29,
+   "median_variants": 16.0,
+   "median_effective": 13.4,
+   "drawn": 0.0646,
+   "predicted": 0.0575,
+   "predicted_by_count": 0.0393,
+   "mean_abs_error": 0.0206,
+   "mean_abs_error_count": 0.0297,
+   "rank_correlation": 0.653,
+   "rank_correlation_count": 0.746,
+   "rank_correlation_gain_ci": [
+    -0.33,
+    0.11
+   ],
+   "grades": {
+    "too few": 6,
+    "enough": 13,
+    "thin": 15
+   }
+  },
+  "M2": {
+   "characters": 29,
+   "median_variants": 23.0,
+   "median_effective": 18.1,
+   "drawn": 0.0524,
+   "predicted": 0.0476,
+   "predicted_by_count": 0.0293,
+   "mean_abs_error": 0.0132,
+   "mean_abs_error_count": 0.0247,
+   "rank_correlation": 0.839,
+   "rank_correlation_count": 0.79,
+   "rank_correlation_gain_ci": [
+    -0.1,
+    0.21
+   ],
+   "grades": {
+    "thin": 14,
+    "too few": 4,
+    "enough": 16
    }
   }
+ },
+ "own_rate_iam": {
+  "writers": 63,
+  "pairs": 19510,
+  "median": 0.0283,
+  "median_ci": [
+   0.0233,
+   0.0324
+  ],
+  "middle_half": [
+   0.0204,
+   0.0361
+  ],
+  "middle_80": [
+   0.0158,
+   0.0407
+  ],
+  "pooled": 0.0278
  }
 }

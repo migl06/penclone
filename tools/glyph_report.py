@@ -130,6 +130,49 @@ def gate_report(profile_dir):
     print('  (character: found / rejected by the gate / kept)\n')
 
 
+def variety_report(P, auto):
+    """How often a page repeats a letter with the library that auto renders with, and with the sentence letters (v2) if those differ
+    (pipeline/variety.py, #72). Nothing is printed without sentence letters: they say how much the writer's own letters vary."""
+    import profiles
+    import sentences_de
+    import sentences_en
+    import variety
+
+    def read(fn):
+        fn = os.path.join(P['_dir'], fn)
+        if not os.path.isfile(fn):
+            return {}
+        with open(fn, encoding='utf-8') as f:
+            return json.load(f)
+    cuts, chars = read('glyphs-v2.json'), read('glyphs-chars.json')
+    if not cuts:
+        return
+    lang = P.get('preferences', {}).get('lang') or (P.get('languages') or ['de'])[0]
+    lines = (sentences_en if lang == 'en' else sentences_de).POOL
+    join = lambda G: {c: G.get(c, []) + chars.get(c, []) for c in {**G, **chars}}       # as loadLibrary in engine/glyphs.js
+    libs = [('v2', join(cuts))]
+    if auto == 'combined':
+        libs = [('combined', profiles.combined_library(P))]
+    elif auto == 'v1':
+        libs.insert(0, ('v1', join(read('glyphs.json'))))
+    for i, (label, G) in enumerate(libs):
+        r = variety.judge(G, cuts, lines)
+        if not r['chars']:
+            print(f'=== Variety: not judged, no letter has {variety.MIN_CUTS} cuts from sentences yet ===\n')
+            return
+        print(f'=== Variety of {label}{" (auto renders with it)" if not i else f" (--glyph-set {label})"} ===')
+        print(f'  Predicted for a page of {variety.PAGE_LINES} lines: look-alike pairs of a letter within one line, next to those by hand.')
+        for name in ('too few', 'thin'):
+            for c in r['grades'][name]:
+                p, page = r['chars'][c], variety.PAGE_LINES / len(lines)
+                print(f"  {name:8s}{c}  {p['variants']} variants, worth {min(p['effective'], p['variants']):.0f}: "
+                      f"{p['repeats'] * page:.0f} look-alike pairs, by hand about {variety.OWN_RATE * p['pairs'] * page:.0f}")
+        print('  enough  ' + (' '.join(sorted(r['grades']['enough'])) or 'none'))
+        if r['unknown']:
+            print(f"  not judged (fewer than {variety.MIN_CUTS} cuts from sentences): {' '.join(r['unknown'])}")
+        print()
+
+
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('glyphs', nargs='?', help='glyph JSON (or use --profile)')
@@ -169,6 +212,7 @@ if __name__ == '__main__':
         print('auto renders with:', auto_desc)
         print()
         gate_report(d)
+        variety_report(P, a.auto or primary)
         loaded = {}
         for label, fname, fpath in sets:
             with open(fpath, encoding='utf-8') as f:
