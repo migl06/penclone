@@ -841,6 +841,18 @@ one-hand pairs, because a hand changes a little from form to form. Two limits: t
 differ more than the first row shows; and two writers or a planted change are not two styles of one writer. Pooling therefore stays the default until a second source of the
 same writer (#93) is measured. A verdict *separate* says that the letters differ, not that readers would notice it in the output.
 
+### 7.21 Finding notes in a known text
+
+`pipeline/notes.py` matches lines of ink to a text and uses only lines on which every word fits (#93). **It does not work on real writing yet.**
+
+*Synthetic writers* (`research/notes_alignment.py`, 4 styles, seeds not used for the limits, `research/results/notes-alignment-93.json`): 99 of 112 unchanged lines were used; of
+132 lines with a planted mismatch (a word more or less, another word, crossed out, no text, a formula) none was; 6 of 3,920 kept letters had a wrong label.
+
+*One real sheet, read as if it were notes* (`research/notes_on_sheet.py`, writer A, aggregates only): with the limits set on synthetic writers no line of 34 is used. The words of real
+writing cost two to three times as much against the templates (median 0.59). With a higher limit for leaving a line out (0.75) all 34 lines find their right words. But the test
+for a mismatch then fails: with one word of the text changed on every second test line, 9 of 18 changed lines and 13 of 16 unchanged ones are used, and no limit on the word costs separates
+them. On the changed lines 9 of 116 letters with a reference are wrong, on the unchanged lines none of 200. So finding the line works, noticing a changed word does not.
+
 ## 8 Discussion
 
 **Habits beat randomness.** Most of the gain came from matching measured habits (spacing, glyph size, use of every
