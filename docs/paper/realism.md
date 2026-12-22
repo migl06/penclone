@@ -953,6 +953,64 @@ calculation the sheet's 34 lines need about 150 lines of notes, and even then a 
 *Limits.* The reference for slant, slope and drift uses the same formulas on the known lines, so it tests the finding of lines and not the formulas; those are tested on synthetic pages with planted
 values. A whiteboard is not paper. Photos were tested on synthetic images only.
 
+### 7.25 Chosen or random extra sentences
+
+The guided sheets (7.17) choose sentences by greedy character coverage. #91 asks whether choosing, by coverage or by what the profile is still unsure about, gives more fidelity
+per minute of writing than random sentences. `research/sample_choice.py` tests this without new writing. The lines of each writer are split into held-out lines, a base profile (about 400
+characters) and candidate lines (about 800); each strategy then adds 5 minutes of candidates (307 to 310 characters at 62 per minute) to the same base, and the profile is built again as in 7.18.
+
+- *Random*: mean of five draws with fixed seeds.
+- *Coverage*: the rule of the guided sheets, unchanged, applied to the candidate lines.
+- *Uncertainty*: greedy by the expected reduction of three uncertainties per character: characters at word positions seen in few lines, characters with a low effective variant count (7.12), and letter
+  pairs whose join frequency has a wide interval. *Variants only* is the second part alone.
+
+The strategies see the candidate texts and counts from the base profile, never the ink of a line that is not written yet and no held-out text; a test checks this. The primary measure is the *error*: the mean
+distance of a held-out letter to the most similar letter of the same character in the library (0 to 1.41; a missing character costs 1.41). Measures, settings and the rule were committed before the
+evaluation half was read; seven settings of the uncertainty rule were compared on 33 development writers and could not be told apart (−3.8 to +1.0 %).
+Rule: *adopt* if the interval lies above 0, the gain over random is at least 10 % of what random itself gains over the base, and no secondary measure is worse; *drop* if the interval ends below 10 %; else *open*.
+
+**Table 22.** 32 evaluation writers of IAM-OnDB, 2 splits each, whole forms held out (`research/results/sample-choice-iam-91.json`). Lower is better. *Defects*: mean difference of eight rates of 7.10
+between penclone's lines and the writer's. *All* adds every candidate line (about 13 minutes).
+
+| | base | random | coverage | uncertainty | variants only | all |
+|---|---|---|---|---|---|---|
+| error | 0.663 | 0.604 | 0.603 | 0.604 | 0.601 | 0.558 |
+| missing characters | 4.7 % | 3.2 % | 2.6 % | 3.1 % | 2.9 % | 2.1 % |
+| error, characters of the base only | 0.628 | 0.574 | 0.576 | 0.575 | 0.573 | 0.532 |
+| predicted repeats | 9.0 % | 5.1 % | 5.4 % | 5.1 % | 5.2 % | 3.4 % |
+| join frequency (Brier score) | 0.049 | 0.045 | 0.045 | 0.044 | 0.045 | 0.043 |
+| letter gaps (Wasserstein, x-heights) | 0.059 | 0.049 | 0.051 | 0.047 | 0.048 | 0.045 |
+| defects, points | 3.8 | 3.5 | 3.7 | 3.5 | 3.5 | 3.5 |
+
+**Table 23.** Gain on the error over the other strategy, as a share of what random sentences gain over the base; bootstrap over writers, intervals corrected for four comparisons.
+
+| | gain | interval | better for | by the rule |
+|---|---|---|---|---|
+| coverage against random | +0.6 % | −3.9 to +4.9 % | 16 of 32 | drop |
+| uncertainty against random | −0.5 % | −4.9 to +4.3 % | 13 of 32 | drop |
+| variants only against random | +3.7 % | −0.1 to +7.4 % | 22 of 32 | drop |
+| uncertainty against coverage | −1.1 % | −6.9 to +5.1 % | 14 of 32 | drop |
+
+**How much is written counts, not which sentences.** Five more minutes lower the error by 0.060; no choice adds a tenth of that. Only one secondary difference between a strategy and random survives the correction
+(Holm, 24 tests): coverage leaves fewer characters missing (−0.6 points, interval −0.7 to −0.5). Uncertainty leaves more missing than coverage (+0.6 points).
+
+*Noise floor.* The same library scores 0.031 apart on two halves of a writer's held-out lines, and two random draws differ with a standard deviation of 0.008. No strategy differs from random by more than 0.0023.
+
+*Writer A's sheet* (German, 4 splits, one writer, so no interval; `sample-choice-sheet-91.json`) agrees: base 0.681, random 0.625, coverage 0.628, uncertainty and variants only 0.625; missing characters 10.9, 7.8, 7.1, 7.5 and 7.7 %.
+
+*Real writing time.* The strategies were given equal estimated time. By the pen's own clock in IAM-OnDB the lines took 229 s (random), 232 s (coverage), 231 s (uncertainty) and 230 s (variants only), so none was cheaper.
+
+**Decision per strategy.**
+
+| strategy | decision |
+|---|---|
+| uncertainty, variants only | drop; `status` gets no new rule |
+| coverage | drop as a way to more fidelity per minute. As a way to fill missing characters, the purpose of the guided sheets (#64), it does what it should, and nothing here speaks against keeping it for that |
+
+*Limits.* The candidates are ordinary lines of running text, and a strategy takes more than a third of them. The sentence pool of the guided sheets is larger and written to hold rare characters, so a choice can matter
+more there. The base (about 6 minutes) is thinner than a real first sheet (30 minutes). IAM-OnDB is English, on a whiteboard, and the writers were selected for separate letters. The error is a distance of ink shapes, not a
+reader's judgement. The budget, the split, the 10 % and the prior of the join frequencies are assumptions. The test with real writers, a separate session and two repetitions of the same sentences has not been done; #91 stays open for it.
+
 ## 8 Discussion
 
 **Habits beat randomness.** Most of the gain came from matching measured habits (spacing, glyph size, use of every

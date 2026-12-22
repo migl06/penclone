@@ -1,0 +1,86 @@
+{
+ "budget_minutes": 5,
+ "characters_per_minute": 62,
+ "rules": {
+  "uncertainty": {
+   "sources": 1.0,
+   "variants": 1.0,
+   "joins": 1.0,
+   "power": 1.0
+  },
+  "variants only": {
+   "sources": 0.0,
+   "variants": 1.0,
+   "joins": 0.0,
+   "power": 1.0
+  }
+ },
+ "min_gain": 0.1,
+ "data": "one written sheet",
+ "writers": 1,
+ "means": {
+  "base": {
+   "error": 0.6806,
+   "missing": 0.1087,
+   "known": 0.5998,
+   "repeats": 0.0824,
+   "joins": 0.0153,
+   "gap": 0.027,
+   "defects": 0.0359
+  },
+  "coverage": {
+   "error": 0.6278,
+   "missing": 0.0714,
+   "known": 0.5619,
+   "repeats": 0.0572,
+   "joins": 0.0161,
+   "gap": 0.022,
+   "defects": 0.0284,
+   "characters": 308.25,
+   "lines": 6.0
+  },
+  "uncertainty": {
+   "error": 0.6251,
+   "missing": 0.0752,
+   "known": 0.5587,
+   "repeats": 0.0506,
+   "joins": 0.0155,
+   "gap": 0.0226,
+   "defects": 0.0294,
+   "characters": 308.75,
+   "lines": 6.0
+  },
+  "variants only": {
+   "error": 0.6249,
+   "missing": 0.0769,
+   "known": 0.5603,
+   "repeats": 0.0523,
+   "joins": 0.0154,
+   "gap": 0.0224,
+   "defects": 0.0299,
+   "characters": 308.25,
+   "lines": 6.0
+  },
+  "all": {
+   "error": 0.5632,
+   "missing": 0.037,
+   "known": 0.5146,
+   "repeats": 0.0336,
+   "joins": 0.0148,
+   "gap": 0.0199,
+   "defects": 0.033
+  },
+  "random": {
+   "error": 0.6254,
+   "missing": 0.0784,
+   "known": 0.5579,
+   "repeats": 0.0514,
+   "joins": 0.0152,
+   "gap": 0.0265,
+   "defects": 0.0311,
+   "characters": 309.3,
+   "lines": 6.0,
+   "draws_sd": 0.0075
+  }
+ }
+}
