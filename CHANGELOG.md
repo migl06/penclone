@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **No piece of the next letter in a cut (#128):** where the cuts with and without templates hold different ink, the build now takes the border at the pen lift if the letters fit about as well there, and rejects the letters otherwise. On one real sheet 560 instead of 546 cuts are kept, and 2.5 % instead of 5.0 % have a counted defect; on synthetic writers wrong cuts drop from 105 to 35 of about 10,085. Existing profiles change when they are built again. The limits are assumptions; numbers: `docs/paper/realism.md` 7.15.
+
 - **Balanced sides in the blind test (#129, research):** `research/blind_test.py` puts the real line on each side equally often per version and form, in random order. `--score` also shows the result per side and the share of A answers, and marks several forms of one rater as not independent. Old answer files can still be scored.
 
 - **Wrong characters and stray dots in letter cuts (#124):** with v1 glyphs as templates, the build now finds the words of a written line by aligning the whole line to its text instead of by the widest gaps, which shifted in lines with many digits and signs. The end of a stroke that was cut off with the neighbouring letter goes back to its letter. On one real sheet 225 instead of 160 of 335 words are aligned and 546 instead of 376 cuts kept, with the same defect share. Existing profiles change when they are built again. Numbers and limits: `docs/paper/realism.md` 7.14.
