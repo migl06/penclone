@@ -864,6 +864,17 @@ letter when there are fewer than 5 cuts (#145). In the full sheet of writer A th
 The counter's distance to the writer falls to about a third of the one before for M1. The variation stays inside the writer's range; the join rate of M1 sits at its lower limit
 in both runs. The classifier does not see the change. The counter uses the same limit as the filter, so it is not an independent judge.
 
+### 7.22 Gaps around signs
+
+The layout measurement split a line at its widest gaps. That fails where the gaps around signs are narrow, so whole lines were dropped and 159 of 301 word
+gaps of writer A's sheet were measured. The words now come from the alignment that the letter cuts use (#147). Between a number and a sign (operators, `€`, `%`) the
+writer leaves 0.53 x-heights (n = 14), between a sign and a number 0.60 (n = 10), against 1.5 between words. The renderer used the word gap for both,
+because no single kind of sign had enough examples; it now uses the pool of all signs, shrunk towards the word gap by n/(n+5) (assumption).
+
+On held-out lines (same seeds as Table 19, `research/results/sign-gaps-147.json`) the change is neutral for M1 and M2: size, width and baseline variation and join rate stay inside the writer's
+range, the classifier finds the real line in 85 % and 86 %. The counters have too few gaps next to signs (11 real ones) to show the
+gain itself, so that rests on the measured gaps and on synthetic tests.
+
 ## 8 Discussion
 
 **Habits beat randomness.** Most of the gain came from matching measured habits (spacing, glyph size, use of every

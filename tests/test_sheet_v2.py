@@ -290,6 +290,13 @@ def contextual_token_measurements():
     assert measured['num>op:divide']['contexts'] == 3
     assert measured['op:divide>num']['n'] == 3
     assert 'num>op:dash' not in measured, 'repeated gaps on one line are not independent contexts'
+    # signs next to a number are pooled over all kinds of signs: three single examples on three lines are enough together
+    pool = gap_types({('word', 'word'): [(0, 1.0), (1, 1.0)], ('num', 'op:add'): [(0, 0.4)], ('num', 'sym'): [(1, 0.5)],
+                      ('num', 'op:relation'): [(2, 0.6)], ('sym', 'num'): [(3, 0.5), (3, 0.5), (3, 0.5)],
+                      ('word', 'op:dash'): [(4, 0.9), (5, 0.9), (6, 0.9)]}, [])
+    assert pool['num>mark'] == {'n': 3, 'contexts': 3, 'median': 0.5, 'ratio': 0.5}
+    assert 'mark>num' not in pool, 'one line is no evidence for the pool either'
+    assert 'word>mark' not in pool, 'a dash between words is no calculation'
     vertical = vertical_types({
         'op:dash': [(0, 0.2), (1, 0.18), (2, 0.22)],
         'op:divide': [(0, 0.2), (0, 0.18), (0, 0.22)],

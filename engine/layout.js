@@ -343,7 +343,10 @@ export function layout(lib, text, options = {}) {
     if (!/[\p{L}\p{N}_]/u.test(t)) return 'sym';
     return /[\p{N}]/u.test(t) && !/[\p{L}]/u.test(t) ? 'num' : 'word';
   };
-  const typeFactor = (prev, word) => (style.gapTypes !== false && o.wordGapTypes && prev ? o.wordGapTypes[`${kind(prev.text)}>${kind(word.text)}`] ?? 1 : 1);
+  // the exact pair of kinds, else what the writer leaves between a number and any sign (measure_layout.py gap_types), else a word gap
+  const pooled = (k) => (k === 'sym' || k.startsWith('op:') ? 'mark' : k);
+  const gapType = (a, b) => o.wordGapTypes?.[`${a}>${b}`] ?? o.wordGapTypes?.[`${pooled(a)}>${pooled(b)}`] ?? 1;
+  const typeFactor = (prev, word) => (style.gapTypes !== false && o.wordGapTypes && prev ? gapType(kind(prev.text), kind(word.text)) : 1);
   const gapOf = (word, prev) => { const f = typeFactor(prev, word); return Math.max(lognormal(stream(seed, 'gap', ...word.key), o.wordGap) * xh * f, gapFloor * f) - penBox; };
 
   // 1. break into lines: [{words: [{word, x}], empty}] with x in mm from the line start
@@ -407,7 +410,11 @@ export function layout(lib, text, options = {}) {
     /** @type {WordInk[]} */ const words = [];
     for (const { word, x } of ln.words) {
       const positionTagged = word.placed.some(({ glyph }) => typeof glyph.pos === 'string');
-      const verticalOffset = positionTagged ? 0 : o.wordVerticalTypes?.[kind(word.text)] ?? 0;
+      // measured: how far (x-heights) the sign stands above its neighbours. Its glyph already has a height of its own, so only the
+      // difference is added; letters cut from sentences (tagged with a position) keep the height at which they stood.
+      const measuredHeight = positionTagged ? undefined : o.wordVerticalTypes?.[kind(word.text)];
+      const ownHeight = () => -Math.max(...word.placed.flatMap(({ glyph }) => glyph.polys.flatMap((q) => q.map((pt) => pt[1])))) * k / xh;
+      const verticalOffset = measuredHeight === undefined || !word.placed.length ? 0 : measuredHeight - ownHeight();
       /** @type {Stroke[]} */ const raw = [];
       /** @type {Stroke|null} */ let exit = null;      // the previous letter's stroke that runs on into the next letter
       /** @type {number[]} */ const joins = [];        // letters written on from the previous one without lifting the pen

@@ -8,9 +8,9 @@ The renderer (engine/layout.js) uses these numbers as its defaults, so spacing a
 (evidence type 2 in docs/decisions.md) instead of assumptions. All lengths are in x-heights.
 
 Method (sample sheet v2: one known sentence per ruled line):
-  * words   : segment_v2.split_words (the k-1 widest gaps of the line split it into the k words of the sentence);
-              word gap = white space between the ink of neighbouring words. A line is used only if every word of 3 or
-              more letters has a plausible width per letter (within 0.5-2x the line median), so a mis-split line (a gap
+  * words   : segment_v2.fitted_groups (the line is aligned to its sentence); a line that cannot be aligned is split at its
+              k-1 widest gaps into k words. Word gap = white space between the ink of neighbouring words. A line split at
+              its gaps is used only if every word of 3 or more letters has a plausible width per letter (within 0.5-2x the line median), so a mis-split line (a gap
               inside a word taken for a word gap) does not distort the result. Letter gap = gap between neighbouring
               ink clusters inside a word (letters whose ink overlaps horizontally count as one cluster).
   * baseline: bottom of every character cluster of at least half an x-height (no dots, commas, dashes); descenders are
@@ -29,7 +29,7 @@ import re
 
 import numpy as np
 
-from segment_v2 import assign_lines, split_words, local_baseline
+from segment_v2 import assign_lines, fitted_groups, split_words, local_baseline
 from svg_strokes import xclusters
 
 
@@ -99,8 +99,19 @@ def token_kind(t):
     return 'num' if re.search(r'\d', t) and not re.search(r'[^\W\d_]', t) else 'word'
 
 
+def pooled_kind(kind):
+    """'mark' for every token without a letter or digit: operators, units such as € and %."""
+    return 'mark' if kind == 'sym' or kind.startswith('op:') else kind
+
+
 def gap_types(typed, word_gaps):
-    """Summarise supported directional word-gap classes using line ids as independent contexts."""
+    """Summarise supported directional word-gap classes using line ids as independent contexts. num>mark and mark>num pool every
+    sign next to a number; the renderer uses them where the exact pair has too little evidence."""
+    typed = dict(typed)
+    for (a, b), v in list(typed.items()):
+        pair = pooled_kind(a), pooled_kind(b)
+        if sorted(pair) == ['mark', 'num']:
+            typed[pair] = typed.get(pair, []) + v
     word_word = [gap for _, gap in typed.get(('word', 'word'), [])]
     base = np.median(word_word or word_gaps) if word_word or word_gaps else None
     out = {}
@@ -198,46 +209,54 @@ def _motion_samples(data, xh_pt, pressures, tilt_x, tilt_y, speeds, counts):
     counts[2] += valid_segments
 
 
-def measure(pages_strokes, manifest, xh_pt):
+def measure(pages_strokes, manifest, xh_pt, templates=None):
     """Line habits of one written sheet; see measure_sheets for several."""
-    return measure_sheets([(pages_strokes, manifest, xh_pt)])
+    return measure_sheets([(pages_strokes, manifest, xh_pt)], templates)
 
 
-def measure_sheets(sheets):
+def measure_sheets(sheets, templates=None):
     """Line habits over one or more written sheets: [(pages_strokes, manifest, x-height pt of that sheet)].
     Every measure is in x-heights of its own sheet, so the samples of all sheets can simply be pooled; line ids stay
-    distinct across sheets, so the number of independent contexts adds up."""
+    distinct across sheets, so the number of independent contexts adds up.
+    templates: a glyph library; the words of a line are then found by aligning it to its text (#124) and not by its widest
+    gaps, which fails where the gaps around signs are narrow."""
     word_gaps, letter_gaps, offsets, slopes, resid_sd, pairs_h, pairs_g = [], [], [], [], [], [], []
     typed = {}                                             # word gaps by token-kind pair; each row retains only a line id and a gap
     typed_vertical = {}                                    # operator bottom offsets relative to adjacent words/numbers
     lines_used = {'words': 0, 'baseline': 0, 'total': 0}
+    if templates:
+        from align_v2 import Templates
+        from build_glyphs_v2 import XH_EM
+        templates = Templates(templates)
     for pages_strokes, manifest, xh_pt in sheets:
+        words = fitted_groups(pages_strokes, manifest, templates, XH_EM / xh_pt) if templates else {}
         _collect(pages_strokes, manifest, xh_pt, lines_used, word_gaps, letter_gaps, offsets, slopes, resid_sd, pairs_h, pairs_g,
-                 typed, typed_vertical)
+                 typed, typed_vertical, words)
     xh_pt = float(np.median([x for _, _, x in sheets]))
     return _summarise(xh_pt, lines_used, word_gaps, letter_gaps, offsets, slopes, resid_sd, pairs_h, pairs_g, typed, typed_vertical,
                       len(sheets))
 
 
 def _collect(pages_strokes, manifest, xh_pt, lines_used, word_gaps, letter_gaps, offsets, slopes, resid_sd, pairs_h, pairs_g,
-             typed, typed_vertical):
+             typed, typed_vertical, fitted):
     row_h = manifest['row_height_pt']
     by_page = {}
     for li, ln in enumerate(manifest['lines']):
-        by_page.setdefault(ln['page'], []).append(ln)
-    for page, lines in by_page.items():
+        by_page.setdefault(ln['page'], []).append((li, ln))
+    for page, items in by_page.items():
+        lines = [ln for _, ln in items]
         st = pages_strokes.get(page)
         if st is None:
             continue
         per = assign_lines(st, lines, row_h)
-        for ln, idx in zip(lines, per.values()):
+        for (li, ln), idx in zip(items, per.values()):
             lines_used['total'] += 1
             line_context = lines_used['total']
             if len(idx) < 6:
                 continue
             n_words = len(ln['text'].split())
             box = lambda ids: (min(st[i][:, 0].min() for i in ids), max(st[i][:, 0].max() for i in ids))
-            groups = split_words(st, idx, n_words)
+            groups = fitted.get(li) or split_words(st, idx, n_words)
             if groups is not None and n_words > 1:
                 ordered_groups = sorted(groups, key=lambda g: box(g)[0])
                 wb = [box(g) for g in ordered_groups]
@@ -249,8 +268,9 @@ def _collect(pages_strokes, manifest, xh_pt, lines_used, word_gaps, letter_gaps,
                 words = ln['text'].split()
                 per_letter = [(b[1] - b[0]) / len(w) for b, w in zip(sorted(box(g) for g in groups), words) if len(w) >= 3]
                 med_pl = np.median(per_letter) if per_letter else 0
-                if per_letter and all(0.5 <= p / med_pl <= 2 for p in per_letter):
-                    word_gaps += [g / xh_pt for g in wg]
+                if li in fitted or per_letter and all(0.5 <= p / med_pl <= 2 for p in per_letter):
+                    kinds = [pooled_kind(token_kind(w)) for w in words]    # gaps next to a sign have classes of their own
+                    word_gaps += [g / xh_pt for k, g in enumerate(wg) if 'mark' not in kinds[k:k + 2]]
                     for k, g in enumerate(wg):
                         typed.setdefault((token_kind(words[k]), token_kind(words[k + 1])), []).append((line_context, g / xh_pt))
                     bottoms = [
@@ -315,24 +335,27 @@ def main():
                     help='sample sheet: vector PDF, scanned PDF/image, or penclone capture JSON (repeat for several sheets)')
     ap.add_argument('--manifest', required=True, action='append', help='sheet.json written by make_sheet.py (one per --pdf)')
     ap.add_argument('--xheight-pt', type=float, action='append', help='x-height in pt of each sheet (default: measured like build_glyphs_v2.py)')
+    ap.add_argument('--templates', help='glyph library to find the words of a line with (default: clean letters of the sheets themselves)')
     ap.add_argument('--out', help='write the result as JSON (default: print)')
     a = ap.parse_args()
     if len(a.pdf) != len(a.manifest) or (a.xheight_pt and len(a.xheight_pt) != len(a.pdf)):
         ap.error('give one --manifest (and at most one --xheight-pt) for every --pdf')
-    from build_glyphs_v2 import pages_from_pdf, normalise
+    from build_glyphs_v2 import own_templates, pages_from_pdf, normalise
     from segment_v2 import segment
     sheets, captures = [], []
+    templates = json.load(open(a.templates, encoding='utf-8')) if a.templates else None
     for k, (pdf, manifest) in enumerate(zip(a.pdf, a.manifest)):
         man = json.load(open(manifest, encoding='utf-8'))
         pages = pages_from_pdf(pdf, max(l['page'] for l in man['lines']), man)
         xh = a.xheight_pt[k] if a.xheight_pt else None
-        if xh is None:
+        if xh is None or not templates:
             occ, _ = segment(pages, man)
-            xh = normalise(occ)[2]
+            xh = xh or normalise(occ)[2]
+            templates = templates or own_templates(occ)
         sheets.append((pages, man, xh))
         if pdf.lower().endswith('.json'):
             captures.append((json.load(open(pdf, encoding='utf-8')), xh))
-    res = measure_sheets(sheets)
+    res = measure_sheets(sheets, templates)
     if captures:
         res['capture_motion'] = capture_motion(captures, None)
     txt = json.dumps(res, indent=1)
