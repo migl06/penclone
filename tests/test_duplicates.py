@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.join(HERE, '..', 'pipeline'))
 import duplicates                                        # noqa: E402
 import make_inputs                                       # noqa: E402
 import test_sheet_v2 as writer                           # noqa: E402
+import test_style_difference as styles                   # noqa: E402
 from make_sheet import H, W, build as sheet_build, pdf_bytes   # noqa: E402
 from scan_strokes import pages_from_scan                 # noqa: E402
 from sentences_de import select                          # noqa: E402
@@ -180,6 +181,16 @@ class ProfileTests(unittest.TestCase):
         for p in self.pages[1:-1]:
             run('remove-source', 'cut', 'sample-v2', '--page', str(p), '--confirm')
         self.assertIn('only page', run('remove-source', 'cut', 'sample-v2', '--page', str(self.pages[-1]), '--confirm', expect=1))
+
+
+class StyleTests(unittest.TestCase):
+    """The other half of #95: two styles of one writer (tests/test_style_difference.py), run here so that CI covers it."""
+
+    def test_rule(self):
+        styles.rule()
+
+    def test_profile(self):
+        styles.from_profile()
 
 
 if __name__ == '__main__':
