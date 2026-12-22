@@ -517,7 +517,9 @@ def pages_from_pdf(pdf, n_pages, manifest=None):
         vector_words = segment({p: strokes}, manifest)[1]['words_ok'] if has_image and manifest else 0
         if manifest is not None and (not strokes or (has_image and not vector_words)):
             if raster_pages is None:
-                experimental.require('scan-import')
+                experimental.require('scan-import', '' if has_image else f'page {p} of the PDF has no pen strokes that penclone can read. '
+                                     'Export the pages you wrote on (not the empty sheet), with the pen strokes as vector lines. '
+                                     'If it is a scan: ')
                 raster_pages = pages_from_scan(pdf, manifest, n_pages)
             res[p] = raster_pages.get(p, [])
         else:
