@@ -221,6 +221,36 @@ def fit_vertical(v, top, bottom):
     return w
 
 
+DOT_MARKS = '.:;!?…·'
+MIN_DOT_CUTS = 8               # assumption, like the pooled digits
+
+
+def _dot_size(s):
+    """Diagonal of a dot (em), None for a stroke that is no dot: a comma tail, a stem."""
+    w, h = np.ptp(np.asarray(s, float), axis=0)
+    size = float(np.hypot(w, h))
+    return size if size <= 0.35 and min(w, h) >= 0.4 * max(w, h) else None
+
+
+def dot_limit(periods):
+    """The largest usual dot of the writer in sentences (em): the 90th percentile of the period cuts, None with too few."""
+    sizes = [np.hypot(*np.ptp(np.asarray(v['s'][0], float), axis=0)) for v in periods if len(v['s']) == 1]
+    return float(np.percentile(sizes, 90)) if len(sizes) >= MIN_DOT_CUTS else None
+
+
+def shrink_dots(v, limit):
+    """Shrink every dot larger than `limit` to it, around its centre; other strokes stay as written."""
+    w = copy.deepcopy(v)
+    for i, s in enumerate(v['s']):
+        size = _dot_size(s)
+        if size is None or size <= limit:
+            continue
+        a = np.asarray(s, float)
+        c = (a.min(axis=0) + a.max(axis=0)) / 2
+        w['s'][i] = ((a - c) * (limit / size) + c).tolist()
+    return w
+
+
 def slant_deg(v):
     """Slant of a glyph: the mean direction of its near-vertical stroke parts (within 55 degrees of the vertical), weighted by
     length; degrees, positive = leaning right (the top of a stem is to the right of its foot). None without such parts."""
@@ -466,8 +496,11 @@ def curate(v1, sent, morphs=12, spread=0.25, seed=0, threshold=MIN_RECOGNISED, r
                 continue
             t = (len(vs) * _med([measures(v)['top'] for v in vs]) + HABIT_PRIOR * tgt) / (len(vs) + HABIT_PRIOR) if vs else tgt
             snap[ch] = float(np.clip(t / own, 0.6, 1.6))
+    # dots of separately written marks are drawn as slow rings; in sentences they are small
+    dots = dot_limit(sent.get('.', [])) if habits else None
     if habits:
         report['habits'] = {}
+        report['dot_limit'] = None if dots is None else round(dots, 3)
     lib = {}
     for ch, vs in v1.items():
         f = 1.0
@@ -502,6 +535,8 @@ def curate(v1, sent, morphs=12, spread=0.25, seed=0, threshold=MIN_RECOGNISED, r
                 report['habits'][ch]['target_slant'] = round(H['sh'][ch], 1)
                 report['habits'][ch]['shear'] = round(sh, 1)
         base = [_plain(fit_vertical(scale_variant(v, f, fx, fd, sh), *brackets[ch])) if ch in brackets else _plain(scale_variant(v, f, fx, fd, sh)) for v in vs]
+        if dots and ch in DOT_MARKS:
+            base = [shrink_dots(v, dots) for v in base]
         for i, v in enumerate(base):
             if ch not in DOTTED and measures(v)['stubs']:
                 report['v1_stubs'].append(f'{ch}{i}')

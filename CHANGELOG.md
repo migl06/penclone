@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **No more rings for colons (#156):** the dots of separately written `. : ; ! ?` are shrunk to the size of your periods in sentences if they are larger. Run `penclone profile build NAME` to apply it to an existing profile.
+
 - **Chosen or random extra sentences (#91, research):** `research/sample_choice.py` compares random sentences, the coverage rule of the guided sheets and an uncertainty rule with the same writing time. On 32 writers of IAM-OnDB no choice brings the letters closer to the hand than random sentences do; coverage only leaves fewer characters missing. Nothing in the product changes (`docs/paper/realism.md` 7.25).
 
 - **Line habits without a transcript (#94, research):** `research/line_habits.py` measures size, spacing, slant, slope, drift and gaps on pages whose text is not known, and skips dark photos and drawings with a reason. On IAM-OnDB slant and baseline drift can be read without the text; the gaps, line spacing and x-height cannot yet, because the letter size is misread. Nothing is used for rendering (`docs/paper/realism.md` 7.24).
