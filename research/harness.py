@@ -23,10 +23,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'pipeline'))
 
 from align_v2 import Templates  # noqa: E402
-from build_glyphs_v2 import XH_EM, build, letter_spacing, line_baselines, normalise, pages_from_pdf  # noqa: E402
+from build_glyphs_v2 import NO_DESC, XH_EM, build, letter_spacing, line_baselines, normalise, pages_from_pdf  # noqa: E402
 from measure_layout import measure  # noqa: E402
 from cut_checks import strip_specks  # noqa: E402
 from cut_defects import classify  # noqa: E402
+from joins import confirm, joined_cuts  # noqa: E402
 from segment_v2 import agreement_gate, assign_lines, fitted_groups, local_baseline, segment, split_words  # noqa: E402
 
 CACHE = os.environ.get('PENCLONE_RESEARCH_CACHE', os.path.expanduser('~/.cache/penclone-research'))
@@ -75,7 +76,9 @@ class Writer:
     def train(self, f, merge=True, max_variants=None, max_cost=None, narrow=None, links=False, cuts='all'):
         """Glyphs and measured habits from the train lines of fold f (cached). cuts: which letter cuts become glyphs: 'all' that
         the alignment accepts, 'gated' (cluster counting cut the same letter, #63), 'clean' (no defect found, #108) or 'checked'
-        (clean, with the words of a line found by aligning the whole line and without specks, #124). The habits are measured on
+        (clean, with the words of a line found by aligning the whole line and without specks, #124) or 'joined' (checked, but
+        joins that a pen lift explains as well are dropped, and both letters of every other join are kept, #66) or 'rest'
+        (joined, and the layout keeps only the drift that the cuts do not carry themselves, see rest_drift). The habits are measured on
         the cuts of the older word split in every case, so that conditions differ in their letters only."""
         key = train_key(f, merge, max_variants, max_cost, narrow, links, cuts)
         fn = os.path.join(CACHE, key + '.json')
@@ -85,21 +88,36 @@ class Writer:
         sc, xh_pt = self.scale(tr)
         occ, st = segment(self.pages, self.man, self.T, sc, LIMIT, lines=tr, merge=merge)
         glyphs, rep = build(occ, max_variants, max_cost, **({'narrow': narrow} if narrow is not None else {}), links=links)
-        if cuts == 'checked':
+        if cuts in ('checked', 'joined', 'rest'):
             words = fitted_groups(self.pages, self.man, self.T, sc, tr)
             occ, st = segment(self.pages, self.man, self.T, sc, LIMIT, lines=tr, merge=merge, groups=words)
             occ, _ = strip_specks(occ, xh_pt)
+        if cuts in ('joined', 'rest'):
+            occ = confirm(occ, self.T, sc)
         if cuts != 'all':
+            pairs = joined_cuts(occ) if cuts in ('joined', 'rest') else set()
             keep = (agreement_gate(occ, segment(self.pages, self.man, lines=tr)[0])[0] if cuts == 'gated'
-                    else [o for o, bad in zip(occ, classify(occ)) if not bad])
+                    else [o for o, bad in zip(occ, classify(occ)) if not bad or (o['word'], o['ci']) in pairs])
             glyphs = build(keep, max_variants, max_cost, **({'narrow': narrow} if narrow is not None else {}), links=links)[0]
         lay = measure(self.pages, sub_manifest(self.man, tr), xh_pt)
+        if cuts == 'rest':
+            lay['drift'] = rest_drift(lay['drift'], glyphs)
         lay['letter_spacing'] = rep['letter_spacing']
         res = {'glyphs': glyphs, 'layout': lay, 'sc': sc, 'xh_pt': xh_pt, 'proportions': rep.get('proportions'),
                'words_aligned': st['words_ok'], 'words': st['words']}
         os.makedirs(CACHE, exist_ok=True)
         json.dump(res, open(fn, 'w', encoding='utf-8'), ensure_ascii=False)
         return res
+
+
+def rest_drift(drift, glyphs):
+    """The drift (measure_layout) that is left for the renderer. A cut stands on the straight line fitted to its written line, so
+    the height of its bottom already varies with the drift and the jitter of its place. Adding the whole measured drift again
+    moves the letters more than the writer does. The variance of the cuts is therefore taken off: drift = sill + nugget - cuts."""
+    low = [max(y for s in v['s'] for _, y in s) / XH_EM for ch, vs in glyphs.items() if ch in NO_DESC and ch.isalnum() for v in vs]
+    if not drift or len(low) < 30:
+        return drift
+    return {**drift, 'drift_sd': round(float(np.sqrt(max(drift['sill'] + drift['nugget'] - np.var(low), 0.0))), 4)}
 
 
 def train_key(f, merge, max_variants, max_cost=None, narrow=None, links=False, cuts='all'):
@@ -150,7 +168,7 @@ def render(texts, glyphs, layout, seed, style, measured_spacing, xh_pt, man, leg
         for s in ln['strokes']:
             strokes.append(np.array(s['pts'], float)); widths.append(s['w'])
         lines.append({'page': 1, 'text': ln['text'], 'x0': x0, 'x1': x0 + 482, 'baseline': ln['baseline'],
-                      'top': ln['baseline'] - 34})
+                      'top': ln['baseline'] - 34, 'joins': ln['joins']})
     return {1: strokes}, {**man, 'lines': lines}, np.array(widths)
 
 

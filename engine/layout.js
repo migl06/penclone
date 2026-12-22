@@ -164,7 +164,7 @@ export function simplify(pts, eps) {
 
 /**
  * @typedef {{pts: number[][], w: number, filled: boolean}} Stroke
- * @typedef {{text: string, x: number, advance: number, strokes: Stroke[], missing: string[], substituted: string[]}} WordInk
+ * @typedef {{text: string, x: number, advance: number, strokes: Stroke[], joins: number[], missing: string[], substituted: string[]}} WordInk
  * @typedef {{strokes: Stroke[], rule: number, text: string, words: WordInk[], startX: number, availableWidth: number,
  *   overflow?: string[]}} Line
  * @typedef {{width: number, height: number, lines: Line[], paper?: import('./paper.js').Paper, top?: number}} Page
@@ -410,7 +410,8 @@ export function layout(lib, text, options = {}) {
       const verticalOffset = positionTagged ? 0 : o.wordVerticalTypes?.[kind(word.text)] ?? 0;
       /** @type {Stroke[]} */ const raw = [];
       /** @type {Stroke|null} */ let exit = null;      // the previous letter's stroke that runs on into the next letter
-      for (const { glyph, x: gx, join } of word.placed) {
+      /** @type {number[]} */ const joins = [];        // letters written on from the previous one without lifting the pen
+      for (const [index, { glyph, x: gx, join }] of word.placed.entries()) {
         const gl = x + gx * k;
         const center = gl + glyph.W * k / 2;
         const y0 = base - verticalOffset * xh + drift(center / xh) * xh + center * slope;
@@ -419,6 +420,7 @@ export function layout(lib, text, options = {}) {
           const pts = q.map(([px, py]) => [x0 + gl + px * k, y0 + py * k]);
           if (join && exit && qi === glyph.ji) {
             exit.pts = joinStrokes(exit.pts, pts, JOIN_SPAN * xh);
+            joins.push(index);
             if (qi === glyph.jo) myExit = exit;
             return;
           }
@@ -434,6 +436,7 @@ export function layout(lib, text, options = {}) {
         x: x0 + left + x,
         advance: word.width * k,
         strokes,
+        joins,
         missing: word.missing,
         substituted: word.substituted,
       });

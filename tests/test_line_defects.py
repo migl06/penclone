@@ -10,8 +10,11 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, '..', 'research'), os.path.join(HERE, '..', 'pipeline')]
+import joins as J  # noqa: E402
 import line_defects as D  # noqa: E402
+from align_v2 import Templates  # noqa: E402
 
+Y = 100.0                  # baseline of the join test
 SC = 0.042                 # em per pt: an x-height of 10 pt
 WORDS = ['nun', 'uni', 'nnu', 'unn', 'inu', 'n,u']
 
@@ -56,7 +59,47 @@ def shift(o, dx=0.0, dy=0.0):
     o['strokes'] = [s + [dx, dy] for s in o['strokes']]
 
 
+def template(ch, rng):
+    return {'s': [((s - [0, Y]) * SC).tolist() for s in letter(ch, 0.0, Y, rng)[0]]}
+
+
+def cut(ch, ci, line, strokes, j_in=None, j_out=None):
+    return {'char': ch, 'line': line, 'page': 1, 'baseline': Y, 'word': (line, 0), 'ci': ci, 'strokes': strokes,
+            'join_in': j_in, 'join_out': j_out}
+
+
+def check_joins():
+    """Real joins against misplaced cuts (#66)."""
+    rng = np.random.default_rng(1)
+    T = Templates({ch: [template(ch, rng) for _ in range(4)] for ch in 'nu'})
+    for line in range(20):
+        n, w = letter('n', 50, Y, rng)
+        u, _ = letter('u', 50 + w + 4, Y, rng)
+        # one pen stroke for both letters: no border at a pen lift is possible
+        joined = [cut('n', 0, line, n, j_out=0), cut('u', 1, line, [np.vstack([n[0][-1:], u[0]])], j_in=0)]
+        assert J.joined_cuts(J.confirm(joined, T, SC)) == {((line, 0), 0), ((line, 0), 1)}
+        # the pen was lifted, but the cut fell inside the u: its first part hangs on the n
+        k = len(u[0]) // 3
+        misplaced = [cut('n', 0, line, n + [u[0][:k + 1]], j_out=1), cut('u', 1, line, [u[0][k:]], j_in=0)]
+        assert J.joined_cuts(misplaced) and not J.joined_cuts(J.confirm(misplaced, T, SC))
+        assert misplaced[0]['join_out'] == 1, 'the input stays as it is'
+    print('joins: one pen stroke is confirmed, a misplaced cut is not')
+
+    # the cuts carry a part of the baseline variation; the renderer gets the rest, never less than nothing
+    drift = {'model': 'exponential', 'sill': 0.03, 'nugget': 0.01, 'drift_sd': 0.1732}
+    cuts = lambda sd: {'n': [{'s': [[[0, -0.4], [0, y * D.XH_EM]]]} for y in rng.normal(0, sd, 4000)]}
+    assert abs(D.H.rest_drift(drift, cuts(0.15))['drift_sd'] ** 2 - (0.04 - 0.15 ** 2)) < 0.002
+    assert D.H.rest_drift(drift, cuts(0.5))['drift_sd'] == 0
+    assert D.H.rest_drift(drift, {}) == drift and drift['drift_sd'] == 0.1732
+
+    # the renderer's own record: letter pairs only, no digits or signs
+    man = {'lines': [{'text': 'er 3er er,', 'joins': [[1], [1, 2], [2]]}]}
+    assert D.drawn_joins(man) == (2, 3)
+    print('joins drawn by the renderer are counted per letter pair')
+
+
 def main():
+    check_joins()
     train, tg = page(0, 20)
     ref = D.Reference(D.letters(train, SC), tg)
     test, g = page(1)
