@@ -603,10 +603,15 @@ def cut_letters(pages, man, templates=None, limit=0.9, gate=True, lines=None, co
             return occ, stats
     occ = clean(occ, xh)
     if combined and not templates and xh:
-        own = build([o for o, bad in zip(occ, cut_defects.classify(occ)) if not bad], OWN_TEMPLATES, narrow=1.0)[0]
+        own = own_templates(occ)
         if own:
             stats['combined'] = cut_letters(pages, man, own, limit, lines=lines, combined=True)[1]['combined']
     return occ, stats
+
+
+def own_templates(occ):
+    """A small library of the cuts without a defect: the templates of a writer without an alphabet sheet."""
+    return build([o for o, bad in zip(occ, cut_defects.classify(occ)) if not bad], OWN_TEMPLATES, narrow=1.0)[0]
 
 
 def merge_sheets(sheets):

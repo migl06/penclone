@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Calculations and units as narrow as you write them (#147):** `6 · 8 = 48` and `24 €` no longer get full word gaps. The build finds the words of a line by aligning it to its text, so lines with signs are measured too (301 instead of 159 gaps of one real sheet), and pools all signs next to a number. A sign from the alphabet sheet now stands at the measured height; before, that height was added to its own. Run `penclone profile build NAME` to measure an existing profile again.
+
 - **No floating letters in the combined library (#145, off by default like the library):** a letter or digit that stands more than 0.35 x-heights off its usual height is left out. On held-out lines of one writer the share of such letters falls from 8.1 % to 6.3 % (writer 5.4 %). Run `penclone profile build NAME --experimental` to apply it.
 
 - **One hand or two styles (#95, research):** `research/style_difference.py` compares the letters of two written sources of a writer with the variation inside each source and says *pool* or *separate*. On 65 writers of IAM-OnDB it separates one hand in 2 cases and two hands in all 65. Pooling stays the default, because no second style of one writer has been measured yet (`docs/paper/realism.md` 7.20).

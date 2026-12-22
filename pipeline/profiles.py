@@ -431,6 +431,8 @@ def build_v2(P, limit=0.9):
     lay_fn = os.path.join(P['_dir'], 'layout.json')
     xheights = [x['xheight_pt'] for x in rep['sheets']] if len(sheets) > 1 else [rep['xheight_pt']]
     cmd = [sys.executable, os.path.join(here, 'measure_layout.py'), *inputs, '--out', lay_fn]
+    if os.path.isfile(glyphs_path(P)):
+        cmd += ['--templates', glyphs_path(P)]
     if all(xh is not None for xh in xheights):
         for xh in xheights:
             cmd += ['--xheight-pt', str(xh)]

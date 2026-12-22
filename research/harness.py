@@ -25,7 +25,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'pipeline'))
 
 from align_v2 import Templates  # noqa: E402
-from build_glyphs_v2 import build, cut_letters, letter_spacing, line_baselines, normalise, pages_from_pdf, rest_drift_sd  # noqa: E402
+from build_glyphs_v2 import build, cut_letters, letter_spacing, line_baselines, normalise, own_templates, pages_from_pdf, rest_drift_sd  # noqa: E402
 from measure_layout import measure  # noqa: E402
 from cut_checks import strip_specks  # noqa: E402
 from cut_defects import classify  # noqa: E402
@@ -110,7 +110,8 @@ class Writer:
             if 'combined' in st:
                 occ, st['gate_rejected'] = st['combined']
             glyphs, rep = build(occ, None, narrow=1.0, links=True, rejected=st.get('gate_rejected', ()))
-            lay = measure(self.pages, sub_manifest(self.man, tr), rep['xheight_pt'])
+            own = self.v1 if cuts in ('build', 'combined') else own_templates(segment(self.pages, self.man, lines=tr)[0])
+            lay = measure(self.pages, sub_manifest(self.man, tr), rep['xheight_pt'], own)
             lay['drift'], lay['letter_spacing'] = rest_drift(lay['drift'], glyphs), rep['letter_spacing']
             return self._store(fn, glyphs, lay, sc, xh_pt, rep, st)
         occ, st = segment(self.pages, self.man, self.T, sc, LIMIT, lines=tr, merge=merge)
