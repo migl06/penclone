@@ -64,6 +64,18 @@ def test_rejected_sentence_cuts_do_not_set_character_scale_or_habit():
     assert abs(Q.measures(lib['n'][0])['w'] - Q.measures(V1['n'][0])['w']) < 1e-9
 
 
+def test_sparse_f_and_eszett_keep_their_sheet_form_whatever_other_letters_do():
+    v1 = {ch: [letter(top=-0.7, w=0.3)] * 3 for ch in 'fß'} | {ch: [letter(w=0.3), letter(w=0.32), letter(w=0.28)] for ch in 'nahk'}
+    cut = lambda ch: wide(letter(top=-0.8 if ch in 'fß' else -0.6, w=0.3, tilt=0.15), 1.4)
+    sent = {ch: [cut(ch)] * (8 if ch in 'nahk' else 3) for ch in 'fßnahk'}          # three cuts of f and ß: too few
+    lib, rep = Q.curate(v1, sent, morphs=0, habits=True, slant=True, recogniser=type('R', (), {'score': lambda self, c, v: 1.0})(),
+                        proportions={'capital_height_em': 0.9, 'ascender_height_em': 0.9, 'x_height_em': 0.5})
+    assert Q.measures(lib['n'][0])['w'] > 0.35 and rep['scale']['h'] > 1.2           # the other letters do change
+    for ch in 'fß':
+        assert rep['scale'][ch] == 1.0 and rep['habits'][ch]['width'] == 1.0 and 'shear' not in rep['habits'][ch]
+        assert np.allclose(np.concatenate(lib[ch][0]['s']), np.concatenate(v1[ch][0]['s']))
+
+
 def test_pair_height_model_uses_linked_writer_examples_and_trims_extreme_outlier():
     def shifted(v, amount):
         return dict(v, s=[[[x, y - amount] for x, y in s] for s in v['s']])

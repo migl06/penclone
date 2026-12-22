@@ -320,9 +320,13 @@ Haines et al. select writer samples with word-position tags and use neighboring 
 ([paper](https://reality.cs.ucl.ac.uk/projects/haines/haines16handwriting-and-supplement.pdf)). These papers motivate
 writer-specific measurements and context; they do not justify penclone's numeric cutoffs.
 
-In penclone, v3 height, width, depth and slant estimates now use only sentence cuts that pass structural, join, ink-length and
-writer-template recognition checks. A character without enough accepted cuts keeps its v1 dimensions instead of inheriting a
-height or shape habit from unrelated letters. This conservative fallback and the four-cut minimum are implementation choices,
+In penclone, the v3 height, width, depth and slant estimates of a character use only sentence cuts that pass structural, join,
+ink-length and writer-template recognition checks. A character without enough accepted cuts keeps its v1 width, depth and slant
+instead of inheriting them from unrelated letters, and `f`, `ß`, the umlauts and `g i j p q t y` also keep their v1 height. The other
+heights are a deliberate exception, because letters written one by one differ in height far more than in sentences: capitals and
+`b d h k l` go to the writer's class height and letters of x-height to the x-height (rule R7 in [rules.md](rules.md)). The two class
+heights are medians over all sentence cuts that reach the build, not only the recognised ones. Digits share one height and width,
+and brackets one height (R10). This conservative fallback and the four-cut minimum are implementation choices,
 not thresholds established by those papers. Position tags are retained for accepted sentence forms and blends only forms with
 the same tag. The initial/medial/final distinction is sample-derived; an untagged v1 glyph remains a fallback when a matching
 position has no accepted sentence example.
