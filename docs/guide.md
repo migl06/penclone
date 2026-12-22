@@ -67,6 +67,19 @@ penclone import me written.pdf --manifest sheet.json
 penclone assigns the strokes to letters, builds several variants per character and measures your word gaps, how your baseline
 drifts and how your lines slope. The sample sheet has German and English sentences: see “English” below.
 
+**Experimental, off by default: your own notes.** If you have pages in your print handwriting from a tablet (vector PDF) and a text
+file of what they say, add them after your first sheet:
+
+```bash
+penclone import me notes.pdf --text notes.txt --experimental
+penclone profile remove-source me notes --confirm      # takes them out again
+```
+
+The text needs the same words in the same order; its line breaks do not matter. penclone matches it to the written lines and uses only
+lines on which every word fits. Lines with a word more or less, crossed-out or underlined words, formulas and drawings are skipped, and
+the output lists them with the reason, then the letters gained per character. The import can take a few minutes. Only the strokes and words of the lines that are used are
+stored in the profile, on your computer. Not supported: scans and photos, cursive, slanted or curved lines, several columns.
+
 **Guided sheets: fill the gaps.** One sheet gives few variants of capitals, rare letters, digits and punctuation.
 `penclone status` lists the characters that have fewer than 6 variants (frequent letters) or 3 (all others) and recommends
 a guided sheet: about 15 minutes of German sentences, chosen for what your profile still lacks. Each sheet is optional; how many

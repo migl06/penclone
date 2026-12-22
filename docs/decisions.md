@@ -203,7 +203,9 @@ Profiles can be exported to a zip (backup, another computer) and imported again.
 - **Alphabet rows** (sample sheet v1) look neater than real writing and hide the size relation between rows – the cause of
   problems A3–A5 in [known-issues.md](known-issues.md).
 - **Free text** (“just feed it my notes”) only works if penclone also gets the typed text of what was written (a transcript);
-  without it, every letter would have to be recognised first, which adds errors. Planned later as “import with transcript”.
+  without it, every letter would have to be recognised first, which adds errors. “Import with transcript” exists as an
+  experimental feature (#93, `pipeline/notes.py`): notes add material to a profile that already has a written sheet, and lines that
+  do not fit the text are skipped as a whole. It stays off by default until it has been measured on real notes.
 
 Sample sheet v2 (planned):
 

@@ -1,0 +1,82 @@
+{
+ "seeds": [
+  21,
+  22
+ ],
+ "lines": {
+  "nothing planted": {
+   "used": 99,
+   "skipped": 13,
+   "used wrongly": 0
+  },
+  "long word only in the ink": {
+   "used": 0,
+   "skipped": 16,
+   "used wrongly": 0
+  },
+  "short word only in the ink": {
+   "used": 0,
+   "skipped": 16,
+   "used wrongly": 0
+  },
+  "word only in the text": {
+   "used": 0,
+   "skipped": 16,
+   "used wrongly": 0
+  },
+  "crossed out, not in the text": {
+   "used": 0,
+   "skipped": 16,
+   "used wrongly": 0
+  },
+  "crossed out, in the text": {
+   "used": 0,
+   "skipped": 16,
+   "used wrongly": 0
+  },
+  "scribbled out": {
+   "used": 0,
+   "skipped": 16,
+   "used wrongly": 0
+  },
+  "another word in the text": {
+   "used": 0,
+   "skipped": 16,
+   "used wrongly": 0
+  },
+  "line without text": {
+   "used": 0,
+   "skipped": 16,
+   "used wrongly": 0
+  },
+  "formula": {
+   "used": 0,
+   "skipped": 4,
+   "used wrongly": 0
+  },
+  "word split in the text": {
+   "used": 11,
+   "skipped": 4,
+   "used wrongly": 1
+  }
+ },
+ "letters": {
+  "clear": {
+   "characters on used lines": 1421,
+   "right": 1134
+  },
+  "slanted": {
+   "characters on used lines": 1503,
+   "right": 1313
+  },
+  "tight": {
+   "characters on used lines": 1456,
+   "right": 1080,
+   "wrong": 6
+  },
+  "joined": {
+   "characters on used lines": 1033,
+   "right": 387
+  }
+ }
+}

@@ -25,6 +25,7 @@ Usage:
     python3 profiles.py add-sample NAME --pdf written.pdf --manifest sheet.json [--build]   # written sample sheet v2 or character sheet;
                                                     # a profile can hold several; --build builds and undoes everything on failure.
                                                     # Pages already imported (rescan, second export) are skipped (#95)
+    python3 profiles.py add-notes NAME --file notes.pdf --text notes.txt   # experimental: own notes and what they say; always builds
     python3 profiles.py remove-source NAME ID --confirm   # remove one written sheet (its id is in profile.json) and rebuild the rest
     python3 profiles.py remove-source NAME ID --page N --confirm   # stop using one page of a sheet
     python3 profiles.py list
@@ -54,6 +55,7 @@ import experimental
 VERSION = 1
 SHEETS = {'alphabet-v1': 3}          # sample sheet type -> number of pages (sample-v2 has as many pages as its manifest)
 V2 = 'sample-v2'                     # sample sheet v2: sentences, needs the manifest written by make_sheet.py
+NOTES = 'notes'                      # the writer's own notes with a text of what they say (notes.py, experimental)
 CHARS = 'chars'                      # character sheet (make_sheet.py --chars): missing characters added later
 OVERRIDE_KEYS = {
     'clean_dots': list,         # small marks of these chars become synthetic dots (default: marks stay as written)
@@ -152,8 +154,8 @@ def is_v2(source):
 
 
 def v2_sources(P):
-    """Written sample sheets v2 of a profile, in the order they were added."""
-    return [s for s in P['sources'] if is_v2(s)]
+    """Written sample sheets v2 of a profile, in the order they were added, then its notes (cut with the letters of the sheets)."""
+    return [s for s in P['sources'] if is_v2(s)] + [s for s in P['sources'] if s.get('sheet') == NOTES]
 
 
 def next_id(P, base):
@@ -173,6 +175,19 @@ def file_hash(fn):
     return h.hexdigest()
 
 
+def new_file(P, fn):
+    """Hash of a file that no source of the profile holds yet; stops when one does."""
+    name, digest = P['name'], file_hash(fn)
+    for s in P['sources']:
+        old = s.get('sha256')
+        if old is None and s['id'] != 'alphabet-v1' and os.path.isfile(written_file(P, s['id'])):
+            old = file_hash(written_file(P, s['id']))
+        if old == digest:
+            sys.exit(f'this file is already in profile {name} as {s["id"]}; import a different written sheet, '
+                     f'or remove {s["id"]} first (profile remove-source {name} {s["id"]} --confirm)')
+    return digest
+
+
 def add_sample_v2(name, pdf, manifest):
     """Add a written sample sheet v2 or character sheet from a PDF, scan, or penclone capture.
     A profile can hold several: sample-v2, sample-v2-2, ... and chars-1, chars-2, ... The same file is refused a second time."""
@@ -187,15 +202,8 @@ def add_sample_v2(name, pdf, manifest):
         sys.exit(f'unsupported sample format: {ext or "(no extension)"}')
     if ext not in {'.json', '.pdf'}:
         experimental.require('scan-import')       # an image is a scan
-    digest = file_hash(pdf)
-    for s in P['sources']:
-        old = s.get('sha256')
-        if old is None and s['id'] != 'alphabet-v1' and os.path.isfile(written_file(P, s['id'])):
-            old = file_hash(written_file(P, s['id']))
-        if old == digest:
-            sys.exit(f'this file is already in profile {name} as {s["id"]}; import a different written sheet, '
-                     f'or remove {s["id"]} first (profile remove-source {name} {s["id"]} --confirm)')
-    repeated = repeated_pages(P, pdf, man)
+    digest = new_file(P, pdf)
+    repeated = repeated_pages(P, read_source_pages(pdf, man))
     used = {l['page'] for l in man['lines']}
     if repeated:
         for page, (where, score) in sorted(repeated.items()):
@@ -234,6 +242,70 @@ def add_sample_v2(name, pdf, manifest):
     return P, sid
 
 
+def add_notes(name, file, text):
+    """Add the writer's own notes (vector PDF or penclone capture) with a text of what they say. Only the lines that fit the text
+    are stored; nothing is written when no line fits. Returns (profile, source id)."""
+    experimental.require('notes-import')
+    P = load(name)
+    if os.path.splitext(file)[1].lower() not in {'.json', '.pdf'}:
+        sys.exit('notes must be a PDF with pen strokes from a tablet, or a penclone capture; scans and photos are not supported')
+    if not any(is_v2(s) for s in P['sources']):
+        sys.exit(f'profile {name} has no written sample sheet yet; the letters of the notes are found with the letters of the sheet')
+    library = next((fn for fn in (glyphs_path(P), os.path.join(P['_dir'], 'glyphs-v2.json')) if os.path.isfile(fn)), None)
+    if library is None:
+        sys.exit(f'profile {name} is not built yet; run: build {name}')
+    digest = new_file(P, file)
+    import notes                # needs numpy, which profile management otherwise does not
+    import pdf_strokes
+    words = notes.read_words(text)
+    if not words:
+        sys.exit(f'{os.path.basename(text)} has no words')
+    if file.lower().endswith('.pdf'):
+        try:
+            read = pdf_strokes.read_pages(file, range(1, pdf_strokes.page_count(file) + 1))
+        except pdf_strokes.PdfReadError as e:
+            sys.exit(f'cannot read page {e.page} of {os.path.basename(file)} as a PDF ({e})')
+        pages = {p: strokes for p, (strokes, _) in read.items()}
+    else:
+        from build_glyphs_v2 import pages_from_capture
+        try:
+            pages = pages_from_capture(file)
+        except (ValueError, KeyError, TypeError, AttributeError):
+            sys.exit(f'{os.path.basename(file)} is not a penclone capture file')
+    if not any(pages.values()):
+        sys.exit(f'{os.path.basename(file)} has no pen strokes; scans and photos are not supported')
+    with open(library, encoding='utf-8') as f:
+        lines, _ = notes.align(pages, words, json.load(f))
+    used = {}
+    for r in lines:
+        if r['text'] is not None:
+            used.setdefault(r['page'], []).extend(pages[r['page']][i] for i in r['strokes'])
+    for page in repeated_pages(P, used):
+        for r in lines:
+            if r['page'] == page and r['text'] is not None:
+                r.update(text=None, why='the page is already in the profile')
+    capture, man = notes.manifest(pages, lines)
+    found = notes.summary(lines)
+    print(f'{found["lines_used"]} of {len(lines)} lines fit the text')
+    for page in sorted({r['page'] for r in lines}):
+        for n, r in enumerate((r for r in lines if r['page'] == page), 1):
+            if r['why']:
+                print(f'  skipped page {page} line {n}: {r["why"]}')
+    if not man['lines']:
+        sys.exit('no line of the notes can be used; nothing was imported')
+    sid = next_id(P, NOTES)
+    src = source_dir(P, sid)
+    os.makedirs(src)
+    write_manifest(os.path.join(src, 'written.json'), capture)      # only the strokes of the lines that are used
+    write_manifest(os.path.join(src, 'sheet.json'), man)
+    P['sources'].append({'id': sid, 'sheet': NOTES, 'file': 'written.json', 'pages': max(l['page'] for l in man['lines']),
+                         'sentences': len(man['lines']), 'lines_skipped': found['lines_skipped'],
+                         'skipped_because': found['skipped_because'], 'added': datetime.date.today().isoformat(), 'sha256': digest})
+    log(P, f'add {sid} ({len(man["lines"])} lines used, {found["lines_skipped"]} skipped) from {os.path.basename(file)}')
+    save(P)
+    return P, sid
+
+
 def write_manifest(fn, man):
     with open(fn, 'w', encoding='utf-8') as f:
         json.dump(man, f, ensure_ascii=False)
@@ -250,8 +322,8 @@ def read_source_pages(pdf, man):
     return {p: pages.get(p, []) for p in {l['page'] for l in man['lines']}}
 
 
-def repeated_pages(P, pdf, man):
-    """Pages of a new sheet that an earlier source already holds (rescan, second export): {page: ((id, page), score)}."""
+def repeated_pages(P, pages):
+    """Pages ({page: strokes}) of a new sheet that an earlier source already holds (rescan, second export): {page: ((id, page), score)}."""
     old = {}
     for s in P['sources']:
         if s['id'] == 'alphabet-v1':
@@ -265,7 +337,7 @@ def repeated_pages(P, pdf, man):
     if not old:
         return {}
     import duplicates
-    return duplicates.find(read_source_pages(pdf, man), old)
+    return duplicates.find(pages, old)
 
 
 def remove_page(P, sid, page):
@@ -430,7 +502,9 @@ def build_v2(P, limit=0.9):
         rep = json.load(f)
     lay_fn = os.path.join(P['_dir'], 'layout.json')
     xheights = [x['xheight_pt'] for x in rep['sheets']] if len(sheets) > 1 else [rep['xheight_pt']]
-    cmd = [sys.executable, os.path.join(here, 'measure_layout.py'), *inputs, '--out', lay_fn]
+    ruled = sum(is_v2(s) for s in sheets)          # the sheets come first; notes have no ruled line to measure against
+    xheights = xheights[:ruled]
+    cmd = [sys.executable, os.path.join(here, 'measure_layout.py'), *inputs[:4 * ruled], '--out', lay_fn]
     if all(xh is not None for xh in xheights):
         for xh in xheights:
             cmd += ['--xheight-pt', str(xh)]
@@ -499,6 +573,9 @@ def main():
     sv.add_argument('--manifest', required=True)
     sv.add_argument('--will-build', action='store_true', help='omit the next-step build hint when the caller builds right away')
     sv.add_argument('--build', action='store_true', help='build right away; when that fails, undo the import completely')
+    nt = sub.add_parser('add-notes', help='experimental: add your own notes with a text of what they say, and build'); nt.add_argument('name')
+    nt.add_argument('--file', required=True, help='vector PDF from a tablet, or penclone capture JSON')
+    nt.add_argument('--text', required=True, help='text file (UTF-8) with what was written, in the same order')
     rs = sub.add_parser('remove-source', help='remove one written sheet and rebuild the rest'); rs.add_argument('name'); rs.add_argument('id')
     rs.add_argument('--confirm', action='store_true', help='yes, remove it (without this only what would happen is shown)')
     rs.add_argument('--why')
@@ -542,11 +619,32 @@ def main():
             if rc:
                 undo(P, snap, f'importing {sid} failed (see above)')
             shutil.rmtree(snap, ignore_errors=True)
+    elif a.cmd == 'add-notes':
+        snap = snapshot(load(a.name))
+        try:
+            P, sid = add_notes(a.name, a.file, a.text)
+        except BaseException:
+            shutil.rmtree(snap, ignore_errors=True)
+            raise
+        print('added', sid, 'to', P['_dir'])
+        try:
+            rc = build_profile(a.name, 'v2')
+        except Exception as e:
+            print(f'{type(e).__name__}: {e}')
+            rc = 1
+        if rc:
+            undo(P, snap, f'importing {sid} failed (see above)')
+        shutil.rmtree(snap, ignore_errors=True)
+        with open(os.path.join(P['_dir'], 'report-v2.json'), encoding='utf-8') as f:
+            got = json.load(f)['sheets'][[s['id'] for s in v2_sources(P)].index(sid)]['letters']
+        print(f'letters gained from {sid}: {sum(got.values())} ({", ".join(f"{c} {n}" for c, n in got.items())})')
     elif a.cmd == 'remove-source':
         P = load(a.name)
         s = next((x for x in P['sources'] if x['id'] == a.id), None)
         if s is None:
             sys.exit(f'profile {a.name} has no source {a.id!r}; it has: {", ".join(x["id"] for x in P["sources"]) or "none"}')
+        if a.page is None and is_v2(s) and sum(map(is_v2, P['sources'])) == 1 and any(x.get('sheet') == NOTES for x in P['sources']):
+            sys.exit(f'{a.id} is the last written sheet, and the notes of this profile are cut with its letters; remove the notes first')
         what = f'{s["id"]} ({s.get("sheet")}, added {s.get("added", "?")})'
         label = a.id
         if a.page is not None:

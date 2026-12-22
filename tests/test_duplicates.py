@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.join(HERE, 'e2e'))
 sys.path.insert(0, os.path.join(HERE, '..', 'pipeline'))
 import duplicates                                        # noqa: E402
 import make_inputs                                       # noqa: E402
+from test_notes import AlignTests, ProfileTests           # noqa: E402,F401  own notes (#93), run here so that CI covers them
 import test_sheet_v2 as writer                           # noqa: E402
 import test_style_difference as styles                   # noqa: E402
 from make_sheet import H, W, build as sheet_build, pdf_bytes   # noqa: E402

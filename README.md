@@ -38,6 +38,8 @@ distinguish generated writing from the writer's own.
 
 - *Scanned handwriting import:* expects the filled-in penclone sample sheet and its manifest, supports print handwriting rather
   than joined cursive, and recovers approximate centre lines from the image. Scan imports contain no pen timing, pressure or tilt.
+- *Your own notes* (`penclone import NAME notes.pdf --text notes.txt`): adds letters from pages you have already written on a tablet, if you have
+  a text of what they say. Needs a written sample sheet first; lines that do not fit the text are skipped. Not yet measured on real notes.
 - *Combined glyph set* (`--glyph-set combined`, after `penclone profile build NAME --experimental`): the letters of your sentences, filled up from
   the character sheets; planned as the one default for every profile, waiting for a blind test ([decisions.md §17](docs/decisions.md#17-one-default-glyph-library-65)).
 - *Glyph set v3* (`--glyph-set v3`): curated letters of the old alphabet sheet; not validated.

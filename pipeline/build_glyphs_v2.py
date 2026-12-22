@@ -15,6 +15,7 @@ Not yet applied: rules R3 and R5 of docs/rules.md (they were calibrated on sheet
 import argparse
 import json
 import os
+from collections import Counter
 
 import numpy as np
 
@@ -559,6 +560,8 @@ def cut_letters(pages, man, templates=None, limit=0.9, gate=True, lines=None, co
     occ, stats = segment(pages, man, lines=lines)
     clean = lambda cuts, xh: strip_specks(cuts, xh)[0] if xh else cuts
     xh = xheight_pt(occ)
+    if xh is None and man.get('sheet') == 'notes':
+        raise SystemExit('the notes have too few separate letters to measure their size')
     if templates:
         from align_v2 import Templates
         sc = normalise(occ)[1]                      # size from the strictly matched words
@@ -582,10 +585,15 @@ def cut_letters(pages, man, templates=None, limit=0.9, gate=True, lines=None, co
             return occ, stats
     occ = clean(occ, xh)
     if combined and not templates and xh:
-        own = build([o for o, bad in zip(occ, cut_defects.classify(occ)) if not bad], OWN_TEMPLATES, narrow=1.0)[0]
+        own = own_templates(occ)
         if own:
             stats['combined'] = cut_letters(pages, man, own, limit, lines=lines, combined=True)[1]['combined']
     return occ, stats
+
+
+def own_templates(occ):
+    """A small library of the cuts without a defect: the templates of a writer without an alphabet sheet."""
+    return build([o for o, bad in zip(occ, cut_defects.classify(occ)) if not bad], OWN_TEMPLATES, narrow=1.0)[0]
 
 
 def merge_sheets(sheets):
@@ -638,7 +646,13 @@ def main():
     sheets = []
     for pdf, manifest in zip(a.pdf, a.manifest):
         man = json.load(open(manifest, encoding='utf-8'))
-        occ, st = sheet_occurrences(pdf, man, a.templates, a.limit, gate=not a.no_gate, combined=bool(a.combined_out))
+        if man.get('sheet') == 'notes' and not a.templates:
+            # notes always pass the agreement gate, which needs templates: the letters of the sheets before them
+            if not sheets:
+                ap.error('notes need --templates or a written sheet before them')
+            occ, st = cut_letters(pages_from_pdf(pdf, 0, man), man, own_templates(sheets[0][0]), a.limit, combined=bool(a.combined_out))
+        else:
+            occ, st = sheet_occurrences(pdf, man, a.templates, a.limit, gate=not a.no_gate, combined=bool(a.combined_out))
         sheets.append((occ, st, man))
     occ, stats, xhs = merge_sheets(sheets)
     for li, why in stats['skipped'][:10]:
@@ -649,7 +663,9 @@ def main():
     if 'gate_rejected' in stats:
         rep['segmentation']['gate_rejected'] = len(stats['gate_rejected'])
     if len(sheets) > 1:
-        rep['sheets'] = [{'xheight_pt': x} for x in xhs]       # per sheet, before the sizes were matched (measure_layout.py)
+        # per sheet: the size before the sizes were matched (measure_layout.py) and the cuts that passed the gate
+        rep['sheets'] = [{'xheight_pt': x, 'letters': dict(sorted(Counter(o['char'] for o in occ).items()))}
+                         for x, (occ, _, _) in zip(xhs, sheets)]
     json.dump(glyphs, open(a.out, 'w', encoding='utf-8'), separators=(',', ':'), ensure_ascii=False)
     if a.combined_out:
         parts = [(st['combined'][0], {**st, 'gate_rejected': st['combined'][1]}, man) if 'combined' in st else (occ, st, man) for occ, st, man in sheets]
