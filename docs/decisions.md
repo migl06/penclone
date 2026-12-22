@@ -496,8 +496,9 @@ and release assets (`preprint/docs`, read in part), and measurements on syntheti
 
 ## 17. One default glyph library (#65)
 
-**Prepared, not switched: `--glyph-set combined` is meant to become what `auto` selects for every profile. The blind test of #62
-decides; until then `auto` stays v1 when `glyphs.json` exists and v2 otherwise.**
+**`auto` selects the combined library for every profile (`AUTO_GLYPH_SET` in `engine/node.js`, `BUILD_COMBINED` in `pipeline/profiles.py`).** The
+measures on held-out lines and a review by the maintainer decided. The blind test with several raters (#62) is still open; if raters find this library as
+often as 0.1.0-beta.2 or more often, the decision is opened again.
 
 | Question | Decision |
 |---|---|
@@ -509,17 +510,6 @@ decides; until then `auto` stays v1 when `glyphs.json` exists and v2 otherwise.*
 
 Numbers (writer A, held-out sentences, 5 fresh seeds): size, width and baseline variation and join rate lie inside the writer's range with and without
 an alphabet sheet; today's defaults miss all four (v1) or one (v2). In the first run (3 seeds) the join rate of M1 was just below the range. Blind test: **open**.
-
-**To switch after the test:**
-
-1. `AUTO_GLYPH_SET = 'combined'` in `engine/node.js` and `BUILD_COMBINED = True` in `pipeline/profiles.py`. A first build without an alphabet
-   sheet then takes about 50 s instead of 5 s.
-2. Remove `glyph-set-combined` from `lib/experimental.js`, `lib/commands.js` (`source`) and the help in `bin/penclone.js`.
-3. Four tests state the old rule and have to state the new one: three in `tests/app.test.mjs` (`auto keeps v1`, `the combined library`, `glyph report`), one step in
-   `tests/e2e/installed.mjs` (`auto renders with`); tried on 2026-12-22, everything else passed.
-4. README, known issues and the skill: drop the opt-in note, name the library and write the result of the blind test here and in realism.md.
-
-If raters find M1 as often as beta.2 or more often, nothing is switched, and the result is recorded here.
 
 ## Target architecture
 

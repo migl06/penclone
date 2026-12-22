@@ -47,11 +47,11 @@ export function listProfileNames() {
 }
 
 /**
- * What `auto` selects: 'combined' for every profile, or null for the rule of 0.1 (v1 when glyphs.json exists, otherwise v2).
- * The blind test decides (#65); docs/decisions.md §17 lists what else changes with this line.
+ * What `auto` selects: 'combined' for every profile (#65, docs/decisions.md §17), or null for the rule of 0.1 (v1 when glyphs.json
+ * exists, otherwise v2).
  * @type {'combined'|null}
  */
-export const AUTO_GLYPH_SET = null;
+export const AUTO_GLYPH_SET = 'combined';
 
 const GLYPH_SETS = { v1: ['glyphs.json'], v2: ['glyphs-v2.json'], v3: ['glyphs-v3.json'], both: ['glyphs.json', 'glyphs-v2.json'] };
 

@@ -132,7 +132,7 @@ test('status recommends a guided sheet for characters with few variants; sample-
   } finally { rmSync(d, { recursive: true, force: true }); }
 });
 
-test('auto keeps v1 as the default when experimental glyph sets are present', () => {
+test('auto is the combined library when experimental glyph sets are present', () => {
   const d = join(HOME, 'profiles', 'demo');
   for (const file of ['glyphs.json', 'glyphs-v2.json', 'glyphs-v3.json']) {
     writeFileSync(join(d, file), JSON.stringify(glyphs()));
@@ -141,7 +141,8 @@ test('auto keeps v1 as the default when experimental glyph sets are present', ()
     glyph_top: { 'e@medial': { n: 8, range: [0.3, 0.4] } },
     pair_top_delta: { 'e>n@medial>final': { n: 8, range: [0.1, 0.2] } },
   } }));
-  assert.equal(loadProfile('demo').glyphSet, 'v1');
+  assert.equal(loadProfile('demo').glyphSet, 'combined');
+  assert.equal(loadProfile('demo', { glyphSet: 'v1' }).glyphSet, 'v1');
   assert.deepEqual(loadProfile('demo', { glyphSet: 'v3' }).glyphFiles, ['glyphs-v3.json']);
   assert.equal(loadProfile('demo', { glyphSet: 'v3' }).renderModel.pair_top_delta['e>n@medial>final'].n, 8);
   assert.equal(loadProfile('demo', { glyphSet: 'v3' }).renderModel.glyph_top['e@medial'].n, 8);
@@ -161,7 +162,6 @@ test('the combined library is the same kind for every profile: sentence letters,
     both: [{ 'glyphs.json': v1, 'glyphs-combined.json': cuts, 'glyphs-chars.json': chars }, { a: 4, b: 5, Q: 3, '@': 3 }],
     fitted: [{ 'glyphs.json': v1, 'glyphs-v2.json': v1, 'glyphs-combined.json': cuts, 'glyphs-v3.json': { ...v1, b: g(6, 0.2) } }, { a: 4, b: 7, Q: 3 }],
   };
-  process.env.PENCLONE_EXPERIMENTAL = '1';
   try {
     for (const [name, [files, want]] of Object.entries(kinds)) {
       const d = join(HOME, 'combined', name);
@@ -172,12 +172,13 @@ test('the combined library is the same kind for every profile: sentence letters,
       const S = loadProfile(d, { glyphSet: 'combined' });
       assert.deepEqual(Object.fromEntries([...S.lib.chars].map(([c, vs]) => [c, vs.length])), want, name);
       assert.equal(S.layout.drift.sd, 0.1, 'the cuts carry the rest of the drift');
-      assert.equal(loadProfile(d).layout.drift.sd, 0.2, 'the other libraries are drawn as before');
+      assert.equal(loadProfile(d).layout.drift.sd, 0.1, 'auto is the combined library');
+      if (files['glyphs.json']) assert.equal(loadProfile(d, { glyphSet: 'v1' }).layout.drift.sd, 0.2, 'the other libraries are drawn as before');
       const ids = [...S.lib.chars.values()].flat().filter((v) => v.id !== undefined);
       assert.equal(ids.length, name === 'old' ? 0 : 5, `${name}: only sentence letters keep their links`);
       const render = (out) => C.render({ text: 'ab ba ab', profile: d, glyphSet: 'combined', out: join(d, out) });
       if (name === 'unbuilt') {      // it loads (as `auto` would have to), but asking for it by name says what is missing
-        await assert.rejects(render('out.svg'), /not built yet \(run: penclone profile build .* --experimental\)/);
+        await assert.rejects(render('out.svg'), /not built yet \(run: penclone profile build .*\)/);
         continue;
       }
       const r = await render('out.svg');
@@ -191,14 +192,13 @@ test('the combined library is the same kind for every profile: sentence letters,
         assert.deepEqual(JSON.parse(py.stdout), Object.fromEntries(S.lib.chars), `${name}: pipeline and engine build the same library`);
       }
     }
-    assert.equal((await C.render({ text: 'ab', profile: 'demo', out: join(HOME, 'named.svg') })).glyphSet, 'v1', 'the result names the library');
+    assert.equal((await C.render({ text: 'ab', profile: 'demo', out: join(HOME, 'named.svg') })).glyphSet, 'combined', 'the result names the library');
     assert.throws(() => loadProfile('demo', { glyphSet: /** @type {any} */ ('constructor') }), /unknown glyph set/);
     if (hasPython) {
       const report = spawnSync('python3', [join(import.meta.dirname, '..', 'tools', 'glyph_report.py'), '--profile', 'demo', '--auto', 'combined'], { encoding: 'utf8' });
       assert.match(report.stdout, /auto renders with: combined/);
     }
   } finally {
-    delete process.env.PENCLONE_EXPERIMENTAL;
     rmSync(join(HOME, 'combined'), { recursive: true, force: true });
   }
 });
@@ -879,19 +879,19 @@ test('glyph report and profile list handle v1-only, v2-only, and v1+v2 profiles'
     const sheetV1 = hasMatplotlib ? join(HOME, 'sheet-v1.png') : undefined;
     const r1 = C.glyphReport({ profile: 'demo', sheet: sheetV1 });
     assert.match(r1, /Glyph sets: v1 \(glyphs\.json\)/);
-    assert.match(r1, /auto renders with: v1/);
+    assert.match(r1, /auto renders with: combined/);
     if (sheetV1) assert.ok(existsSync(sheetV1));
 
     const sheetV2 = hasMatplotlib ? join(HOME, 'sheet-v2.png') : undefined;
     const r2 = C.glyphReport({ profile: 'only-v2', sheet: sheetV2 });
     assert.match(r2, /Glyph sets: v2 \(glyphs-v2\.json\)/);
-    assert.match(r2, /auto renders with: v2/);
+    assert.match(r2, /auto renders with: combined/);
     assert.match(r2, /=== v2 \(glyphs-v2\.json\) ===/);
     if (sheetV2) assert.ok(existsSync(sheetV2));
 
     const rBoth = C.glyphReport({ profile: 'both-v1-v2' });
     assert.match(rBoth, /Glyph sets: v1 \(glyphs\.json\), v2 \(glyphs-v2\.json\)/);
-    assert.match(rBoth, /auto renders with: v1/);
+    assert.match(rBoth, /auto renders with: combined/);
     assert.match(rBoth, /=== v1 \(glyphs\.json\) ===/);
     assert.match(rBoth, /=== v2 \(glyphs-v2\.json\) ===/);
 
@@ -906,11 +906,11 @@ test('glyph report and profile list handle v1-only, v2-only, and v1+v2 profiles'
     const msgs = mcpRes.stdout.trim().split('\n').map((l) => JSON.parse(l));
     const resV2 = msgs.find((m) => m.id === 2);
     assert.equal(resV2.result.isError, undefined);
-    assert.match(resV2.result.content[0].text, /auto renders with: v2/);
+    assert.match(resV2.result.content[0].text, /auto renders with: combined/);
     if (hasMatplotlib) assert.ok(resV2.result.content.some((c) => c.type === 'image'));
     const resBoth = msgs.find((m) => m.id === 3);
     assert.equal(resBoth.result.isError, undefined);
-    assert.match(resBoth.result.content[0].text, /auto renders with: v1/);
+    assert.match(resBoth.result.content[0].text, /auto renders with: combined/);
 
     // profile list reports built state per glyph set
     const listRes = spawnSync('python3', ['pipeline/profiles.py', 'list'], { env: { ...process.env, PENCLONE_HOME: HOME }, encoding: 'utf8' });

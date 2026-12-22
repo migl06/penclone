@@ -21,7 +21,6 @@ function experimentalHelp() {
 Experimental (on because PENCLONE_EXPERIMENTAL=1 or --experimental is set):
   penclone habit list|discover|inspect|correct|adopt|ignore|enable|disable ...   ${f.habits.name}: ${f.habits.limits}
   penclone import NAME SCAN.png|.jpg|SCAN.pdf --manifest F.json   ${f['scan-import'].name}: ${f['scan-import'].limits}
-  --glyph-set combined    ${f['glyph-set-combined'].name}: ${f['glyph-set-combined'].limits}
   --glyph-set v3          ${f['glyph-set-v3'].name}: ${f['glyph-set-v3'].limits}`;
 }
 
@@ -76,7 +75,7 @@ Options of render and fill:
   --pages N               fit the text to N pages (writes smaller if needed)
   --seed N                another seed gives another, equally valid version (default 1)
   --reroll "a|b#2"        draw only these words again (every occurrence of a, the second b; separated by |): for words that look wrong
-  --glyph-set auto|v1|v2|both  which glyph library of the profile
+  --glyph-set auto|combined|v1|v2|both  which glyph library of the profile (auto = combined)
   --allow-missing         save after confirming that unavailable characters may be left out
   --json                  print the result as JSON
 

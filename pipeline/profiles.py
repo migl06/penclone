@@ -383,9 +383,9 @@ def written_file(P, source_id):
     return os.path.join(source_dir(P, source_id), s.get('file', 'written.pdf'))
 
 
-# Build the letters of the combined library (#65) for everyone? False: only with PENCLONE_EXPERIMENTAL=1, because a profile without
-# an alphabet sheet then takes about 45 s longer per sheet. Belongs to AUTO_GLYPH_SET in engine/node.js (docs/decisions.md §17).
-BUILD_COMBINED = False
+# Build the letters of the combined library (#65), which `auto` renders with (AUTO_GLYPH_SET in engine/node.js, docs/decisions.md
+# §17)? A profile without an alphabet sheet takes about 45 s longer per sheet with it.
+BUILD_COMBINED = True
 
 
 def build_v2(P, limit=0.9):

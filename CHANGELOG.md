@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Faster profile builds (#65):** comparing letter shapes no longer loops over single points. The built files are byte-identical.
+- **One library for every profile (#65):** penclone now writes with the letters of your sentences, chosen word by word, with your real joins and without touching letters. Characters with fewer than 3 sentence letters are filled up from the character sheets and the alphabet sheet. On held-out lines of one writer this is closer to the writer than the old defaults, which stay available as `--glyph-set v1` and `v2`. **Existing profiles:** run `penclone profile build NAME` once; nothing has to be written. `penclone status` says so.
 
 - **Calculations and units as narrow as you write them (#147):** `6 · 8 = 48` and `24 €` no longer get full word gaps. The build finds the words of a line by aligning it to its text, so lines with signs are measured too (301 instead of 159 gaps of one real sheet), and pools all signs next to a number. A sign from the alphabet sheet now stands at the measured height; before, that height was added to its own. Run `penclone profile build NAME` to measure an existing profile again.
 

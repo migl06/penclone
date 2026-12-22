@@ -217,7 +217,7 @@ step('English profile: English sample sheet, import and render (#68)', () => {
 step('report on a profile that has only sample-sheet glyphs (#57)', () => {
   const text = pc(['report', 't']);
   assert.match(text, /Glyph sets: v2 \(glyphs-v2\.json\), chars/);
-  assert.match(text, /auto renders with: v2 \+ chars/);
+  assert.match(text, /auto renders with: combined/);
   pc(['report', 't', '--sheet', at('glyphs.png')]);
   assertFiles([at('glyphs.png')]);
 });

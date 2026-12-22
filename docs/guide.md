@@ -80,7 +80,6 @@ penclone import me written-more.pdf --manifest more.json
 
 `penclone report me` shows how varied your letters are: how many really different variants a letter has, and how many look-alike
 pairs a page of text will show compared with a page written by hand. Letters graded *too few* gain most from another sheet.
-With an alphabet sheet the report has two sections: new sentence sheets add to the letters of `--glyph-set v2`, not to those of the alphabet sheet.
 
 If `status` names characters that it could rarely cut out of your sentences, write those with `--chars` (see 4).
 
