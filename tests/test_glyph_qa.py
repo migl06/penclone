@@ -160,6 +160,28 @@ def stem(slant_deg, top=0.42):
     return {'adv': 0.3, 's': [stroke([(0.1, 0.0), (0.1 + dx, -top)])]}
 
 
+def ring(size, x=0.1, y=-0.05):
+    r = size / 2 ** 0.5 / 2
+    return stroke([(x + r * np.cos(a), y + r * np.sin(a)) for a in np.linspace(0, 2 * np.pi, 9)])
+
+
+def test_large_dots_of_sheet_marks_shrink_to_the_dots_in_sentences():
+    tail, stem = stroke([(0.1, -0.1), (0.05, 0.15)]), stroke([(0.1, -0.7), (0.1, -0.3)])
+    v1 = {'.': [{'adv': 0.2, 's': [ring(0.25)]}], ':': [{'adv': 0.2, 's': [ring(0.25), ring(0.08, y=-0.4)]}],
+          ';': [{'adv': 0.2, 's': [tail, ring(0.25, y=-0.4)]}], '!': [{'adv': 0.2, 's': [stem, ring(0.25)]}], 'n': [letter()]}
+    periods = [{'adv': 0.2, 's': [ring(0.12)]}] * 8
+    lib, rep = Q.curate(v1, {'.': periods}, morphs=0, habits=True)
+    size = lambda s: float(np.hypot(*np.ptp(np.array(s), axis=0)))
+    centre = lambda s: (np.min(s, axis=0) + np.max(s, axis=0)) / 2
+    big, small = lib[':'][0]['s']
+    assert abs(size(big) - 0.12) < 1e-6 and np.allclose(centre(big), centre(v1[':'][0]['s'][0]))
+    assert np.allclose(small, v1[':'][0]['s'][1])                                    # small dots stay as written
+    assert np.allclose(lib[';'][0]['s'][0], tail) and np.allclose(lib['!'][0]['s'][0], stem)
+    assert abs(size(lib[';'][0]['s'][1]) - 0.12) < 1e-6 and rep['dot_limit'] == 0.12
+    few, rep = Q.curate(v1, {'.': periods[:7]}, morphs=0, habits=True)               # too few periods: nothing changes
+    assert np.allclose(few[':'][0]['s'][0], v1[':'][0]['s'][0]) and rep['dot_limit'] is None
+
+
 def test_slant_is_measured_and_shear_leans_a_glyph():
     assert abs(Q.slant_deg(stem(15)) - 15) < 0.5 and abs(Q.slant_deg(stem(0))) < 0.5 and abs(Q.slant_deg(stem(-8)) + 8) < 0.5
     leaned = Q.scale_variant(stem(0), 1.0, shear=10)
