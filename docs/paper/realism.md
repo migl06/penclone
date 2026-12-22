@@ -841,7 +841,41 @@ one-hand pairs, because a hand changes a little from form to form. Two limits: t
 differ more than the first row shows; and two writers or a planted change are not two styles of one writer. Pooling therefore stays the default until a second source of the
 same writer (#93) is measured. A verdict *separate* says that the letters differ, not that readers would notice it in the output.
 
-### 7.21 Finding notes in a known text
+### 7.21 Letters that float above the line
+
+Height above the baseline was the one counter that Section 7.19 found unchanged. The filter of the combined library tested ink length, size, slant and
+overlap, but not where a letter stands, so one of three `ä` stood half an x-height too high and appeared in about every third `ä`. A letter or digit
+is now left out when its bottom is more than 0.35 x-heights (the limit of the counter, an assumption) from the median of its character, or of its base
+letter when there are fewer than 5 cuts (#145). In the full sheet of writer A this drops 43 more of 865 cuts.
+
+**Table 19.** Writer A, held-out lines, 2 folds × 5 fresh seeds, same seeds before and after (`research/results/floating-145.json`).
+
+| | writer (95 % range) | M1 before | M1 after | M2 before | M2 after |
+|---|---|---|---|---|---|
+| height above the baseline | 5.4 % | 8.1 % | 6.3 % | 7.0 % | 5.7 % |
+| size | 4.1 % | 3.2 % | 2.1 % | 3.1 % | 3.5 % |
+| same drawing twice in a line | 2.9 % | 3.1 % | 3.6 % | 3.8 % | 3.4 % |
+| join rate, read in the ink | 0.023 (0.011 to 0.035) | 0.011 | 0.011 | 0.016 | 0.016 |
+| size CV | 0.196 (0.163 to 0.212) | 0.196 | 0.185 | 0.194 | 0.186 |
+| width CV | 0.226 (0.175 to 0.231) | 0.189 | 0.188 | 0.204 | 0.193 |
+| baseline SD | 0.186 (0.163 to 0.194) | 0.171 | 0.172 | 0.174 | 0.175 |
+| classifier finds the real line | – | 88 % | 88 % | 85 % | 87 % |
+
+The counter's distance to the writer falls to about a third of the one before for M1. The variation stays inside the writer's range; the join rate of M1 sits at its lower limit
+in both runs. The classifier does not see the change. The counter uses the same limit as the filter, so it is not an independent judge.
+
+### 7.22 Gaps around signs
+
+The layout measurement split a line at its widest gaps. That fails where the gaps around signs are narrow, so whole lines were dropped and 159 of 301 word
+gaps of writer A's sheet were measured. The words now come from the alignment that the letter cuts use (#147). Between a number and a sign (operators, `€`, `%`) the
+writer leaves 0.53 x-heights (n = 14), between a sign and a number 0.60 (n = 10), against 1.5 between words. The renderer used the word gap for both,
+because no single kind of sign had enough examples; it now uses the pool of all signs, shrunk towards the word gap by n/(n+5) (assumption).
+
+On held-out lines (same seeds as Table 19, `research/results/sign-gaps-147.json`) the change is neutral for M1 and M2: size, width and baseline variation and join rate stay inside the writer's
+range, the classifier finds the real line in 85 % and 86 %. The counters have too few gaps next to signs (11 real ones) to show the
+gain itself, so that rests on the measured gaps and on synthetic tests.
+
+### 7.23 Finding notes in a known text
 
 `pipeline/notes.py` matches lines of ink to a text and uses only lines on which every word fits (#93). **It does not work on real writing yet.**
 

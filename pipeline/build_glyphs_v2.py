@@ -15,6 +15,7 @@ Not yet applied: rules R3 and R5 of docs/rules.md (they were calibrated on sheet
 import argparse
 import json
 import os
+import unicodedata
 from collections import Counter
 
 import numpy as np
@@ -541,14 +542,34 @@ def sheet_occurrences(pdf, man, templates=None, limit=0.9, gate=True, combined=F
                        combined=combined)
 
 
+FLOAT_XH = 0.35            # x-heights between the bottom of a letter and its usual height (assumption, as in research/line_defects.py)
+
+
+def floating(occ, sc):
+    """For every cut: does this letter or digit stand clearly higher or lower than usual (#145)? The usual height is the median of the
+    character or, with fewer than MIN_N cuts, of its base letter (ä: a); without either the cut is not tested."""
+    fits = line_baselines(occ)
+    bottoms = []
+    for o in occ:
+        a = np.concatenate(o['strokes'])
+        m, b = fits[o['line']]
+        bottoms.append((a[:, 1].max() - m * a[:, 0].mean() - b) * sc)
+    by = {}
+    for o, y in zip(occ, bottoms):
+        by.setdefault(o['char'], []).append(y)
+    usual = {c: float(np.median(v)) for c, v in by.items() if len(v) >= cut_defects.MIN_N}
+    ref = [usual.get(o['char'], usual.get(unicodedata.normalize('NFD', o['char'])[0])) for o in occ]
+    return [o['char'].isalnum() and r is not None and abs(y - r) > FLOAT_XH * XH_EM for o, y, r in zip(occ, bottoms, ref)]
+
+
 def clean_cuts(occ, T, sc):
     """The letters of the combined library (#65) among settled cuts: (kept, rejected). A cut is kept when the counters find no
-    defect in it (cut_defects) or when it is joined to its neighbour and no pen lift explains the ink as well (joins). The
+    defect in it (cut_defects) and it stands at its usual height (floating), or when it is joined to its neighbour and no pen lift explains the ink as well (joins). The
     agreement gate would drop every word with joined letters and with it a part of the writer's own variation."""
     from joins import confirm, joined_cuts
     occ = confirm(occ, T, sc)
     pairs = joined_cuts(occ)
-    ok = [not bad or (o['word'], o['ci']) in pairs for o, bad in zip(occ, cut_defects.classify(occ))]
+    ok = [not (bad or off) or (o['word'], o['ci']) in pairs for o, bad, off in zip(occ, cut_defects.classify(occ), floating(occ, sc))]
     return [o for o, k in zip(occ, ok) if k], [o for o, k in zip(occ, ok) if not k]
 
 

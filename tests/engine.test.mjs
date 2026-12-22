@@ -403,7 +403,13 @@ test('operator word gaps use directional measurements and their measured vertica
     ...common, wordGapTypes: { 'num>op:dash': 0.4 }, wordVerticalTypes: { 'op:dash': 0.2 },
   }).pages[0].lines[0].strokes;
   assert.ok(measured[1].pts[0][0] < ordinary[1].pts[0][0] - 0.3, 'measured number/operator gaps tighten the tokens');
-  assert.ok(measured[1].pts[0][1] < ordinary[1].pts[0][1] - 0.1, 'a measured dash offset moves the symbol vertically');
+  const signAt = (wordGapTypes) => render(operatorLib, '8 - 2', { ...common, wordGapTypes }).pages[0].lines[0].strokes[1].pts[0][0];
+  assert.equal(signAt({ 'num>mark': 0.4 }), signAt({ 'num>op:dash': 0.4 }), 'without the exact pair the pool of all signs decides');
+  assert.equal(signAt({ 'num>mark': 0.4, 'num>op:dash': 0.8 }), signAt({ 'num>op:dash': 0.8 }), 'the exact pair goes first');
+  for (const height of [0.2, 0.9]) {
+    const dash = render(operatorLib, '8 - 2', { ...common, wordVerticalTypes: { 'op:dash': height } }).pages[0].lines[0].strokes[1].pts;
+    assert.ok(Math.abs(50 - dash[0][1] - height) < 1e-9, 'a dash stands at the measured height, whatever the height of its glyph');
+  }
 
   const taggedLib = loadLibrary({
     '8': [{ adv: 0.5, s: [[[0, 0], [0.2, -0.4], [0.4, 0]]] }],

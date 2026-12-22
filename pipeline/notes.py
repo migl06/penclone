@@ -12,7 +12,7 @@ Method (print handwriting, lines about level):
      not make the line cheaper (`doubt`). The costs of this step compare the directions of the strokes, not only the ink. Everything
      else (a word more or less, crossed-out words, formulas, drawings) is skipped as a whole line and reported
   4. a letter is kept only if its ink looks like it and not clearly more like another letter (`clear_letters`): typing errors
-SKIP_COST, DOUBT_LIMIT and LETTER_LIMIT were set on half a sheet of one writer (docs/paper/realism.md 7.21), the other limits are assumptions.
+SKIP_COST, DOUBT_LIMIT and LETTER_LIMIT were set on half a sheet of one writer (docs/paper/realism.md 7.23), the other limits are assumptions.
 """
 import unicodedata
 

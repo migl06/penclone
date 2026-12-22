@@ -68,7 +68,7 @@ Joins are read with the stricter test of `pipeline/joins.py` (a pen lift must no
 ## Two styles of one writer (#95)
 
 `python3 research/notes_alignment.py` writes synthetic notes with planted mismatches and counts which lines the import of own notes uses (#93,
-`docs/paper/realism.md` 7.21). It needs `tests/quality/requirements.txt` and no handwriting.
+`docs/paper/realism.md` 7.23). It needs `tests/quality/requirements.txt` and no handwriting.
 
 `python3 research/style_difference.py PROFILE [PROFILE2 ...]` compares every pair of written sentence sources of the given profiles: size, width, slant
 and join rate per character, in standard deviations of that character inside a source, with a verdict per pair (*pool* or *separate*). It

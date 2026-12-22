@@ -521,6 +521,8 @@ def build_v2(P, limit=0.9):
     ruled = sum(is_v2(s) for s in sheets)          # the sheets come first; notes have no ruled line to measure against
     xheights = xheights[:ruled]
     cmd = [sys.executable, os.path.join(here, 'measure_layout.py'), *inputs[:4 * ruled], '--out', lay_fn]
+    if os.path.isfile(glyphs_path(P)):
+        cmd += ['--templates', glyphs_path(P)]
     if all(xh is not None for xh in xheights):
         for xh in xheights:
             cmd += ['--xheight-pt', str(xh)]
