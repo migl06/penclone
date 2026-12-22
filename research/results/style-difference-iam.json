@@ -1,0 +1,217 @@
+{
+ "rule": "separate: p <= 0.01, apart >= 0.5 and larger than inside either source, for at least one measure",
+ "iam": {
+  "writers": 65,
+  "left_out": 0,
+  "one hand": {
+   "pairs": 65,
+   "too_little": 0,
+   "separate": 2,
+   "measures": {
+    "height": {
+     "pairs": 65,
+     "separate": 0,
+     "p_below_limit": 0,
+     "apart_median": 0.097,
+     "apart_p95": 0.377
+    },
+    "width": {
+     "pairs": 65,
+     "separate": 1,
+     "p_below_limit": 5,
+     "apart_median": 0.167,
+     "apart_p95": 0.409
+    },
+    "slant": {
+     "pairs": 65,
+     "separate": 0,
+     "p_below_limit": 11,
+     "apart_median": 0.206,
+     "apart_p95": 0.404
+    },
+    "join": {
+     "pairs": 65,
+     "separate": 1,
+     "p_below_limit": 2,
+     "apart_median": 0.0,
+     "apart_p95": 0.353
+    }
+   }
+  },
+  "two hands": {
+   "pairs": 65,
+   "too_little": 0,
+   "separate": 65,
+   "measures": {
+    "height": {
+     "pairs": 65,
+     "separate": 48,
+     "p_below_limit": 60,
+     "apart_median": 0.935,
+     "apart_p95": 1.682
+    },
+    "width": {
+     "pairs": 65,
+     "separate": 61,
+     "p_below_limit": 65,
+     "apart_median": 1.125,
+     "apart_p95": 2.576
+    },
+    "slant": {
+     "pairs": 65,
+     "separate": 65,
+     "p_below_limit": 65,
+     "apart_median": 1.482,
+     "apart_p95": 3.554
+    },
+    "join": {
+     "pairs": 65,
+     "separate": 18,
+     "p_below_limit": 33,
+     "apart_median": 0.404,
+     "apart_p95": 0.692
+    }
+   }
+  },
+  "slant +5 deg": {
+   "pairs": 65,
+   "too_little": 0,
+   "separate": 59,
+   "measures": {
+    "height": {
+     "pairs": 65,
+     "separate": 0,
+     "p_below_limit": 0,
+     "apart_median": 0.097,
+     "apart_p95": 0.377
+    },
+    "width": {
+     "pairs": 65,
+     "separate": 1,
+     "p_below_limit": 5,
+     "apart_median": 0.167,
+     "apart_p95": 0.409
+    },
+    "slant": {
+     "pairs": 65,
+     "separate": 59,
+     "p_below_limit": 62,
+     "apart_median": 0.88,
+     "apart_p95": 1.377
+    },
+    "join": {
+     "pairs": 65,
+     "separate": 1,
+     "p_below_limit": 2,
+     "apart_median": 0.0,
+     "apart_p95": 0.353
+    }
+   }
+  },
+  "slant +10 deg": {
+   "pairs": 65,
+   "too_little": 0,
+   "separate": 65,
+   "measures": {
+    "height": {
+     "pairs": 65,
+     "separate": 0,
+     "p_below_limit": 0,
+     "apart_median": 0.097,
+     "apart_p95": 0.377
+    },
+    "width": {
+     "pairs": 65,
+     "separate": 1,
+     "p_below_limit": 5,
+     "apart_median": 0.167,
+     "apart_p95": 0.409
+    },
+    "slant": {
+     "pairs": 65,
+     "separate": 65,
+     "p_below_limit": 65,
+     "apart_median": 1.823,
+     "apart_p95": 2.509
+    },
+    "join": {
+     "pairs": 65,
+     "separate": 1,
+     "p_below_limit": 2,
+     "apart_median": 0.0,
+     "apart_p95": 0.353
+    }
+   }
+  },
+  "width +10 %": {
+   "pairs": 65,
+   "too_little": 0,
+   "separate": 13,
+   "measures": {
+    "height": {
+     "pairs": 65,
+     "separate": 0,
+     "p_below_limit": 0,
+     "apart_median": 0.097,
+     "apart_p95": 0.377
+    },
+    "width": {
+     "pairs": 65,
+     "separate": 12,
+     "p_below_limit": 42,
+     "apart_median": 0.415,
+     "apart_p95": 0.775
+    },
+    "slant": {
+     "pairs": 65,
+     "separate": 0,
+     "p_below_limit": 11,
+     "apart_median": 0.206,
+     "apart_p95": 0.404
+    },
+    "join": {
+     "pairs": 65,
+     "separate": 1,
+     "p_below_limit": 2,
+     "apart_median": 0.0,
+     "apart_p95": 0.353
+    }
+   }
+  },
+  "width +25 %": {
+   "pairs": 65,
+   "too_little": 0,
+   "separate": 62,
+   "measures": {
+    "height": {
+     "pairs": 65,
+     "separate": 0,
+     "p_below_limit": 0,
+     "apart_median": 0.097,
+     "apart_p95": 0.377
+    },
+    "width": {
+     "pairs": 65,
+     "separate": 62,
+     "p_below_limit": 65,
+     "apart_median": 0.963,
+     "apart_p95": 1.374
+    },
+    "slant": {
+     "pairs": 65,
+     "separate": 0,
+     "p_below_limit": 11,
+     "apart_median": 0.206,
+     "apart_p95": 0.404
+    },
+    "join": {
+     "pairs": 65,
+     "separate": 1,
+     "p_below_limit": 2,
+     "apart_median": 0.0,
+     "apart_p95": 0.353
+    }
+   }
+  }
+ }
+}

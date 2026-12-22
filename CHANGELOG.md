@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **One hand or two styles (#95, research):** `research/style_difference.py` compares the letters of two written sources of a writer with the variation inside each source and says *pool* or *separate*. On 65 writers of IAM-OnDB it separates one hand in 2 cases and two hands in all 65. Pooling stays the default, because no second style of one writer has been measured yet (`docs/paper/realism.md` 7.20).
+
 - **How varied a profile's letters are (#72):** `penclone report` (MCP `glyph_report`) now says how many really different variants every letter has and how many look-alike pairs a page will show, next to what a hand does by itself (about 3 % of the pairs, measured on 63 writers of IAM-OnDB), and grades each letter *enough*, *thin* or *too few*. It needs a written sentence sheet. On one writer's held-out sentences the prediction is 1.3 to 2.8 points off per letter, a plain count of variants 2.3 to 18.5. The limits of the grades are assumptions. `status` and the guided sheets still use the count; `docs/paper/realism.md` 7.12 says why. Rendering is unchanged.
 
 - **Blind test ready for several raters (#62, research):** `research/blind_test.py` makes one form for each of four raters, the last page saves the answers as a file, and `--score` compares the versions over all raters. Cached training results of `research/` are no longer reused after the handwriting or the code changed; before, a blind test could mix letter spacing measured by an old version with new letters. `docs/paper/realism.md` 7.19 checks the release gate for the defect counters: not met for every counter.

@@ -815,6 +815,32 @@ answers of one rater, and those about one sentence, are not independent. A simul
 
 Without any difference the new version still comes out lower in about half of the tests. Four raters therefore show a large improvement only, and a lower total alone is weak evidence.
 
+### 7.20 One hand or two styles
+
+A profile pools all its sheets. If a writer's notes and careful cards differ, the pool is a mix that the writer never writes (#95). `research/style_difference.py` compares two
+sources per character: height and width (in x-heights of the source, because a build scales every sheet to one x-height anyway), slant, and how often a letter
+is joined to the next. The unit is the standard deviation of the same character *inside* the sources; *apart* is the root mean square over the characters, with chance taken off
+by dealing the lines out again at random. Rule, fixed before the first run: separate if one measure has p ≤ 0.01, is at least 0.5 apart, and is further apart than the two halves of either
+source. At 0.5 a letter varies about 3 % more in the pool than in one source, at 1.0 about 12 %. The limits are assumptions.
+
+There is no second style to measure yet: writer A's profile has one sheet of sentences. So only the rule was checked, on 65 print-like writers of IAM-OnDB.
+
+**Table 19.** First half of a writer's forms against a second half (`research/results/style-difference-iam.json`). *Apart* is the median over the pairs.
+
+| second half | called separate | height apart | width apart | slant apart | joins apart |
+|---|---|---|---|---|---|
+| the same writer | 2 of 65 | 0.10 | 0.17 | 0.21 | 0.00 |
+| the same writer, slant changed by 5° | 59 of 65 | | | 0.88 | |
+| the same writer, slant changed by 10° | 65 of 65 | | | 1.82 | |
+| the same writer, 10 % wider | 13 of 65 | | 0.41 | | |
+| the same writer, 25 % wider | 62 of 65 | | 0.96 | | |
+| another writer | 65 of 65 | 0.94 | 1.12 | 1.48 | 0.40 |
+
+**The rule works as a detector, the question stays open.** It rarely separates one hand (3 %) and always separates two. The p value alone would not do: for slant it is below 0.01 in 11 of the 65
+one-hand pairs, because a hand changes a little from form to form. Two limits: the forms of an IAM writer were probably written close together, so sheets from different days may
+differ more than the first row shows; and two writers or a planted change are not two styles of one writer. Pooling therefore stays the default until a second source of the
+same writer (#93) is measured. A verdict *separate* says that the letters differ, not that readers would notice it in the output.
+
 ## 8 Discussion
 
 **Habits beat randomness.** Most of the gain came from matching measured habits (spacing, glyph size, use of every
