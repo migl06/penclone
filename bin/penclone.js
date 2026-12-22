@@ -21,6 +21,7 @@ function experimentalHelp() {
 Experimental (on because PENCLONE_EXPERIMENTAL=1 or --experimental is set):
   penclone habit list|discover|inspect|correct|adopt|ignore|enable|disable ...   ${f.habits.name}: ${f.habits.limits}
   penclone import NAME SCAN.png|.jpg|SCAN.pdf --manifest F.json   ${f['scan-import'].name}: ${f['scan-import'].limits}
+  penclone import NAME NOTES.pdf --text NOTES.txt   ${f['notes-import'].name}: ${f['notes-import'].limits}
   --glyph-set combined    ${f['glyph-set-combined'].name}: ${f['glyph-set-combined'].limits}
   --glyph-set v3          ${f['glyph-set-v3'].name}: ${f['glyph-set-v3'].limits}`;
 }
@@ -245,7 +246,11 @@ const commands = {
     console.log(`${r.pdf}\n${r.howToWrite}\nthen: ${r.next}`);
   },
   async import(argv) {
-    const { values: a, positionals } = args(argv, { manifest: { type: 'string' }, 'no-build': { type: 'boolean' } });
+    const { values: a, positionals } = args(argv, { manifest: { type: 'string' }, text: { type: 'string' }, 'no-build': { type: 'boolean' } });
+    if (positionals.length >= 2 && a.text) {
+      if (a.manifest || a['no-build']) throw new Error('--text imports your own notes; it cannot be used with --manifest or --no-build');
+      return console.log(C.importNotes({ profile: positionals[0], file: positionals[1], text: a.text }));
+    }
     if (positionals.length < 2 || !a.manifest) return console.log('usage: penclone import NAME WRITTEN.pdf|IMAGE --manifest SHEET.json');
     console.log(C.importSamples({ profile: positionals[0], pdf: positionals[1], manifest: a.manifest, build: !a['no-build'] }));
   },
@@ -312,7 +317,7 @@ const commands = {
     if (argv[0] === 'sources') {
       const r = C.listSources({ profile: argv[1] });
       for (const x of r.sources) {
-        const what = x.sheet === 'chars' ? `characters ${x.chars ?? ''}` : x.sentences ? `${x.sentences} sentences, ${x.pages} page(s)` : `${x.pages ?? '?'} page(s)`;
+        const what = x.sheet === 'chars' ? `characters ${x.chars ?? ''}` : x.sentences ? `${x.sentences} ${x.sheet === 'notes' ? 'lines' : 'sentences'}, ${x.pages} page(s)` : `${x.pages ?? '?'} page(s)`;
         console.log(`${x.id.padEnd(14)} ${String(x.sheet).padEnd(11)} ${what}, added ${x.added ?? '?'}${x.sha256 ? `, file ${x.sha256}` : ''}`);
       }
       if (!r.sources.length) console.log(`profile ${r.profile} has no written sheets yet: penclone import ${r.profile} written.pdf --manifest sheet.json`);

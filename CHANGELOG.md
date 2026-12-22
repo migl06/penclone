@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Your own notes as material (#93, experimental, off by default):** `penclone import NAME notes.pdf --text notes.txt --experimental` adds pages you have already written on a tablet, if you have a text of what they say. penclone finds the lines, matches them to the text and cuts letters only from lines whose ink no other word fits better; lines with extra, missing or crossed-out words, formulas and drawings are skipped and listed. The notes are one more source of the profile: `profile sources` lists them, `profile remove-source` removes them, and a failed import changes nothing. A written sample sheet is still the start. Print handwriting and vector strokes only. Tested with synthetic writers and one sheet of a real writer, not yet with real notes (`docs/paper/realism.md` 7.23).
 - **Faster profile builds (#65):** comparing letter shapes no longer loops over single points. The built files are byte-identical.
 
 - **Calculations and units as narrow as you write them (#147):** `6 · 8 = 48` and `24 €` no longer get full word gaps. The build finds the words of a line by aligning it to its text, so lines with signs are measured too (301 instead of 159 gaps of one real sheet), and pools all signs next to a number. A sign from the alphabet sheet now stands at the measured height; before, that height was added to its own. Run `penclone profile build NAME` to measure an existing profile again.

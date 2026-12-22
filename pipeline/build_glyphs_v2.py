@@ -16,6 +16,7 @@ import argparse
 import json
 import os
 import unicodedata
+from collections import Counter
 
 import numpy as np
 
@@ -583,6 +584,8 @@ def cut_letters(pages, man, templates=None, limit=0.9, gate=True, lines=None, co
     occ, stats = segment(pages, man, lines=lines)
     clean = lambda cuts, xh: strip_specks(cuts, xh)[0] if xh else cuts
     xh = xheight_pt(occ)
+    if xh is None and man.get('sheet') == 'notes':
+        raise SystemExit('the notes have too few separate letters to measure their size')
     if templates:
         from align_v2 import Templates
         sc = normalise(occ)[1]                      # size from the strictly matched words
@@ -595,6 +598,10 @@ def cut_letters(pages, man, templates=None, limit=0.9, gate=True, lines=None, co
             strict = segment(pages, man, lines=lines, groups=words)[0]
             occ, strict = clean(occ, xh), clean(strict, xh)
             occ, unsettled = settle_borders(occ, strict, T, line_baselines(occ), sc)
+            if man.get('sheet') == 'notes':          # the text may have a typing error: the ink has to look like the letter
+                from notes import clear_letters
+                occ, unclear = clear_letters(occ, pages, man, templates, sc)
+                unsettled += unclear
             if combined:
                 kept, dropped = clean_cuts(occ, T, sc)
             occ, rejected = agreement_gate(occ, strict)
@@ -667,7 +674,15 @@ def main():
     sheets = []
     for pdf, manifest in zip(a.pdf, a.manifest):
         man = json.load(open(manifest, encoding='utf-8'))
-        occ, st = sheet_occurrences(pdf, man, a.templates, a.limit, gate=not a.no_gate, combined=bool(a.combined_out))
+        if man.get('sheet') == 'notes':
+            # notes always pass the agreement gate, with the letters that found their lines (profiles.notes_library)
+            if not sheets:
+                ap.error('notes need a written sheet before them')
+            from notes import library
+            alphabet = json.load(open(a.templates, encoding='utf-8')) if a.templates else {}
+            occ, st = cut_letters(pages_from_pdf(pdf, 0, man), man, library(alphabet, own_templates(sheets[0][0])), a.limit, combined=bool(a.combined_out))
+        else:
+            occ, st = sheet_occurrences(pdf, man, a.templates, a.limit, gate=not a.no_gate, combined=bool(a.combined_out))
         sheets.append((occ, st, man))
     occ, stats, xhs = merge_sheets(sheets)
     for li, why in stats['skipped'][:10]:
@@ -678,7 +693,9 @@ def main():
     if 'gate_rejected' in stats:
         rep['segmentation']['gate_rejected'] = len(stats['gate_rejected'])
     if len(sheets) > 1:
-        rep['sheets'] = [{'xheight_pt': x} for x in xhs]       # per sheet, before the sizes were matched (measure_layout.py)
+        # per sheet: the size before the sizes were matched (measure_layout.py) and the cuts that passed the gate
+        rep['sheets'] = [{'xheight_pt': x, 'letters': dict(sorted(Counter(o['char'] for o in occ).items()))}
+                         for x, (occ, _, _) in zip(xhs, sheets)]
     json.dump(glyphs, open(a.out, 'w', encoding='utf-8'), separators=(',', ':'), ensure_ascii=False)
     if a.combined_out:
         parts = [(st['combined'][0], {**st, 'gate_rejected': st['combined'][1]}, man) if 'combined' in st else (occ, st, man) for occ, st, man in sheets]
