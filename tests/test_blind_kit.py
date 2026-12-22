@@ -75,9 +75,8 @@ def run_score(*sheets):
         os.mkdir(os.path.join(tmp, '0123abcd'))
         for form in (1, 2):
             with open(os.path.join(tmp, '0123abcd', f'key{form}.json'), 'w', encoding='utf-8') as f:
-                json.dump({'q01': {'real': 'a', 'version': 'new'}, 'q02': {'real': 'a', 'version': 'new'},
-                           'q03': {'real': 'b', 'version': 'new'}, 'q04': {'real': 'a', 'version': 'beta2'},
-                           'q05': {'real': 'b', 'version': 'real'}}, f)
+                json.dump({q: {'real': side, 'version': version, 'text': f'sentence {q}'} for q, side, version in (
+                    ('q01', 'a', 'new'), ('q02', 'a', 'new'), ('q03', 'b', 'new'), ('q04', 'a', 'beta2'), ('q05', 'b', 'real'))}, f)
         files = []
         for i, sheet in enumerate(sheets):
             files.append(os.path.join(tmp, f'r{i}.json'))
@@ -102,4 +101,41 @@ two = run_score({'test': '0123abcd-1', 'rater': 'KL', 'answers': new}, {'test': 
 assert 'independen' not in two.lower() and 'file 2 (rater "MN"), new' in two
 mixed = run_score({'test': '0123abcd-1', 'answers': picks}, {'test': '0123abcd-2', 'rater': 'MN', 'answers': new})
 assert 'independence unknown: no rater code in file 1;' in mixed and 'NOT INDEPENDENT' not in mixed
-print('blind-test kit: forms and sides balanced, no sentence twice, page gives nothing away, scoring per rater and side - OK')
+
+
+# all raters together: the difference, and its chance level when the same people judge the same sentences
+def simulate(seed, p_old, p_new, raters=4, n=34):
+    rng = random.Random(seed)
+    keys, sheets = [], []
+    for items in B.assign(range(n), ['beta2', 'new'], 17, raters, rng):
+        keys.append({f'q{q:02d}': {'real': side, 'version': v, 'text': str(li)}
+                     for q, ((li, v), side) in enumerate(zip(items, B.real_sides(items, rng)), 1)})
+    hard = [rng.uniform(-0.4, 0.4) for _ in range(n)]                                 # some sentences are easy for everybody
+    for f, key in enumerate(keys, 1):
+        answers = {q: {'pick': k['real'] if rng.random() < (p_new if k['version'] == 'new' else p_old) + hard[int(k['text'])]
+                       else 'ab'[k['real'] == 'a']} for q, k in key.items()}
+        sheets.append(('t', f, answers, key))
+    return sheets
+
+
+res = B.compare(simulate(1, 0.95, 0.35), 1000)
+assert res['p'] < 0.01 and res['diff'] < -0.2 and res['interval'][0] < res['diff'] < res['interval'][1] < 0
+assert {v: n for v, (_, n) in res['versions'].items()} == {'beta2': 68, 'new': 68} and list(res['versions']) == ['beta2', 'new']
+assert res['diff'] == res['versions']['new'][0] / 68 - res['versions']['beta2'][0] / 68
+false_alarms = sum(B.compare(simulate(s, 0.6, 0.6), 200)['p'] < 0.05 for s in range(200))
+assert false_alarms <= 20, false_alarms                                              # 5 % expected, 10 expected in 200
+assert 'all raters together (1, first form of each): beta2 1 of 1 (100%), new 2 of 3 (67%)' in one    # the second form is left out
+assert 'all raters together (2, first form of each): beta2 2 of 2 (100%), new 4 of 6 (67%)' in two
+assert 'minus' not in two and 'note: 2 of the 4 raters' in two                        # control pairs on the form: totals only
+
+# cached training results are not reused after the handwriting or the code changed
+import harness as H  # noqa: E402
+with tempfile.TemporaryDirectory() as tmp:
+    fn = os.path.join(tmp, 'sheet.json')
+    ids = []
+    for content in ('one', 'two', 'one'):
+        with open(fn, 'w', encoding='utf-8') as f:
+            f.write(content)
+        ids.append(H.fingerprint([fn]))
+    assert ids[0] == ids[2] != ids[1]
+print('blind-test kit: forms and sides balanced, no sentence twice, page gives nothing away, scoring per rater and side, versions compared over all raters - OK')

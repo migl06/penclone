@@ -1,6 +1,6 @@
 """Blind test for people: which of two lines is the writer's real hand?
 
-    python3 research/blind_test.py PROFILE [--conditions beta2,J2] [--pairs 17] [--forms 2] [--repeat SOURCE]
+    python3 research/blind_test.py PROFILE [--conditions beta2,J2] [--pairs 17] [--forms 4] [--repeat SOURCE]
     python3 research/blind_test.py --score ANSWERS.json [ANSWERS.json ...]
 
 Each item shows one held-out sentence twice, as the writer wrote it and as penclone writes it, in random order. Both go
@@ -8,7 +8,8 @@ through the same drawing code with the same pen width and scale. Several version
 compared under the same conditions: then no sentence appears twice on a page (a rater would recognise the real line the second
 time), and the forms swap which version writes which sentence. The real line stands on each side equally often per version and
 form, in random order. All forms share the same real lines, so give each rater one form only: form 1 to the first rater, form 2
-to the second and so on. The page asks for a rater code, and --score marks several forms of one rater as not independent.
+to the second and so on. The page asks for a rater code, and --score marks several forms of one rater as not independent. After the
+results per rater, --score compares the versions over all raters, with the first form of each rater only.
 
 --repeat SOURCE adds control pairs of two real lines: a second written sheet of the profile with the same sentences. Nobody
 can be right there; a preference shows what raters react to besides generation (position, length, ink).
@@ -88,7 +89,7 @@ Formulare zeigen dieselben Sätze.</p><div id="app"></div></main>
 <script>const TEST=__TEST__,ITEMS=__ITEMS__;let ans={},i=0,rater='';const app=document.getElementById('app');
 function start(){app.innerHTML='<div class="card"><label>Dein Kürzel (nicht dein voller Name; bei jedem Formular dasselbe): <input id="rater" maxlength="20"></label><button onclick="begin()">Start</button></div>'}
 function begin(){rater=document.getElementById('rater').value.trim();if(rater)show()}
-function show(){if(i>=ITEMS.length){app.innerHTML='<div class="card"><b>Fertig.</b> Kopiere diesen Text und gib ihn weiter:<br><textarea readonly></textarea></div>';app.querySelector('textarea').value=JSON.stringify({test:TEST,rater:rater,answers:ans});return}
+function show(){if(i>=ITEMS.length){app.innerHTML='<div class="card"><b>Fertig.</b> Kopiere diesen Text und gib ihn weiter, oder speichere ihn als Datei:<br><textarea readonly></textarea><a id="save">Als Datei speichern</a></div>';const out=JSON.stringify({test:TEST,rater:rater,answers:ans}),a=document.getElementById('save');app.querySelector('textarea').value=out;a.href='data:application/json;charset=utf-8,'+encodeURIComponent(out);a.download='answers-'+TEST+'.json';return}
 const it=ITEMS[i];app.innerHTML='<div class="card"><small>'+(i+1)+' / '+ITEMS.length+'</small><div><b>A</b><img alt="Zeile A" src="data:image/png;base64,'+it.a+'"></div><div><b>B</b><img alt="Zeile B" src="data:image/png;base64,'+it.b+'"></div><label><input type="checkbox" id="same"> Ich sehe keinen Unterschied</label><label><input type="checkbox" id="both"> Beide wirken nachgemacht</label><p>Welche ist echt? (Bitte immer eine wählen.)</p><button onclick="pick(\\'a\\')">A ist echt</button><button onclick="pick(\\'b\\')">B ist echt</button></div>'}
 function pick(s){ans[ITEMS[i].id]={pick:s,same:document.getElementById('same').checked,both:document.getElementById('both').checked};i++;show()}start();</script></html>"""
 
@@ -222,9 +223,71 @@ def independence_notes(raters):
     return notes
 
 
+def compare(sheets, rounds=10000):
+    """How often the raters find the real line, per version, over all sheets [(test, form, answers, key)], one sheet per rater.
+    Returns {'versions': {version: (correct, n)}} and, for exactly two versions, 'diff' (second minus first), 'interval' and 'p'.
+
+    The answers are not independent: every rater judges many pairs, and every sentence is judged by all raters. The p value
+    therefore repeats the draw of the test itself: which sentence got which versions on the forms was random (assign), so these
+    assignments are exchanged between the sentences, for all raters at once. The interval draws whole sentences again. Both
+    speak about these raters, not about other people."""
+    rows, plan = [], {}                                       # (sentence, form, correct); {sentence: {form: version}}
+    for r, (test, form, answers, key) in enumerate(sheets):
+        for q, k in key.items():
+            plan.setdefault((test, k['text']), {})[form] = k['version']
+            if q in answers:
+                given = answers[q]
+                pick = given['pick'] if isinstance(given, dict) else given
+                rows.append(((test, k['text']), form, pick == k['real']))
+    versions = sorted({v for p in plan.values() for v in p.values()}, key=lambda v: (v != 'beta2', v))
+    sentences = sorted(plan)
+    at = {s: i for i, s in enumerate(sentences)}
+    sent = np.array([at[s] for s, _, _ in rows])
+    ok = np.array([o for *_, o in rows], float)
+    second = np.array([plan[s][f] == versions[-1] for s, f, _ in rows])
+    out = {'versions': {v: (int(sum(o for s, f, o in rows if plan[s][f] == v)), sum(plan[s][f] == v for s, f, _ in rows))
+                        for v in versions if v != 'real'}}    # with control pairs ('real') there are three versions: totals only
+    if len(versions) != 2 or not 0 < second.sum() < len(rows):
+        return out
+
+    def diff(is_second, weight):
+        a, b = weight * ~is_second, weight * is_second
+        return (ok * b).sum() / b.sum() - (ok * a).sum() / a.sum() if a.sum() and b.sum() else np.nan
+    rng, one = np.random.default_rng(1), np.ones(len(rows))
+    out['diff'] = float(diff(second, one))
+    forms = sorted({(s[0], f) for s, f, _ in rows})
+    col = np.array([forms.index((s[0], f)) for s, f, _ in rows])
+    table = np.array([[plan[s].get(f) == versions[1] for t, f in forms] for s in sentences])
+    tests = np.array([s[0] for s in sentences])
+    null, boot = [], []
+    for _ in range(rounds):
+        order = np.arange(len(sentences))
+        for t in set(tests):
+            order[tests == t] = rng.permutation(order[tests == t])
+        null.append(diff(table[order][sent, col], one))
+        boot.append(diff(second, np.bincount(rng.integers(0, len(sentences), len(sentences)), minlength=len(sentences))[sent].astype(float)))
+    out['p'] = float((1 + np.sum(np.abs(null) >= abs(out['diff']) - 1e-12)) / (1 + rounds))
+    out['interval'] = tuple(float(x) for x in np.nanpercentile(boot, [2.5, 97.5]))
+    return out
+
+
+def print_comparison(sheets):
+    res = compare(sheets)
+    print(f'\nall raters together ({len(sheets)}, first form of each): '
+          + ', '.join(f'{v} {ok} of {n} ({ok / n:.0%})' for v, (ok, n) in res['versions'].items() if n))
+    if 'diff' in res:
+        a, b = res['versions']
+        lo, hi = res['interval']
+        print(f'{b} minus {a}: {100 * res["diff"]:+.0f} points (95 % interval {100 * lo:+.0f} to {100 * hi:+.0f}, p = {res["p"]:.3f}); '
+              + (f'raters find the real line less often against {b}' if res['diff'] < 0 else f'raters do NOT find the real line less often against {b}')
+              + ('' if res['p'] < 0.05 else '; the difference may be chance'))
+    if len(sheets) < 4:
+        print(f'note: {len(sheets)} of the 4 raters that #62 asks for (the writer and at least 3 others)')
+
+
 def score(files):
     from scipy.stats import binomtest
-    raters = []
+    raters, sheets, seen = [], [], set()
     for r, fn in enumerate(files, 1):
         with open(fn, encoding='utf-8') as f:
             sheet = json.load(f)
@@ -232,6 +295,10 @@ def score(files):
         test, form = sheet['test'].rsplit('-', 1)
         with open(os.path.join(OUT, os.path.basename(test), f'key{int(form)}.json'), encoding='utf-8') as f:
             key = json.load(f)
+        code = ' '.join(str(raters[-1] or '').split()).casefold()
+        if not code or code not in seen:
+            seen.add(code)
+            sheets.append((test, int(form), sheet['answers'], key))
         who = f'file {r}' + (f' (rater "{raters[-1]}")' if raters[-1] else '')
         for version, t in sorted(tally(sheet['answers'], key).items()):
             n, lo_hi = t['n'], wilson(t['correct'], t['n'])
@@ -242,6 +309,7 @@ def score(files):
                 print(f'{who}, {version}: {t["correct"]} of {n} correct ({t["correct"] / n:.0%}, 95 % interval {lo_hi[0]:.0%} to '
                       f'{lo_hi[1]:.0%}, chance 50 %, p = {binomtest(t["correct"], n, 0.5).pvalue:.3f}); {extra}')
                 print(f'    {side_result(t)}')
+    print_comparison(sheets)
     for note in independence_notes(raters):
         print(note)
 
@@ -251,7 +319,7 @@ if __name__ == '__main__':
     ap.add_argument('profile', nargs='?')
     ap.add_argument('--conditions', default='beta2,J2', help='versions to compare: conditions of research/run_experiments.py')
     ap.add_argument('--pairs', type=int, default=20, help='pairs per version')
-    ap.add_argument('--forms', type=int, default=2, help='counterbalanced versions of the page')
+    ap.add_argument('--forms', type=int, default=4, help='counterbalanced versions of the page, one per rater')
     ap.add_argument('--repeat', help='second written sheet of the same sentences (folder in samples/) for real-against-real pairs')
     ap.add_argument('--score', nargs='+', metavar='ANSWERS')
     a = ap.parse_args()

@@ -10,6 +10,8 @@ Protocol (see research/README.md and docs/paper/realism.md):
 
 Nothing here leaves the computer; images go to a cache folder outside the repository, results are numbers only.
 """
+import glob
+import hashlib
 import json
 import os
 import subprocess
@@ -48,6 +50,15 @@ def sub_manifest(man, keep):
     return {**man, 'lines': [ln for i, ln in enumerate(man['lines']) if i in keep]}
 
 
+def fingerprint(files):
+    """Ten hex digits that change when the content of one of the files changes."""
+    h = hashlib.sha256()
+    for fn in files:
+        with open(fn, 'rb') as f:
+            h.update(hashlib.sha256(f.read()).digest())
+    return h.hexdigest()[:10]
+
+
 class Writer:
     """The writer's recorded data: sample sheet v2 (sentences) and the sheet v1 glyphs (alignment templates)."""
 
@@ -59,7 +70,11 @@ class Writer:
         if not os.path.exists(pdf):
             pdf = os.path.join(src, 'capture.json')
         self.pages = pages_from_pdf(pdf, max(ln['page'] for ln in self.man['lines']))
-        self.v1 = json.load(open(os.path.join(d, 'glyphs.json'), encoding='utf-8'))
+        v1 = os.path.join(d, 'glyphs.json')
+        self.v1 = json.load(open(v1, encoding='utf-8'))
+        # cached training results belong to this handwriting and this code; without it a run after an update mixes old and new cuts
+        self.cache_id = fingerprint([os.path.join(src, 'sheet.json'), pdf, v1, os.path.abspath(__file__),
+                                     *sorted(glob.glob(os.path.join(ROOT, 'pipeline', '*.py')))])
         self.T = Templates(self.v1)
         self.n = len(self.man['lines'])
 
@@ -83,7 +98,7 @@ class Writer:
         (#65) are what `penclone profile build` makes of the train lines, letters, spacing and drift alike: 'build' and 'plain'
         glyphs-v2.json of a profile with and without an alphabet sheet, 'combined' and 'own' its glyphs-combined.json."""
         key = train_key(f, merge, max_variants, max_cost, narrow, links, cuts)
-        fn = os.path.join(CACHE, key + '.json')
+        fn = os.path.join(CACHE, f'{key}-{self.cache_id}.json')
         if os.path.exists(fn):
             return json.load(open(fn, encoding='utf-8'))
         tr, _ = self.fold(f)
