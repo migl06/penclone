@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Faster profile builds (#65):** comparing letter shapes no longer loops over single points. The built files are byte-identical.
+
 - **Calculations and units as narrow as you write them (#147):** `6 · 8 = 48` and `24 €` no longer get full word gaps. The build finds the words of a line by aligning it to its text, so lines with signs are measured too (301 instead of 159 gaps of one real sheet), and pools all signs next to a number. A sign from the alphabet sheet now stands at the measured height; before, that height was added to its own. Run `penclone profile build NAME` to measure an existing profile again.
 
 - **No floating letters in the combined library (#145, off by default like the library):** a letter or digit that stands more than 0.35 x-heights off its usual height is left out. On held-out lines of one writer the share of such letters falls from 8.1 % to 6.3 % (writer 5.4 %). Run `penclone profile build NAME --experimental` to apply it.
