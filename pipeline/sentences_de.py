@@ -102,9 +102,94 @@ Das ist ein Sonder-Angebot für Groß- und Kleinschreibung.
 Rechnung: 6 · 8 = 48, 8 / 2 = 4 und 16 – 6 = 10.
 """.strip().splitlines()
 
+# Further sentences for the guided sheets (guided_sheet.py, #64). They are kept apart from POOL, so that the first sheet stays
+# the same. Natural sentences with capitals at word starts, rare letters, and digits, punctuation and brackets in context.
+MORE = """
+Anna und Clara üben am Samstag Cello, Emil spielt Oboe.
+Bernd, Fritz und Nils zelten im Juni am Chiemsee.
+Yannik und Yara fuhren mit der Yacht nach Zypern.
+Xenia und Xaver wohnen in Xanten, nicht in Celle.
+Im Café Central trinkt Onkel Curt Cola mit Zitrone.
+Quentin fragt Quirin, ob die Quittung noch gültig ist.
+Ägypten, Äthiopien und Österreich liegen auf drei Kontinenten.
+Überall in Ülzen und Übach hängen bunte Plakate.
+Ärzte und Ärztinnen haben am Ostermontag frei.
+Öfen aus Österreich heizen auch große Räume schnell.
+Im Januar, Juni und Juli jobbt Jana in Jena.
+Oma und Opa wohnen in Oldenburg, Onkel Uwe in Ulm.
+Die Lehrerin sagt: „Lest bitte Kapitel 7 und 8!“
+„Wo ist Yusuf?“, rief Vera. „Im Park!“, rief Paul.
+„Guten Morgen!“, sagte Herr Vogel. „Alles klar?“
+Laut § 5 gilt der Vertrag bis zum 30.06.2027.
+Nach § 12 und § 14 muss die Firma zahlen.
+Siehe § 3 (Absatz 2) und § 9 (Absatz 4).
+Schreib an info@verein.de oder an post@schule.de.
+Meine neue Adresse ist jan@beispiel.de, nicht jana@web.de.
+Die Firma Vogt & Partner sucht zwei Azubis.
+Müller & Söhne, Koch & Co. und Lang & Beck bauen Möbel.
+Rock & Pop laufen im Radio, Jazz & Blues im Club.
+Wie geht's dir? Mir geht's gut, und wie war's bei Ina?
+Gibt's noch Pizza? Hol's dir, bevor's kalt wird!
+Der Monitor hat 27", das Tablet 11" und das Handy 6".
+Das Wort "Quiz" und das Wort "Yoga" kennt jeder.
+Mit 24" oder 28" Reifen fährt das Rad ruhiger.
+Die Rechnung: 7 + 5 = 12, 9 + 6 = 15 und 8 + 4 = 12.
+Aus x + y = 10 und x = 3 folgt y = 7.
+Etwa 40 % der Schüler und 35 % der Lehrer kommen per Rad.
+Mit 15 % Rabatt kostet die Jacke nur 68 €, sonst 80 €.
+Ein Ticket kostet 9 €, zwei kosten 17 € und fünf 40 €.
+Das Büro ist Mo/Di von 8 bis 16 Uhr offen, Mi/Do bis 13 Uhr.
+Der Termin am 24.09. (Freitag) beginnt um 17:30 Uhr.
+Am 08.07.2026 um 19:45 Uhr spielt Köln gegen Bonn.
+Unser Zug fährt um 6:38 Uhr (Gleis 9) und kommt um 7:54 Uhr an.
+Achtung: Nur 6/7 der Plätze sind frei; bitte jetzt buchen!
+Hans-Peter und Eva-Maria fahren mit der S-Bahn zur U-Bahn.
+Ruf bitte an: 0176 / 38 49 52 oder 030 / 67 81 94.
+Halt! Stopp! Hier darf jetzt niemand weiterfahren!
+Wer kommt mit? Wann geht es los? Und was essen wir?
+Eins ist klar: Ohne Fleiß kein Preis; das weiß jeder.
+Draußen ist es heiß, trotzdem gießt Klaus die Blumen.
+Der Fuß tut weh, denn die Straße war weiß und voller Eis.
+Mix die Soße, würze sie kräftig und heize den Ofen vor.
+Das Baby, der Typ und das Pony mögen Yoga mit Musik.
+Max faxt den Text an Felix und boxt danach mit Alex.
+Es ist bequem, quer über den Platz zur Quelle zu gehen.
+Jemand muss jetzt jeden Junimorgen die Jungtiere füttern.
+Dr. Voigt und Prof. Ihde lehren in Potsdam und Halle.
+Ida, Ingo und Iris lieben Island, Irland und Italien.
+Ute und Udo machen Urlaub in Ungarn und Uruguay.
+Neue Nachbarn aus Norwegen ziehen im November nach Nürnberg.
+Lotte und Rudi reisen von Rom über Pisa nach Lissabon.
+Volker verkauft Vasen, Veilchen und Vogelfutter in Verden.
+Zora und Zeno zahlen im Zoo in Zürich zehn Franken.
+Christian und Carla campen mit Cousine Cora in Cuxhaven.
+Otto und Olga essen Obst, Oliven und Omelett.
+Paul, Petra und Pia putzen am Pfingstmontag den Pool.
+Frau Fuchs und Herr Hahn feiern im Februar Fasching.
+Gerd und Greta gießen im Garten Gurken und Gladiolen.
+Klaus kocht Kaffee, Kai kauft Kuchen und Karotten.
+Tante Berta und Bruder Boris backen Brot und Brezeln.
+Willi wandert im Westerwald, Tom taucht in Thailand.
+Dora denkt am Dienstag und Donnerstag an den Deutschtest.
+Susi und Sven sammeln am Sonntag Steine am Strand.
+Erik und Ella essen am Elbufer Eis mit Erdbeeren.
+Maja und Moritz mieten im Mai ein Motorrad in Mainz.
+Robert und Rosa rudern bei Regen über den Rhein.
+Am Abend arbeitet Arne in Aachen, Alma in Augsburg.
+Hilde holt Honig, Hefe und Haferflocken aus Hamburg.
+Es ist nicht das, was ich mir für die Kinder gewünscht habe.
+Sie hat sich auf der Reise mit dem Hund sehr wohl gefühlt.
+Wenn wir nach Hause kommen, werden die anderen schon da sein.
+Als er aus dem Haus ging, war es noch dunkel und ganz still.
+Ich weiß, dass sie auch in der Woche bis zum Abend arbeitet.
+Man kann von hier aus die Berge und den großen See sehen.
+""".strip().splitlines()
+
 # Targets per character (assumptions, see docs/rules.md): frequent lower-case letters 8x, others fewer.
 FREQ = 'enisratdhulcgmobwfkzpv'
 PAIRS = ['er', 'en', 'ch', 'de', 'ei', 'nd', 'te', 'in', 'ie', 'ge', 'sch', 'ck', 'tz']
+# Frequent function words; guided sheets prefer sentences that hold them (a choice, not a measured list).
+WORDS = ['der', 'die', 'und', 'in', 'den', 'von', 'zu', 'das', 'mit', 'sich', 'auf', 'ist', 'im', 'nicht', 'ein', 'es', 'an', 'dass']
 
 
 def targets():

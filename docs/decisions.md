@@ -53,7 +53,7 @@ the same commands, so nothing is ever possible in one interface but not in the o
 | See the state and the next step | `penclone status`, wizard `penclone init` | `get_status` | **done** |
 | Create / list profiles | `penclone profile create NAME`, `profile list` | `create_profile`, `list_profiles` | **done** |
 | Back up or move a profile | `penclone profile export NAME file.zip` / `import` | `export_profile`, `import_profile` | **done** |
-| Create a sample sheet (all sentences, or only missing characters) | `penclone sample-sheet [--chars "§@"]` | `create_sample_sheet` | **done** |
+| Create a sample sheet (all sentences, what a profile still lacks, or only missing characters) | `penclone sample-sheet [--chars "§@"] [--next]` | `create_sample_sheet` | **done** |
 | Import a written sheet and build | `penclone import NAME sheet.pdf --manifest sheet.json` | `import_samples` | **done** |
 | Make the private Python environment, check what is missing | `penclone setup`, `penclone status` | `setup_environment` (asks for the user's agreement first: it downloads from PyPI), `get_status` | **done** |
 | List or remove the written sheets of a profile | `penclone profile sources NAME`, `profile remove-source NAME ID --confirm` | `list_sources`, `remove_source` (only with the user's confirmation) | **done** |
@@ -212,7 +212,7 @@ Sample sheet v2 (planned):
 | Paper | lined template at your usual line spacing | lets penclone measure your writing size *relative to the line* (evidence type 2) |
 | Text | German pangrams + sentences chosen greedily for coverage; optionally sentences from your own target text (e.g. your study notes) | Haines: source text selected by letter and pair frequency of a target corpus |
 | Coverage goal | each frequent lower-case letter 6–8×, capitals and umlauts several times, frequent pairs (er, en, ch, sch, ck, ei, ie, …) | Haines: substitutes only below 8 exact matches |
-| Amount | 2–4 pages, 10–30 minutes | Haines: about 4 A4 pages, 10–30 min |
+| Amount | 2–4 pages, 10–30 minutes; then optional guided sheets of about 15 minutes with what the profile still lacks (`--next`, #64) | Haines: about 4 A4 pages, 10–30 min; the limits of the guided sheets are assumptions (`pipeline/guided_sheet.py`) |
 | How to write | normally, at normal speed, with the pen you want to imitate | unfamiliar or slow writing changes the handwriting (Haines) |
 | Capture | iPad capture page (time, pressure, tilt) or PDF export from your notes app | timing enables motion-based variation (Martín-Albo et al.) |
 

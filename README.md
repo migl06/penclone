@@ -129,6 +129,7 @@ penclone profile create me
 penclone sample-sheet --out sheet.pdf                  # write it in a notes app on a tablet, export as PDF (~30 min)
 penclone capture me                                    # or: write it in the tablet's browser (records time and pressure)
 penclone import me written.pdf --manifest sheet.json   # strokes → glyphs, measures your word gaps and line drift
+penclone sample-sheet --next --out more.pdf            # later: 15 minutes with what the profile still lacks
 penclone sample-sheet --chars "§@" --out missing.pdf   # later: only characters that are missing
 penclone report me --sheet glyphs.png                  # quality report
 penclone profile export me me.zip                      # backup / other computer

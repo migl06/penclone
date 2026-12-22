@@ -67,6 +67,19 @@ penclone import me written.pdf --manifest sheet.json
 penclone assigns the strokes to letters, builds several variants per character and measures your word gaps, how your baseline
 drifts and how your lines slope. The sample sheet has German and English sentences: see “English” below.
 
+**Guided sheets: fill the gaps.** One sheet gives few variants of capitals, rare letters, digits and punctuation.
+`penclone status` lists the characters that have fewer than 6 variants (frequent letters) or 3 (all others) and recommends
+a guided sheet: about 15 minutes of German sentences, chosen for what your profile still lacks. Each sheet is optional; how many
+you need depends on how many letters penclone can cut out cleanly. The choice looks at your profile, so import one sheet
+before you make the next.
+
+```bash
+penclone sample-sheet --next --profile me --out more.pdf   # or on the tablet: penclone capture me --next
+penclone import me written-more.pdf --manifest more.json
+```
+
+If `status` names characters that it could rarely cut out of your sentences, write those with `--chars` (see 4).
+
 **More samples later.** A profile can hold several written sheets. Write another sheet on another day (more variants of
 every letter, a better average of your word gaps) and import it the same way; the build uses all of them and brings them to
 the same size:
