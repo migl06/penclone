@@ -88,7 +88,10 @@ export function loadProfile(name, o = {}) {
     found = GLYPH_SETS[set].filter((f) => existsSync(join(dir, f)));
     if (existsSync(join(dir, 'glyphs-chars.json'))) found.push('glyphs-chars.json');
   }
-  if (!found.length) throw new Error(`profile ${name} has no glyphs yet (run: penclone profile build ${name})`);
+  if (!found.length) {
+    throw new Error(P.sources?.length ? `profile ${name} has no glyphs yet (run: penclone profile build ${name})`
+      : `profile ${name} has no handwriting yet: write a sample sheet and import it first (penclone status --profile ${name} shows how)`);
+  }
   const lib = json ? loadLibrary(json) : loadLibrary(...found.map((f) => readJson(join(dir, f))));
   const layoutFile = join(dir, 'layout.json');
   const layoutJson = existsSync(layoutFile) ? readJson(layoutFile) : null;

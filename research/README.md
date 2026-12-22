@@ -71,12 +71,27 @@ Joins are read with the stricter test of `pipeline/joins.py` (a pen lift must no
 `tests/quality/requirements.txt` and no handwriting. `python3 research/notes_on_sheet.py PROFILE [--half 0|1]` reads one half of a written sheet as if it were notes,
 with one changed word or letter in about half of the lines, and prints counts only (about 7 minutes). Results in `docs/paper/realism.md` 7.23.
 
+## Pages without a transcript (#94)
+
+`python3 research/line_habits.py notes.pdf photo.jpg --profile PROFILE` measures slant, slope, drift, size, line spacing and gaps per page and per file, names every
+skipped page with the reason, and compares each file with the written sheet of the profile (*agree*, *differ* or *open*). About 150 lines of notes are needed for an answer other than
+*open*. Without files it reads the sheet blindly against its known text. `--iam dev|eval` does the same on IAM-OnDB (needs `iam-survey.json` from `run_iam.py`; about 2 minutes).
+Only numbers are printed, the profile is not changed, and `--out` holds numbers only. Results in `docs/paper/realism.md` 7.24.
+
 ## Two styles of one writer (#95)
 
 `python3 research/style_difference.py PROFILE [PROFILE2 ...]` compares every pair of written sentence sources of the given profiles: size, width, slant
 and join rate per character, in standard deviations of that character inside a source, with a verdict per pair (*pool* or *separate*). It
 needs no HWD environment and about a minute per source without an alphabet sheet. The differences per character are only printed; `--out` holds aggregates.
 `--iam 65` calibrates the rule on IAM-OnDB (needs `iam-survey.json` from `run_iam.py`); results in `docs/paper/realism.md` 7.20.
+
+## Chosen or random extra sentences (#91)
+
+`python3 research/sample_choice.py --iam eval` compares three ways to spend five more minutes of writing on a thin profile: random sentences, the coverage rule of the guided
+sheets, and an uncertainty rule. Lines of 32 print-like writers of IAM-OnDB are dealt into base, candidate and held-out lines; the strategies see texts and
+counts, never the ink of a line that is not written yet. It needs `iam-survey.json` from `run_iam.py`, but not the HWD environment (about an hour with 3 jobs). `--iam dev --rules`
+repeats the choice of the uncertainty settings on the other 33 writers, and a profile name runs the comparison on one written sheet. The rule for *adopt*, *drop* and *open* is in
+the header of the script; results in `docs/paper/realism.md` 7.25.
 
 ## Blind test with several raters (#62)
 

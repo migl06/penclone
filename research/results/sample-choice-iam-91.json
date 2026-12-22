@@ -1,0 +1,390 @@
+{
+ "budget_minutes": 5,
+ "characters_per_minute": 62,
+ "rules": {
+  "uncertainty": {
+   "sources": 1.0,
+   "variants": 1.0,
+   "joins": 1.0,
+   "power": 1.0
+  },
+  "variants only": {
+   "sources": 0.0,
+   "variants": 1.0,
+   "joins": 0.0,
+   "power": 1.0
+  }
+ },
+ "min_gain": 0.1,
+ "data": "IAM-OnDB, eval",
+ "writers": 32,
+ "means": {
+  "base": {
+   "error": 0.6634,
+   "missing": 0.0472,
+   "known": 0.6278,
+   "repeats": 0.0895,
+   "joins": 0.0486,
+   "gap": 0.0594,
+   "halves": 0.034,
+   "defects": 0.0379
+  },
+  "coverage": {
+   "error": 0.6032,
+   "missing": 0.0256,
+   "known": 0.5762,
+   "repeats": 0.0544,
+   "joins": 0.0447,
+   "gap": 0.0505,
+   "halves": 0.0292,
+   "defects": 0.0373,
+   "characters": 308.5625,
+   "lines": 11.4219,
+   "seconds": 231.7431
+  },
+  "uncertainty": {
+   "error": 0.6038,
+   "missing": 0.0312,
+   "known": 0.5745,
+   "repeats": 0.051,
+   "joins": 0.044,
+   "gap": 0.0469,
+   "halves": 0.0331,
+   "defects": 0.0354,
+   "characters": 308.5,
+   "lines": 11.4844,
+   "seconds": 230.7039
+  },
+  "variants only": {
+   "error": 0.6013,
+   "missing": 0.0286,
+   "known": 0.5732,
+   "repeats": 0.0521,
+   "joins": 0.0449,
+   "gap": 0.0476,
+   "halves": 0.0301,
+   "defects": 0.0348,
+   "characters": 308.875,
+   "lines": 11.3594,
+   "seconds": 230.3084
+  },
+  "all": {
+   "error": 0.5581,
+   "missing": 0.0206,
+   "known": 0.5316,
+   "repeats": 0.0344,
+   "joins": 0.0426,
+   "gap": 0.045,
+   "halves": 0.0296,
+   "defects": 0.0345
+  },
+  "random": {
+   "error": 0.6036,
+   "missing": 0.0315,
+   "known": 0.5736,
+   "repeats": 0.0512,
+   "joins": 0.045,
+   "gap": 0.0486,
+   "halves": 0.0307,
+   "defects": 0.0353,
+   "characters": 308.725,
+   "lines": 11.1344,
+   "seconds": 229.3084,
+   "draws_sd": 0.0082
+  }
+ },
+ "comparisons": {
+  "coverage - random": {
+   "relative_gain": 0.006,
+   "ci_corrected": [
+    -0.0387,
+    0.0489
+   ],
+   "better_for": 16,
+   "writers": 32,
+   "difference": -0.0004,
+   "secondary": {
+    "missing": {
+     "difference": -0.0059,
+     "ci95": [
+      -0.0073,
+      -0.0045
+     ],
+     "p": 0.0,
+     "p_holm": 0.0,
+     "worse": false
+    },
+    "known": {
+     "difference": 0.0026,
+     "ci95": [
+      0.0005,
+      0.0047
+     ],
+     "p": 0.0156,
+     "p_holm": 0.3286,
+     "worse": false
+    },
+    "repeats": {
+     "difference": 0.0032,
+     "ci95": [
+      0.0008,
+      0.0061
+     ],
+     "p": 0.0184,
+     "p_holm": 0.3686,
+     "worse": false
+    },
+    "joins": {
+     "difference": -0.0003,
+     "ci95": [
+      -0.0011,
+      0.0006
+     ],
+     "p": 0.4319,
+     "p_holm": 1.0,
+     "worse": false
+    },
+    "gap": {
+     "difference": 0.0019,
+     "ci95": [
+      -0.0024,
+      0.0075
+     ],
+     "p": 0.9485,
+     "p_holm": 1.0,
+     "worse": false
+    },
+    "defects": {
+     "difference": 0.002,
+     "ci95": [
+      0.0003,
+      0.0038
+     ],
+     "p": 0.21,
+     "p_holm": 1.0,
+     "worse": false
+    }
+   },
+   "decision": "drop"
+  },
+  "uncertainty - random": {
+   "relative_gain": -0.0047,
+   "ci_corrected": [
+    -0.049,
+    0.0431
+   ],
+   "better_for": 13,
+   "writers": 32,
+   "difference": 0.0003,
+   "secondary": {
+    "missing": {
+     "difference": -0.0002,
+     "ci95": [
+      -0.0023,
+      0.002
+     ],
+     "p": 0.5361,
+     "p_holm": 1.0,
+     "worse": false
+    },
+    "known": {
+     "difference": 0.001,
+     "ci95": [
+      -0.0011,
+      0.0028
+     ],
+     "p": 0.0595,
+     "p_holm": 1.0,
+     "worse": false
+    },
+    "repeats": {
+     "difference": -0.0002,
+     "ci95": [
+      -0.0016,
+      0.001
+     ],
+     "p": 0.4429,
+     "p_holm": 1.0,
+     "worse": false
+    },
+    "joins": {
+     "difference": -0.0009,
+     "ci95": [
+      -0.0019,
+      -0.0
+     ],
+     "p": 0.1336,
+     "p_holm": 1.0,
+     "worse": false
+    },
+    "gap": {
+     "difference": -0.0017,
+     "ci95": [
+      -0.0046,
+      0.0009
+     ],
+     "p": 0.3896,
+     "p_holm": 1.0,
+     "worse": false
+    },
+    "defects": {
+     "difference": 0.0001,
+     "ci95": [
+      -0.0014,
+      0.0016
+     ],
+     "p": 0.7468,
+     "p_holm": 1.0,
+     "worse": false
+    }
+   },
+   "decision": "drop"
+  },
+  "variants only - random": {
+   "relative_gain": 0.037,
+   "ci_corrected": [
+    -0.0015,
+    0.0743
+   ],
+   "better_for": 22,
+   "writers": 32,
+   "difference": -0.0022,
+   "secondary": {
+    "missing": {
+     "difference": -0.0029,
+     "ci95": [
+      -0.0046,
+      -0.0011
+     ],
+     "p": 0.0057,
+     "p_holm": 0.1257,
+     "worse": false
+    },
+    "known": {
+     "difference": -0.0004,
+     "ci95": [
+      -0.0025,
+      0.0018
+     ],
+     "p": 0.6511,
+     "p_holm": 1.0,
+     "worse": false
+    },
+    "repeats": {
+     "difference": 0.0009,
+     "ci95": [
+      -0.0008,
+      0.0028
+     ],
+     "p": 0.5361,
+     "p_holm": 1.0,
+     "worse": false
+    },
+    "joins": {
+     "difference": -0.0001,
+     "ci95": [
+      -0.0008,
+      0.0007
+     ],
+     "p": 0.5733,
+     "p_holm": 1.0,
+     "worse": false
+    },
+    "gap": {
+     "difference": -0.001,
+     "ci95": [
+      -0.0032,
+      0.0011
+     ],
+     "p": 0.7053,
+     "p_holm": 1.0,
+     "worse": false
+    },
+    "defects": {
+     "difference": -0.0005,
+     "ci95": [
+      -0.002,
+      0.0011
+     ],
+     "p": 0.4319,
+     "p_holm": 1.0,
+     "worse": false
+    }
+   },
+   "decision": "drop"
+  },
+  "uncertainty - coverage": {
+   "relative_gain": -0.0106,
+   "ci_corrected": [
+    -0.069,
+    0.0515
+   ],
+   "better_for": 14,
+   "writers": 32,
+   "difference": 0.0006,
+   "secondary": {
+    "missing": {
+     "difference": 0.0057,
+     "ci95": [
+      0.0031,
+      0.0084
+     ],
+     "p": 0.0007,
+     "p_holm": 0.0161,
+     "worse": true
+    },
+    "known": {
+     "difference": -0.0017,
+     "ci95": [
+      -0.0045,
+      0.001
+     ],
+     "p": 0.4429,
+     "p_holm": 1.0,
+     "worse": false
+    },
+    "repeats": {
+     "difference": -0.0034,
+     "ci95": [
+      -0.0072,
+      -0.0003
+     ],
+     "p": 0.0945,
+     "p_holm": 1.0,
+     "worse": false
+    },
+    "joins": {
+     "difference": -0.0007,
+     "ci95": [
+      -0.0017,
+      0.0004
+     ],
+     "p": 0.0908,
+     "p_holm": 1.0,
+     "worse": false
+    },
+    "gap": {
+     "difference": -0.0035,
+     "ci95": [
+      -0.0094,
+      0.001
+     ],
+     "p": 0.2865,
+     "p_holm": 1.0,
+     "worse": false
+    },
+    "defects": {
+     "difference": -0.0019,
+     "ci95": [
+      -0.0038,
+      0.0
+     ],
+     "p": 0.0837,
+     "p_holm": 1.0,
+     "worse": false
+    }
+   },
+   "decision": "drop"
+  }
+ }
+}

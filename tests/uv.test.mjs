@@ -67,11 +67,11 @@ const TOOLBOX = (() => {
 const toolbox = () => TOOLBOX;
 
 /** What a Python answers: "3 12" for the version question, the probe for the environment, pip and venv succeed (or pip fails). */
-const pythonScript = ({ version = '3 12', pipFails = false } = {}) => `#!/bin/sh
+const pythonScript = ({ version = '3 12', pipFails = false, pipSays = 'ERROR: no matching distribution (no wheels)' } = {}) => `#!/bin/sh
 case "$1" in
   -m) case "$2" in
         venv) mkdir -p "$3/bin" && cp "$0" "$3/bin/python" && chmod +x "$3/bin/python";;
-        pip) ${pipFails ? 'echo "ERROR: no matching distribution (no wheels)" >&2; exit 1' : 'exit 0'};;
+        pip) ${pipFails ? `echo "${pipSays}" >&2; exit 1` : 'exit 0'};;
       esac;;
   -c) case "$2" in
         *version_info\\[:3\\]*) echo '${PROBE_JSON}';;
@@ -210,6 +210,25 @@ test('a Python that is too old or too new for the wheels is replaced by the priv
   lines = [];
   assert.equal((await E.setup({ log: (l) => lines.push(l), uvOptions: uvOptions(served) })).ok, true, 'pip found no wheels, the private Python is the way out');
   assert.match(lines.join('\n'), /The system Python could not be used \(pip could not install the packages/);
+  assert.match(lines.join('\n'), /no matching distribution \(no wheels\)/, 'the reason pip gave is not hidden');
+});
+
+test('a full disk is named as the cause, and no second download is tried (#152)', { skip: skipWindows }, async () => {
+  served = release();
+  for (const pipSays of ['ERROR: Could not install packages due to an OSError: [Errno 28] No space left on device', 'OSError: [Errno 122] Disk quota exceeded']) {
+    process.env.PATH = `${fakeSystemPython({ pipFails: true, pipSays })}${delimiter}${toolbox()}`;
+    await assert.rejects(E.setup({ uvOptions: uvOptions(served) }), (e) => {
+      assert.match(e.message, /^The disk is full: .*Fix: free some space .*then run: penclone setup$/);
+      assert.doesNotMatch(e.message, /internet/);
+      return true;
+    });
+    assert.equal(requests.length, 0);
+    assert.equal(existsSync(join(HOME, 'venv')), false, 'no half-made environment');
+  }
+  // the same while the private Python is unpacked
+  process.env.PATH = toolbox();
+  served = release(`#!/bin/sh\ncase "$1" in --version) echo "uv ${U.UV_VERSION}";; *) echo "Disk quota exceeded (os error 122)" >&2; exit 2;; esac\n`);
+  await assert.rejects(E.setup({ uvOptions: uvOptions(served) }), /^Error: The disk is full: /);
 });
 
 test('--managed skips the system Python, --python never downloads, and the two exclude each other', { skip: skipWindows }, async () => {

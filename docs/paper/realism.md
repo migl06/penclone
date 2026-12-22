@@ -906,6 +906,111 @@ written word is not noticed; its letters are still right.
 *Limits.* One writer and one sheet: the many trials are different texts for the same 17 lines per half, not different lines. The sheet is written on ruled lines and more regular than
 real notes, and the letters that are compared come from the same sheet. Real notes have not been measured, so the import stays experimental and off by default.
 
+### 7.24 Line habits without a transcript
+
+`pipeline/measure_layout.py` needs the sentence of every line. `research/line_habits.py` (#94) reads pages without a text: it finds the lines from the ink, tells gaps between words from
+gaps inside words by their distribution alone (Otsu's threshold per page), and then measures with the same code. **No notes without a transcript were available**, so the comparison of notes
+with the sheet is open. What could be tested is the step before it: does the blind reading give the same numbers as the reading with the text? The substitutes are whole forms of 65 print-like
+writers of IAM-OnDB (written on a whiteboard, no ruling) and writer A's sheet with its text ignored.
+
+Rule, fixed before the evaluation half and the sheet were read: a measure is *readable* if the blind value lies within 0.5 standard deviations (of the lines of that source) of the value with the
+text for at least 90 % of the writers; otherwise it is dropped. The limits are assumptions. The way to read the x-height and the threshold for the gaps were chosen on 33 writers;
+the other 32 were the evaluation. After this first look one fault was corrected (the dots of i, ä, ö and ü counted as letter height), so only the first column is a clean test.
+
+**Table 21.** Share of the 32 evaluation writers within the limit, and the blind error on writer A's sheet in standard deviations of its lines (`research/results/line-habits-94.json`).
+
+| | first look | dots left out | with the right x-height given | sheet: error, dots left out | sheet: error, right x-height |
+|---|---|---|---|---|---|
+| x-height | 84 % | 78 % | – | +1.5 (17 % too large) | – |
+| line spacing (x-heights) | 72 % | 81 % | 94 % | −10 | +0.1 |
+| slant | 97 % | 94 % | 94 % | 0.0 | 0.0 |
+| slope of the line | 88 % | 91 % | 84 % | 0.0 | 0.0 |
+| baseline drift | 94 % | 94 % | 97 % | −1.0 | 0.0 |
+| word gap | 75 % | 78 % | 97 % | −1.1 | −0.6 |
+| letter gap | 78 % | 84 % | 100 % | −0.5 | +0.2 |
+
+*How often the word split fails.* Of the evaluation lines that were found (77 % of all lines; the forms are often not level), 73 % got the right number of words, 21 % too few and 7 % too many;
+only 31 % of the writers have 80 % of their lines right. On writer A's sheet 16 of 34 lines were right. The assumption of #94, that print allows a reliable split, is
+**not confirmed**. The median gaps suffer less than the lines, because `measure_layout.py` drops lines whose words have implausible widths.
+
+*The size is the bottleneck.* Every length is divided by the x-height, and without a text a page rich in capitals, digits and umlauts looks larger than it is. With the right x-height, the same
+lines and the same split give all measures but the slope for at least 94 % of the writers, and all but the word gap on the sheet. This is a diagnosis made afterwards, not a passed test.
+
+**Decision per measure.** No measure is used from notes yet, and rendering does not change.
+
+| measure | decision |
+|---|---|
+| slant | readable; keep per source until notes have been compared with the sheet (open) |
+| baseline drift | readable on IAM-OnDB, but not on the sheet, where the x-height is wrong; keep per source (open) |
+| slope of the line | drop: 28 of 32 writers in the clean test, one too few |
+| x-height, line spacing, word gap, letter gap | drop, as long as the x-height cannot be read better |
+| line spacing against the ruling, height above the rule | open: recovered on synthetic pages only, the export of the sheet holds no rules |
+
+*Comparing two sources.* For notes against the sheet the script tests equivalence: *agree* if the 90 % interval of the difference lies inside ±0.5 standard deviations, *differ* if it lies outside,
+else *open*. Two halves of one IAM writer (29 pairs, few lines each) are called different in 0 to 2 pairs per measure, two writers in 4 to 24. *Agree* is rare with so few lines. By a rough
+calculation the sheet's 34 lines need about 150 lines of notes, and even then a true difference below about 0.2 standard deviations.
+
+*Limits.* The reference for slant, slope and drift uses the same formulas on the known lines, so it tests the finding of lines and not the formulas; those are tested on synthetic pages with planted
+values. A whiteboard is not paper. Photos were tested on synthetic images only.
+
+### 7.25 Chosen or random extra sentences
+
+The guided sheets (7.17) choose sentences by greedy character coverage. #91 asks whether choosing, by coverage or by what the profile is still unsure about, gives more fidelity
+per minute of writing than random sentences. `research/sample_choice.py` tests this without new writing. The lines of each writer are split into held-out lines, a base profile (about 400
+characters) and candidate lines (about 800); each strategy then adds 5 minutes of candidates (307 to 310 characters at 62 per minute) to the same base, and the profile is built again as in 7.18.
+
+- *Random*: mean of five draws with fixed seeds.
+- *Coverage*: the rule of the guided sheets, unchanged, applied to the candidate lines.
+- *Uncertainty*: greedy by the expected reduction of three uncertainties per character: characters at word positions seen in few lines, characters with a low effective variant count (7.12), and letter
+  pairs whose join frequency has a wide interval. *Variants only* is the second part alone.
+
+The strategies see the candidate texts and counts from the base profile, never the ink of a line that is not written yet and no held-out text; a test checks this. The primary measure is the *error*: the mean
+distance of a held-out letter to the most similar letter of the same character in the library (0 to 1.41; a missing character costs 1.41). Measures, settings and the rule were committed before the
+evaluation half was read; seven settings of the uncertainty rule were compared on 33 development writers and could not be told apart (−3.8 to +1.0 %).
+Rule: *adopt* if the interval lies above 0, the gain over random is at least 10 % of what random itself gains over the base, and no secondary measure is worse; *drop* if the interval ends below 10 %; else *open*.
+
+**Table 22.** 32 evaluation writers of IAM-OnDB, 2 splits each, whole forms held out (`research/results/sample-choice-iam-91.json`). Lower is better. *Defects*: mean difference of eight rates of 7.10
+between penclone's lines and the writer's. *All* adds every candidate line (about 13 minutes).
+
+| | base | random | coverage | uncertainty | variants only | all |
+|---|---|---|---|---|---|---|
+| error | 0.663 | 0.604 | 0.603 | 0.604 | 0.601 | 0.558 |
+| missing characters | 4.7 % | 3.2 % | 2.6 % | 3.1 % | 2.9 % | 2.1 % |
+| error, characters of the base only | 0.628 | 0.574 | 0.576 | 0.575 | 0.573 | 0.532 |
+| predicted repeats | 9.0 % | 5.1 % | 5.4 % | 5.1 % | 5.2 % | 3.4 % |
+| join frequency (Brier score) | 0.049 | 0.045 | 0.045 | 0.044 | 0.045 | 0.043 |
+| letter gaps (Wasserstein, x-heights) | 0.059 | 0.049 | 0.051 | 0.047 | 0.048 | 0.045 |
+| defects, points | 3.8 | 3.5 | 3.7 | 3.5 | 3.5 | 3.5 |
+
+**Table 23.** Gain on the error over the other strategy, as a share of what random sentences gain over the base; bootstrap over writers, intervals corrected for four comparisons.
+
+| | gain | interval | better for | by the rule |
+|---|---|---|---|---|
+| coverage against random | +0.6 % | −3.9 to +4.9 % | 16 of 32 | drop |
+| uncertainty against random | −0.5 % | −4.9 to +4.3 % | 13 of 32 | drop |
+| variants only against random | +3.7 % | −0.1 to +7.4 % | 22 of 32 | drop |
+| uncertainty against coverage | −1.1 % | −6.9 to +5.1 % | 14 of 32 | drop |
+
+**How much is written counts, not which sentences.** Five more minutes lower the error by 0.060; no choice adds a tenth of that. Only one secondary difference between a strategy and random survives the correction
+(Holm, 24 tests): coverage leaves fewer characters missing (−0.6 points, interval −0.7 to −0.5). Uncertainty leaves more missing than coverage (+0.6 points).
+
+*Noise floor.* The same library scores 0.031 apart on two halves of a writer's held-out lines, and two random draws differ with a standard deviation of 0.008. No strategy differs from random by more than 0.0023.
+
+*Writer A's sheet* (German, 4 splits, one writer, so no interval; `sample-choice-sheet-91.json`) agrees: base 0.681, random 0.625, coverage 0.628, uncertainty and variants only 0.625; missing characters 10.9, 7.8, 7.1, 7.5 and 7.7 %.
+
+*Real writing time.* The strategies were given equal estimated time. By the pen's own clock in IAM-OnDB the lines took 229 s (random), 232 s (coverage), 231 s (uncertainty) and 230 s (variants only), so none was cheaper.
+
+**Decision per strategy.**
+
+| strategy | decision |
+|---|---|
+| uncertainty, variants only | drop; `status` gets no new rule |
+| coverage | drop as a way to more fidelity per minute. As a way to fill missing characters, the purpose of the guided sheets (#64), it does what it should, and nothing here speaks against keeping it for that |
+
+*Limits.* The candidates are ordinary lines of running text, and a strategy takes more than a third of them. The sentence pool of the guided sheets is larger and written to hold rare characters, so a choice can matter
+more there. The base (about 6 minutes) is thinner than a real first sheet (30 minutes). IAM-OnDB is English, on a whiteboard, and the writers were selected for separate letters. The error is a distance of ink shapes, not a
+reader's judgement. The budget, the split, the 10 % and the prior of the join frequencies are assumptions. The test with real writers, a separate session and two repetitions of the same sentences has not been done; #91 stays open for it.
+
 ## 8 Discussion
 
 **Habits beat randomness.** Most of the gain came from matching measured habits (spacing, glyph size, use of every
