@@ -766,6 +766,40 @@ overlap. Joins are still too rare when counted in the renderer (0.5 to 0.9 %). T
 cuts could not be told apart. No reader has compared the versions: `research/blind_test.py PROFILE --conditions beta2,M1`. `auto` changes only after that test
 ([decisions.md §17](../decisions.md#17-one-default-glyph-library-65)).
 
+### 7.19 The release gate of 0.2.0 before the raters
+
+#62 asks for two things before 0.2.0: the defect counters at least halved against beta.2, and raters who find the real line less often against the
+new version. The second is open. The first can be read from the results of Section 7.18 (`research/results/library-65.json`; beta2 with 3 seeds, M1 with 5 fresh seeds).
+
+**Table 18.** Writer A. The last column is M1's distance to the writer's own rate as a share of beta2's distance; 50 % or less means halved.
+
+| | writer | beta2 | M1 | distance left |
+|---|---|---|---|---|
+| letter gap outside the range | 6.3 % | 15.2 % | 6.5 % | 2 % |
+| same drawing twice in a line | 2.9 % | 17.9 % | 2.8 % | 1 % |
+| size | 4.1 % | 1.4 % | 3.4 % | 24 % |
+| stub | 0.8 % | 0.2 % | 0.6 % | 25 % |
+| slant | 13.1 % | 20.9 % | 6.6 % | 84 % (now below the writer) |
+| letters touch, not joined | 8.9 % | 1.5 % | 2.5 % | 85 % |
+| word gap outside the range | 8.3 % | 5.9 % | 5.9 % | 98 % |
+| height above the baseline | 5.4 % | 7.7 % | 7.9 % | 109 % |
+| line leans differently | 9.7 % | 16.9 % | 1.4 % | 116 % (now below the writer) |
+
+**Not met for every counter.** Four of the nine distances are halved. If only defects *above* the writer's rate count, beta2 has five (gap, repeated drawing, slant,
+height, lean); M1 brings four of them to about the writer's rate or below it, and height above the baseline is unchanged. Which reading decides is a product decision. Gaps next to marks (11 real ones) and
+unread words are left out here; neither is halved.
+
+**What the blind test can show.** `--score` now compares the versions over all raters. The p value repeats the random draw of the test (which sentence got which version), because the
+answers of one rater, and those about one sentence, are not independent. A simulation with 34 sentences (400 runs per case; sentences vary by ±15 points, an assumption):
+
+| raters | beta2 found 74 %, new 62 % (as in the trial with K4) | beta2 85 %, new 60 % |
+|---|---|---|
+| 4 | shown (p < 0.05) in 29 % of the tests | 86 % |
+| 8 | 49 % | 99 % |
+| 14 | 78 % | 100 % |
+
+Without any difference the new version still comes out lower in about half of the tests. Four raters therefore show a large improvement only, and a lower total alone is weak evidence.
+
 ## 8 Discussion
 
 **Habits beat randomness.** Most of the gain came from matching measured habits (spacing, glyph size, use of every
