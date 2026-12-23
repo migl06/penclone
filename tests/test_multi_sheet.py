@@ -4,7 +4,9 @@ Run: python tests/test_multi_sheet.py
 A second sheet is written bigger and with another wobble, like the same person on another day. The build pools both,
 a failed import leaves the profile as it was, the same file is refused, and removing a sheet equals never having had it.
 """
+import contextlib
 import hashlib
+import io
 import json
 import os
 import subprocess
@@ -17,6 +19,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, 'e2e'))
 sys.path.insert(0, os.path.join(HERE, '..', 'pipeline'))
 import make_inputs                                    # noqa: E402  the synthetic writer and its PDF output
+import profiles                                       # noqa: E402
 from make_sheet import build as sheet_build, char_lines  # noqa: E402
 from sentences_de import select                       # noqa: E402
 import test_sheet_v2 as writer                        # noqa: E402
@@ -82,12 +85,34 @@ class MultiSheetTests(unittest.TestCase):
     def sources(self, name):
         return [s['id'] for s in read_json(os.path.join(self.profile_dir(name), 'profile.json'))['sources']]
 
+    def assert_plain(self, out):
+        """A build tells the user what it found, not how the pipeline works (#163)."""
+        self.assertRegex(out, r'\d+ letters of \d+ characters from your sentences; \d+ of \d+ words could be read\.')
+        self.assertNotRegex(out, r'pass:|gate|em/pt|x-height|skipped line|templates|np\.')
+
+    def test_builder_output_is_shown_only_when_it_fails(self):
+        script = os.path.join(self.dir, 'builder.py')
+        for code, expected in ((0, ''), (3, 'np.float64(4.76) §\n')):
+            with open(script, 'w', encoding='utf-8') as f:
+                f.write(f'import sys\nprint("np.float64(4.76) §")\nsys.exit({code})\n')
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(profiles.run_builder([sys.executable, script]), code)
+            self.assertEqual(out.getvalue(), expected)
+
+    def test_summary_mentions_left_out_words_only_if_there_are_any(self):
+        lib = {'a': [{}, {}], 'b': [{}]}
+        self.assertEqual(profiles.build_summary({'words': 5, 'words_ok': 5}, lib),
+                         '3 letters of 2 characters from your sentences; 5 of 5 words could be read.')
+        self.assertIn('nothing has to be written again', profiles.build_summary({'words': 5, 'words_ok': 4}, lib))
+
     def test_sheets_add_up_and_can_be_removed(self):
         run('create', 'solo')
         run('add-sample', 'solo', '--pdf', self.sheet1[0], '--manifest', self.sheet1[1], '--build')
         one = self.glyphs('solo')
         run('create', 'duo')
-        run('add-sample', 'duo', '--pdf', self.sheet1[0], '--manifest', self.sheet1[1], '--build')
+        first = run('add-sample', 'duo', '--pdf', self.sheet1[0], '--manifest', self.sheet1[1], '--build')
+        self.assert_plain(first)
         out = run('add-sample', 'duo', '--pdf', self.sheet2[0], '--manifest', self.sheet2[1], '--build')
         self.assertIn('using 2 written sheets: sample-v2, sample-v2-2', out)
         self.assertEqual(self.sources('duo'), ['sample-v2', 'sample-v2-2'])
