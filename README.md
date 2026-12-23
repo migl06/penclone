@@ -4,6 +4,12 @@
 
 **Type a note. Get it back in your own print handwriting as editable pen strokes.**
 
+<a href="https://migl06.github.io/penclone/demo/hero.svg"><img src="https://migl06.github.io/penclone/demo/hero.svg" width="800" alt="Three steps. 1: two sample sentences in a handwriting. 2: another sentence, typed: Lunch moved to 12:30. Please bring the blue folder! 3: that sentence written in the same handwriting."></a>
+
+For personal print handwriting. Local on your computer. German and English.
+
+[**See a demo**](#see-a-demo) · [**Set up my handwriting locally**](#install)
+
 penclone is an open-source, local text-to-handwriting and handwriting-synthesis tool. It turns your own pen strokes into
 personal print handwriting and editable digital ink. German and English are supported.
 
@@ -15,7 +21,23 @@ personal notes, cards and worksheet answers; it does not support joined cursive.
 
 Typical uses: study notes, letters and cards, answers on worksheets, mockups.
 
-**Set up my handwriting locally:** start with [installation](#install), then create a profile and write the guided sample
+## See a demo
+
+These pages were made with the normal commands of penclone, from sample sheets filled in by a **synthetic writer**. No real person
+wrote them, and they do not show how close penclone gets to a real handwriting; for that see the
+[realism note](docs/paper/realism.md).
+
+| German study note | English card |
+|---|---|
+| <a href="https://migl06.github.io/penclone/demo/study-note.svg"><img src="https://migl06.github.io/penclone/demo/study-note.svg" width="400" alt="German study note about cell respiration in handwriting on lined paper, with a numbered list, digits and umlauts"></a> | <a href="https://migl06.github.io/penclone/demo/card.svg"><img src="https://migl06.github.io/penclone/demo/card.svg" width="400" alt="English thank-you card in handwriting"></a> |
+
+The result is ink, not a picture. Download the study note as [Xournal++ file](https://migl06.github.io/penclone/demo/study-note.xopp) and move or erase single strokes:
+
+<img src="https://migl06.github.io/penclone/demo/edit.svg" width="800" alt="Animation: one pen stroke of a handwritten line is selected, moved away and put back">
+
+## Set up my handwriting locally
+
+Start with [installation](#install), then create a profile and write the guided sample
 sentences. No account is needed. Your handwriting samples stay on your computer.
 
 > **penclone 0.2.0** · [Release notes](https://github.com/migl06/penclone/releases/tag/v0.2.0) · [See the current limits](docs/known-issues.md).

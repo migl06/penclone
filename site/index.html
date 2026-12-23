@@ -31,6 +31,10 @@
         pen strokes instead of a static font, supports German and English, and keeps your handwriting data on your computer.
       </p>
 
+      <figure class="demo-figure">
+        <img src="demo/hero.svg" width="900" height="413" alt="Three steps. 1: two sample sentences in a handwriting. 2: another sentence, typed: Lunch moved to 12:30. Please bring the blue folder! 3: that sentence written in the same handwriting.">
+      </figure>
+
       <div class="workflow-banner">
         <p><strong>Workflow:</strong> Write a sample sheet &rarr; import &rarr; output any text as PDF or editable pen strokes.</p>
         <p><strong>Scope:</strong> Not a fixed font. Built for print handwriting with occasional joins, not continuous cursive. Scan import is experimental.</p>
@@ -60,72 +64,23 @@
       </section>
 
       <section aria-labelledby="demo-heading">
-        <h2 id="demo-heading">Synthetic demo example</h2>
+        <h2 id="demo-heading">See a demo</h2>
+        <p>
+          Made with the normal commands of penclone, from sample sheets filled in by a synthetic writer. No real person wrote
+          these pages, and they do not show how close penclone gets to a real handwriting; for that see the
+          <a href="https://github.com/migl06/penclone/blob/main/docs/paper/realism.md">realism note</a>.
+        </p>
         <figure class="demo-figure">
-          <svg viewBox="0 0 720 190" role="img" aria-labelledby="demo-title-en demo-desc-en">
-            <title id="demo-title-en">Synthetic demo handwriting on lined paper</title>
-            <desc id="demo-desc-en">Geometric synthetic pen strokes spelling "note: penclone demo" on lined paper, illustrating stroke-based output without personal handwriting data.</desc>
-            <line x1="56" y1="0" x2="56" y2="190" stroke="#eab8b8" stroke-width="1.5"/>
-            <line x1="0" y1="74" x2="720" y2="74" stroke="#c7d9ee" stroke-width="1.2"/>
-            <line x1="0" y1="138" x2="720" y2="138" stroke="#c7d9ee" stroke-width="1.2"/>
-            <g fill="none" stroke="#1b3a6b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-              <!-- Synthetic geometric strokes: "note: penclone demo" -->
-              <!-- n -->
-              <path d="M 78 72 L 77 52 M 78 59 C 82 50 92 50 93 60 L 94 73"/>
-              <!-- o -->
-              <path d="M 114 54 C 103 52 101 72 113 73 C 123 73 124 54 114 54"/>
-              <!-- t -->
-              <path d="M 136 39 L 135 71 C 135 74 141 74 144 71 M 129 53 L 144 52"/>
-              <!-- e -->
-              <path d="M 154 62 L 169 61 C 170 52 156 51 154 62 C 153 72 164 75 171 70"/>
-              <!-- : -->
-              <path d="M 183 56 L 184 57 M 183 70 L 184 71"/>
-              <!-- p -->
-              <path d="M 208 53 L 207 86 M 208 57 C 216 50 225 54 224 64 C 223 73 213 74 208 69"/>
-              <!-- e -->
-              <path d="M 235 63 L 250 62 C 251 52 237 52 235 63 C 234 73 245 75 252 70"/>
-              <!-- n -->
-              <path d="M 262 72 L 262 53 M 262 60 C 267 51 277 51 278 61 L 278 73"/>
-              <!-- c -->
-              <path d="M 303 55 C 292 51 287 68 296 73 C 301 75 306 72 308 69"/>
-              <!-- l -->
-              <path d="M 318 37 L 319 73"/>
-              <!-- o -->
-              <path d="M 339 53 C 328 52 327 72 338 73 C 349 73 349 53 339 53"/>
-              <!-- n -->
-              <path d="M 360 73 L 360 53 M 360 60 C 365 51 375 51 376 61 L 376 73"/>
-              <!-- e -->
-              <path d="M 387 62 L 402 61 C 403 52 389 52 387 62 C 386 73 397 75 404 70"/>
-              <!-- Second line: "synthetic ink" -->
-              <!-- s -->
-              <path d="M 92 117 C 82 114 78 122 86 125 C 94 128 91 137 80 135"/>
-              <!-- y -->
-              <path d="M 103 117 L 110 134 M 119 117 L 106 149"/>
-              <!-- n -->
-              <path d="M 129 136 L 129 117 M 129 124 C 134 115 144 115 145 125 L 145 137"/>
-              <!-- t -->
-              <path d="M 159 103 L 158 135 C 158 138 164 138 167 135 M 152 117 L 167 116"/>
-              <!-- h -->
-              <path d="M 178 102 L 178 136 M 178 123 C 183 115 193 116 194 125 L 194 137"/>
-              <!-- e -->
-              <path d="M 205 126 L 220 125 C 221 116 207 115 205 126 C 204 136 215 139 222 134"/>
-              <!-- t -->
-              <path d="M 235 104 L 234 135 C 234 138 240 138 243 135 M 228 117 L 243 116"/>
-              <!-- i -->
-              <path d="M 254 118 L 254 137 M 254 109 L 254 110"/>
-              <!-- c -->
-              <path d="M 278 119 C 267 115 262 132 271 137 C 276 139 281 136 283 133"/>
-              <!-- i -->
-              <path d="M 306 118 L 306 137 M 306 109 L 306 110"/>
-              <!-- n -->
-              <path d="M 318 137 L 318 117 M 318 124 C 323 115 333 115 334 125 L 334 137"/>
-              <!-- k -->
-              <path d="M 346 102 L 346 137 M 361 117 L 347 128 L 362 137"/>
-            </g>
-          </svg>
-          <figcaption>
-            <strong>Synthetic demo strokes:</strong> generated from geometric test curves to illustrate stroke-based output. No personal handwriting data is included in this repository.
-          </figcaption>
+          <img src="demo/study-note.svg" width="210" height="148" loading="lazy" alt="German study note about cell respiration in handwriting on lined paper, with a numbered list, digits and umlauts">
+          <figcaption>German study note on lined paper. <a href="demo/study-note.xopp" download>Download it as editable Xournal++ file</a>.</figcaption>
+        </figure>
+        <figure class="demo-figure">
+          <img src="demo/card.svg" width="148" height="105" loading="lazy" alt="English thank-you card in handwriting">
+          <figcaption>English card, black fineliner.</figcaption>
+        </figure>
+        <figure class="demo-figure">
+          <img src="demo/edit.svg" width="900" height="239" loading="lazy" alt="Animation: one pen stroke of a handwritten line is selected, moved away and put back">
+          <figcaption>The result is ink, not a picture: every pen stroke can be moved or erased.</figcaption>
         </figure>
       </section>
 
