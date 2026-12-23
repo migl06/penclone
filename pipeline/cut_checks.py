@@ -3,7 +3,7 @@
   fit_words     which ink belongs to which word of the line: the whole line is aligned to its text, so that a sign or digit with
                 wide gaps around it cannot shift the words after it (segment_v2.split_words looks at the gaps alone)
   strip_specks  very short pieces: the end of a neighbour's stroke that the alignment cut in the wrong place goes back to the
-                neighbour, a separate short stroke is removed
+                neighbour, a separate short stroke is removed unless most cuts of the letter have it (the bar of a G, #167)
   settle_borders  a letter whose two cuts (with and without templates) hold different ink: a piece of the next letter is in one
                 of them (#128). The border at the pen lift is taken where the letters fit about as well, else the cuts are rejected
 
@@ -20,6 +20,10 @@ from align_v2 import MAX_GROUP, NO_TEMPLATE_COST, WIDTH_W, cut_stroke, to_em
 GAP_W = 1.0                # weight of the gap term against the shape cost of one letter
 SPECK_XH = 0.35            # a speck is shorter than this many x-heights ...
 SPECK_SHARE = 0.15         # ... and than this share of the ink of its cut
+OWN_SHARE = 0.75           # a short stroke that at least this share of a character's cuts has at the same place belongs to it. Synthetic
+                           # writers have the bar of G in 80 to 100 % of the cuts; one real sheet had a stray end in 2 of 4 cuts of 7
+OWN_MIN = 3                # cuts of a character needed to say so
+OWN_NEAR_XH = 0.4          # the same place: centres at most this many x-heights apart, seen from the rest of the letter
 SAME_INK = 0.95            # two cuts of a letter are the same if they share this much of their points (intersection over union)
 LIFT_BONUS = 0.1           # a border at a pen lift may cost this much more per letter than one inside a pen stroke
 
@@ -118,10 +122,25 @@ def _length(s):
     return float(np.hypot(*np.diff(s, axis=0).T).sum()) if len(s) > 1 else 0.0
 
 
+def _specks(o, xh_pt):
+    """{index: place} of the separate strokes of a cut that are as short as a speck. The place is the centre of the stroke, seen
+    from the centre of the other strokes, in x-heights."""
+    ink = [_length(s) for s in o['strokes']]
+    found = [i for i, n in enumerate(ink) if len(ink) > 1 and i not in (o.get('join_in'), o.get('join_out'))
+             and n < SPECK_XH * xh_pt and n < SPECK_SHARE * sum(ink)]
+    rest = [s for i, s in enumerate(o['strokes']) if i not in found]
+    if not found or not rest:
+        return {}
+    centre = lambda a: (a.min(0) + a.max(0)) / 2
+    mid = centre(np.concatenate(rest))
+    return {i: (centre(o['strokes'][i]) - mid) / xh_pt for i in found}
+
+
 def strip_specks(occ, xh_pt):
     """The cuts without their specks, and the number of pieces moved or removed. A speck that joins a neighbour is the end of
     the neighbour's pen stroke, cut a little too early or too late: it goes back there, and the letters are not joined. Without
-    this it would stand as a dot next to the letter in every other word."""
+    this it would stand as a dot next to the letter in every other word. A separate short stroke that most cuts of the character
+    have at the same place is a part of the letter and stays."""
     out = [{**o, 'strokes': [np.asarray(s, float) for s in o['strokes']]} for o in occ]
     at = {(o['word'], o['ci']): o for o in out if o.get('word') is not None and o.get('ci') is not None}
     changed = 0
@@ -142,13 +161,17 @@ def strip_specks(occ, xh_pt):
             nb['strokes'][k] = np.vstack([nb['strokes'][k], piece[1:]] if step < 0 else [piece[:-1], nb['strokes'][k]])
             nb[other] = None
             drop(o, i); changed += 1
-        if has_dots(o['char']):
-            continue
-        for i in range(len(o['strokes']) - 1, -1, -1):
-            ink = [_length(s) for s in o['strokes']]
-            if (len(ink) > 1 and i not in (o.get('join_in'), o.get('join_out'))
-                    and ink[i] < SPECK_XH * xh_pt and ink[i] < SPECK_SHARE * sum(ink)):
-                drop(o, i); changed += 1
+    by = {}                                          # the specks of every cut, by character
+    for o in out:
+        if not has_dots(o['char']):
+            by.setdefault(o['char'], []).append((o, _specks(o, xh_pt)))
+    for cuts in by.values():
+        places = [list(found.values()) for _, found in cuts]
+        for o, found in cuts:
+            for i in sorted(found, reverse=True):
+                same = sum(any(np.hypot(*(p - found[i])) <= OWN_NEAR_XH for p in ps) for ps in places)
+                if len(cuts) < OWN_MIN or same < OWN_SHARE * len(cuts):
+                    drop(o, i); changed += 1
     return out, changed
 
 

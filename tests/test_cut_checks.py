@@ -92,6 +92,20 @@ def specks():
     out, n = strip_specks(pair, 10.0)
     assert n == 0 and out[0]['join_out'] == 0 and out[1]['join_in'] == 0
 
+    # the bar of a G, written as a separate short stroke, belongs to the letter (#167); a stray dot elsewhere does not
+    arc = np.array([[15.0, -12.0], [8.0, -14.0], [0.0, -7.0], [8.0, 0.0], [15.0, -3.0]])
+    bar = lambda dx=0.0: np.array([[12.0 + dx, -6.0], [15.0 + dx, -6.0]])
+    stray = np.array([[-4.0, 1.0], [-3.0, 1.0]])
+    cuts = [cut('G', [arc, bar()]), cut('G', [arc, bar(1.0)]), cut('G', [arc, bar(-1.0), stray]), cut('G', [arc])]
+    out, n = strip_specks(cuts, 10.0)
+    assert n == 1 and [len(o['strokes']) for o in out] == [2, 2, 2, 1]
+    assert np.array_equal(out[2]['strokes'][1], bar(-1.0))
+    far = [cut('n', [line(30.0), line(1.0, y)]) for y in (8.0, -20.0, 30.0)]            # dots at three different places
+    assert strip_specks(far, 10.0)[1] == 3
+    assert strip_specks([cut('7', [arc, bar()]), cut('7', [arc])] * 2, 10.0)[1] == 2    # half of the cuts: chance
+    assert strip_specks([cut('G', [arc, bar()])] * 2, 10.0)[1] == 2                     # two cuts are too few to tell
+    assert strip_specks([cut('G', [arc, bar()])] + [cut('G', [arc])] * 3, 10.0)[1] == 1  # only one of four has it
+
 
 def borders():
     T = Templates({c: [{'s': s}] for c, s in SHAPES.items()})
@@ -142,4 +156,4 @@ if __name__ == '__main__':
     words_follow_the_text()
     specks()
     borders()
-    print('cut checks: words follow the text, cut-off stroke ends go back, specks removed, borders settled, real dots and joins kept - OK')
+    print('cut checks: words follow the text, cut-off stroke ends go back, specks removed, usual short strokes kept, borders settled, real dots and joins kept - OK')
