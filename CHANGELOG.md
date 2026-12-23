@@ -4,6 +4,8 @@
 
 - **See the result first (#25):** the README and the project page show a sample, a study note, a card and an editable ink file, all made
   with a synthetic writer (`tools/make_demo.py`).
+- **A `G` keeps its bar (#167):** a short separate stroke that most of your letters of that kind have is no longer removed as a speck.
+  Rebuild a profile once to get it: `penclone profile build NAME`.
 
 ## 0.2.0 — One library from your sentences, setup without manual Python, guided sheets
 
