@@ -42,7 +42,7 @@
         <div class="qa-grid">
           <article class="qa-card">
             <h2>What do I need?</h2>
-            <p>Node.js 22, 24, or 26; Python 3 with <code>numpy</code>, <code>scipy</code>, and <code>pillow</code> for profile creation and sample import; plus <code>poppler</code> for scan and worksheet tools. Write the guided sample sheet in a tablet notes app (recommended) or in the browser capture tool.</p>
+            <p>Node.js 22, 24, or 26. <code>penclone setup</code> provides the private Python environment for profile creation, sample import, and worksheet tools. Write the guided sample sheet in a tablet notes app (recommended) or in the browser capture tool.</p>
           </article>
           <article class="qa-card">
             <h2>What do I get?</h2>
@@ -96,7 +96,7 @@
               <path d="M 360 73 L 360 53 M 360 60 C 365 51 375 51 376 61 L 376 73"/>
               <!-- e -->
               <path d="M 387 62 L 402 61 C 403 52 389 52 387 62 C 386 73 397 75 404 70"/>
-              <!-- Second line: "synthetic ink · 0.1.0-beta.2" -->
+              <!-- Second line: "synthetic ink" -->
               <!-- s -->
               <path d="M 92 117 C 82 114 78 122 86 125 C 94 128 91 137 80 135"/>
               <!-- y -->
@@ -130,12 +130,9 @@
       </section>
 
       <section aria-labelledby="install-heading">
-        <h2 id="install-heading">Install the npm beta</h2>
-        <pre><code>npm install -g penclone@beta
-python3 -m venv "$HOME/.venvs/penclone"
-"$HOME/.venvs/penclone/bin/python" -m pip install numpy scipy pillow
-export PYTHON="$HOME/.venvs/penclone/bin/python"
-sudo apt install poppler-utils   # macOS: brew install poppler
+        <h2 id="install-heading">Install from npm</h2>
+        <pre><code>npm install -g penclone
+penclone setup
 penclone status</code></pre>
         <div class="links-row">
           <a class="btn btn-primary" href="https://github.com/migl06/penclone/blob/main/docs/guide.md">Read the user guide</a>
@@ -147,7 +144,7 @@ penclone status</code></pre>
     <footer>
       <p>
         MIT License &middot; <a href="https://github.com/migl06/penclone">migl06/penclone</a> &middot;
-        <a href="https://github.com/migl06/penclone/blob/main/docs/known-issues.md">Known limits (0.1.0-beta.2)</a> &middot;
+        <a href="https://github.com/migl06/penclone/blob/main/docs/known-issues.md">Known limits (0.2.0)</a> &middot;
         <a href="https://github.com/migl06/penclone/blob/main/CHANGELOG.md">Changelog</a>
       </p>
     </footer>

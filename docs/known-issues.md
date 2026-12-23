@@ -1,6 +1,6 @@
 # Known issues
 
-Status: 2026-11-16. Found while building the first glyph library with sample sheet v1 and rendering full pages with it.
+Status: 2026-12-22 (0.2.0). Found while building the first glyph library with sample sheet v1 and rendering full pages with it.
 
 ## Feature status: what is on by default (#67)
 
@@ -89,4 +89,4 @@ end-to-end test and a stated limit. Features without evidence are **opt-in**: of
 | **P3** ✓ | Paper (built-in + own scans), pens, iPad output; CLI, MCP server and skill; worksheet filling; character sheets | [decisions.md §14](decisions.md#14-paper-pens-worksheets-mcp-server-and-skill-p3); open: detect-fields, highlighter, ink model |
 | P4 | User-facing quality checks and broader validation | local glyph/overflow/page-edge warnings done; improve visual-defect detection and evaluate with more writers and raters; research OCR/HWD/blind-test runs are not product checks |
 | P5 | **Validate the general rules with other writers**, privacy-preserving: `penclone validate` computes only anonymous statistics (no strokes, no images) that volunteers post in an issue | tool + issue form done; collecting answers open |
-| P6 | **Packaging and user guide**: one npm package (CLI + MCP server; pipeline ported to TypeScript or shipped via pipx so users need no manual Python setup) + end-user guide (EN/DE) | beta `0.1.0-beta.1` and guide published; `penclone setup` and the dependency checks of `penclone status` (#60) make the Python packages automatic, and poppler is no longer needed (#78, [decisions.md §15](decisions.md#15-pdfs-and-png-without-poppler-78)), while Python itself is still installed by hand (#79), so this roadmap item is still open |
+| P6 | **Packaging and user guide**: one npm package (CLI + MCP server; pipeline ported to TypeScript or shipped via pipx so users need no manual Python setup) + end-user guide (EN/DE) | done: published since `0.1.0-beta.1`; `penclone setup` provides the Python environment and, where needed, Python itself (#60, #79), and poppler is no longer needed (#78, [decisions.md §15](decisions.md#15-pdfs-and-png-without-poppler-78)) |
