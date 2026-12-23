@@ -9,6 +9,8 @@
 In short: every profile writes with the letters of your own sentences; `penclone setup` provides Python, and poppler is no longer needed; a profile can
 hold several sheets, and guided sheets add what it lacks; Windows works; ordinary mistakes end with one clear sentence. A blind test with several
 raters is still open, so there is no claim yet that readers find 0.2.0 more human than 0.1.0-beta.2.
+- **A plain summary after a build (#163):** `penclone import` and `penclone profile build` now say in one or two sentences how many letters came out of how many words. The diagnostics of the pipeline, partly in German, are shown only when a build fails. The built files do not change.
+
 - **Letter gaps that hold a word together (#161):** a word is now written narrow or wide as a whole, as one measured writer does, instead of drawing every gap on its own. The overall distribution of the gaps stays that of your samples. No rebuild is needed (`docs/paper/realism.md` 7.26).
 
 - **Fewer broken letters (#159):** letters that are only a piece (an `n` that is one bar) or hold a stroke of the letter before are left out. On synthetic writers the wrong letters fall from 57 to 45 of about 6,300, without an alphabet sheet from 119 to 100 of about 6,700. Run `penclone profile build NAME` to apply it.

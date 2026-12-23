@@ -489,6 +489,23 @@ def written_file(P, source_id):
 BUILD_COMBINED = True
 
 
+def run_builder(cmd):
+    """Run a builder script. Its diagnostics are for developers (run the script directly to see them), so they are printed only
+    when it fails (#163); errors on stderr always reach the user."""
+    r = subprocess.run(cmd, stdout=subprocess.PIPE, encoding='utf-8', errors='replace', env={**os.environ, 'PYTHONUTF8': '1'})
+    if r.returncode:
+        print(r.stdout, end='', flush=True)
+    return r.returncode
+
+
+def build_summary(seg, lib):
+    """What a build from written sentences found, in one or two sentences for the user."""
+    text = f'{sum(map(len, lib.values()))} letters of {len(lib)} characters from your sentences; {seg["words_ok"]} of {seg["words"]} words could be read.'
+    if seg['words_ok'] < seg['words']:
+        text += ' The other words are left out; nothing has to be written again.'
+    return text
+
+
 def build_v2(P, limit=0.9):
     """Build glyphs-v2.json from all written sample sheets v2 of a profile (their letters are pooled); the sheet-v1 glyphs
     (if built) serve as templates."""
@@ -508,11 +525,9 @@ def build_v2(P, limit=0.9):
         os.remove(combined)          # it would be older than the sheets
     if os.path.isfile(glyphs_path(P)):
         cmd += ['--templates', glyphs_path(P)]
-    else:
-        print('note: no sheet-v1 glyphs yet; sample-v2 is read without templates (joined letters are not recognised)')
     if len(sheets) > 1:
         print(f'using {len(sheets)} written sheets: {", ".join(s["id"] for s in sheets)}')
-    rc = subprocess.run(cmd).returncode
+    rc = run_builder(cmd)
     if rc:
         return rc
     if os.path.isfile(glyphs_path(P)):
@@ -524,8 +539,6 @@ def build_v2(P, limit=0.9):
                                   use_sentence_shapes=True, use_punctuation_shapes=True)
         json.dump(lib, open(os.path.join(P['_dir'], 'glyphs-v3.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
         json.dump(qa, open(os.path.join(P['_dir'], 'report-v3.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-        print(f'glyphs-v3.json: {sum(len(v) for v in lib.values())} variants of {len(lib)} characters '
-              f'({sum(qa["morphs"].values())} of them blends of the writer\'s own letters)')
     # line-level habits (word gaps, baseline drift) for the renderer, measured at the same x-height as the glyphs
     with open(os.path.join(P['_dir'], 'report-v2.json'), encoding='utf-8') as f:
         rep = json.load(f)
@@ -552,6 +565,9 @@ def build_v2(P, limit=0.9):
                                    'drift_sd': rest_drift_sd(lay.get('drift'), json.load(f))}
         with open(lay_fn, 'w', encoding='utf-8') as f:
             json.dump(lay, f, indent=1)
+    if rc == 0:
+        with open(combined if with_combined else out, encoding='utf-8') as f:
+            print(build_summary(rep['segmentation'], json.load(f)))
     return rc
 
 
@@ -565,7 +581,10 @@ def build_profile(name, only=None, no_fixes=False):
         cmd = [sys.executable, os.path.join(here, 'build_glyphs.py'), '--profile', name]
         if no_fixes:
             cmd.append('--no-fixes')
-        rc = subprocess.run(cmd).returncode
+        rc = run_builder(cmd)
+        if rc == 0:
+            with open(glyphs_path(P), encoding='utf-8') as f:
+                print(f'{len(json.load(f))} characters from the alphabet sheet')
     if rc == 0 and want('v2') and v2_sources(P):
         rc = build_v2(P)
     if rc == 0 and want('chars') and any(x.get('sheet') == CHARS for x in P['sources']):
