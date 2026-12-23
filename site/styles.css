@@ -131,13 +131,13 @@ h2 {
   padding: 1rem;
 }
 
-.demo-figure svg {
+.demo-figure img {
   display: block;
   width: 100%;
   height: auto;
   border: 1px solid var(--border);
   border-radius: 0.25rem;
-  background: #fffdf9;
+  background: #ffffff;
 }
 
 .demo-figure figcaption {

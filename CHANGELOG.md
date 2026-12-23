@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **See the result first (#25):** the README and the project page show a sample, a study note, a card and an editable ink file, all made
+  with a synthetic writer (`tools/make_demo.py`).
+
 ## 0.2.0 — One library from your sentences, setup without manual Python, guided sheets
 
 Every profile now writes with the letters of your own sentences, `penclone setup` provides Python, and guided sheets add what a profile still lacks.

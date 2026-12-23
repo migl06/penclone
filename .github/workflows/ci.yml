@@ -68,7 +68,7 @@ jobs:
           npm ci
       - name: No handwriting data in the repository
         run: |
-          bad=$(git ls-files | grep -P '\.(pdf|svg|png|zip)$|glyphs[^/]*\.json$|^(samples/(?!README\.md)|profiles/|data/|scans/|local/)' || true)
+          bad=$(git ls-files | grep -vxE 'site/demo/(hero|edit|study-note|card)\.svg' | grep -P '\.(pdf|svg|png|zip)$|glyphs[^/]*\.json$|^(samples/(?!README\.md)|profiles/|data/|scans/|local/)' || true)
           if [ -n "$bad" ]; then echo "Personal handwriting data must not be committed:"; echo "$bad"; exit 1; fi
       - name: Python compiles
         run: python -m py_compile pipeline/*.py tools/*.py tests/e2e/*.py tests/test_multi_sheet.py tests/test_pdf_strokes.py tests/test_duplicates.py
