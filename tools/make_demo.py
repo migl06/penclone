@@ -4,9 +4,10 @@
 Usage: pip install -r pipeline/requirements.txt -r tests/quality/requirements.txt
        python3 tools/make_demo.py [--out site/demo] [--work DIR]
 
-No real handwriting is used. A synthetic writer (tests/quality/writers.py: Hershey stroke letters, bent and slanted) fills in the
-normal sample sheets, and the normal commands do the rest: sample-sheet, import, render. The pages are what penclone writes; only
-the frame, the labels and the movement in edit.svg are added here. PENCLONE_HOME points to a temporary folder, so profiles of
+The letters are those of one real writer in the public UJI Pen Characters data set (tools/uji_writer.py, CC BY 4.0; the data is
+downloaded to ~/.cache/penclone-demo, not stored in the repository). The script puts them into the normal sample sheets, and the
+normal commands do the rest: sample-sheet, import, render. The pages are what penclone writes; only the frame, the labels and the
+movement in edit.svg are added here. PENCLONE_HOME points to a temporary folder, so profiles of
 the person who runs this are neither read nor changed.
 """
 import argparse
@@ -24,17 +25,18 @@ from html import escape
 import numpy as np
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-sys.path[:0] = [os.path.join(ROOT, d) for d in ('tests/quality', 'tests/e2e', 'tests', 'pipeline')]
+sys.path[:0] = [os.path.join(ROOT, d) for d in ('tools', 'tests/quality', 'tests/e2e', 'tests', 'pipeline')]
 from make_inputs import stroke_ops      # noqa: E402
 from make_sheet import pdf_bytes        # noqa: E402
-from writers import Writer              # noqa: E402
+from uji_writer import UjiWriter       # noqa: E402
 
-STYLE = 'slanted'
-MARK = '<!-- Synthetic handwriting, made by tools/make_demo.py. No real person wrote this. -->'
+WRITER = 'UPV_W45'
+MARK = ('<!-- Made by tools/make_demo.py. Letters: UJI Pen Characters (Version 2), Llorens et al., https://doi.org/10.24432/C5FG8S, '
+        'CC BY 4.0; scaled and arranged into text. -->')
 INK = '#1f2a5a'
 FONT = 'font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif"'
 TYPED = 'Lunch moved to 12:30. Please bring the blue folder!'
-NOTE = '''Zellatmung – Zusammenfassung
+NOTE = '''Zellatmung: Zusammenfassung
 
 Die Zellatmung findet in den Mitochondrien statt.
 Aus Zucker und Sauerstoff entstehen Wasser, Kohlenstoffdioxid und Energie.
@@ -44,7 +46,7 @@ Aus Zucker und Sauerstoff entstehen Wasser, Kohlenstoffdioxid und Energie.
 3. Die Atmungskette liefert die meiste Energie.
 
 Merke: Ohne Sauerstoff läuft nur Schritt 1 ab!
-Übung bis Donnerstag: Seite 48, Nr. 3 + 5
+Übung bis Donnerstag: Seite 48, Nr. 3 und 5
 '''
 CARD = '''Dear Anna,
 
@@ -64,7 +66,7 @@ def penclone(home, *args):
 
 
 def write_sheet(tmp, lang):
-    """A profile from one sample sheet written by the synthetic writer. Returns (manifest, strokes per page)."""
+    """A profile from one sample sheet written with the letters of WRITER. Returns (manifest, strokes per page)."""
     f = lambda name: os.path.join(tmp, f'{name}-{lang}')
     ready = os.path.isfile(f('done'))
     if not ready:
@@ -72,7 +74,7 @@ def write_sheet(tmp, lang):
         penclone(tmp, 'sample-sheet', '--lang', lang, '--out', f('sheet') + '.pdf')
     with open(f('sheet') + '.json', encoding='utf-8') as h:
         manifest = json.load(h)
-    pages, _ = Writer(STYLE).write(manifest)
+    pages, _ = UjiWriter(WRITER).write(manifest)
     if not ready:
         with open(f('written') + '.pdf', 'wb') as h:
             h.write(pdf_bytes([stroke_ops(pages[p]) for p in sorted(pages)]))
@@ -134,8 +136,8 @@ def hero(manifest, pages, typed):
     out.append(label(40, y, '3  penclone writes it with your letters, as editable pen strokes'))
     b, hb, _, _ = ink(typed, 40, y + 22, 820)
     y += 22 + hb + 34
-    out += [b, f'<text x="40" y="{y:.0f}" {FONT} font-size="13" fill="#6b7280">Demo with a synthetic writer, not a real person’s handwriting.</text>']
-    return svg(900, y + 20, f'Sample sentences in a synthetic handwriting, then the typed text "{TYPED}", then that text in the same handwriting', '\n'.join(out))
+    out += [b, f'<text x="40" y="{y:.0f}" {FONT} font-size="13" fill="#6b7280">Letters of one writer from the public UJI Pen Characters data set (CC BY 4.0), arranged by a script.</text>']
+    return svg(900, y + 20, f'Sample sentences in handwriting, then the typed text "{TYPED}", then that text in the same handwriting', '\n'.join(out))
 
 
 def edit(strokes):
@@ -183,8 +185,8 @@ def main():
         files = {
             'hero.svg': hero(*en, xopp_strokes(render(tmp, 'en', TYPED, 'typed.xopp', *wide))),
             'edit.svg': edit(xopp_strokes(render(tmp, 'en', EDIT, 'edit.xopp', *wide))),
-            'study-note.svg': page(render(tmp, 'de', NOTE, 'note.svg', '--paper', 'lined'), 'German study note in a synthetic handwriting on lined paper', 148),
-            'card.svg': page(render(tmp, 'en', CARD, 'card.svg', '--page', '148x105', '--margin', '12', '--pages', '1', '--pen', 'fineliner'), 'English thank-you card in a synthetic handwriting', 105),
+            'study-note.svg': page(render(tmp, 'de', NOTE, 'note.svg', '--paper', 'lined'), 'German study note in handwriting on lined paper', 148),
+            'card.svg': page(render(tmp, 'en', CARD, 'card.svg', '--page', '148x105', '--margin', '12', '--pages', '1', '--pen', 'fineliner'), 'English thank-you card in handwriting', 105),
         }
         with open(render(tmp, 'de', NOTE, 'note.xopp', '--paper', 'lined'), 'rb') as f:
             xopp = f.read()

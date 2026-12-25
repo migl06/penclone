@@ -23,9 +23,9 @@ Typical uses: study notes, letters and cards, answers on worksheets, mockups.
 
 ## See a demo
 
-These pages were made with the normal commands of penclone, from sample sheets filled in by a **synthetic writer**. No real person
-wrote them, and they do not show how close penclone gets to a real handwriting; for that see the
-[realism note](docs/paper/realism.md).
+These pages were made with the normal commands of penclone. The letters are real handwriting of one person from the public data set
+[UJI Pen Characters](https://doi.org/10.24432/C5FG8S) (CC BY 4.0), written one by one and put into the sample sheets by a script.
+They do not show how close penclone gets to your own handwriting; for that see the [realism note](docs/paper/realism.md).
 
 | German study note | English card |
 |---|---|
