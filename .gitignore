@@ -9,7 +9,7 @@ scans/
 *.zip
 *.pdf
 *.svg
-# made with a synthetic writer by tools/make_demo.py; tests/demo.test.mjs checks them
+# made from a public data set by tools/make_demo.py; tests/demo.test.mjs checks them
 !site/demo/*.svg
 glyphs*.json
 *.png
