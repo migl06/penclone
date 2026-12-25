@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Install hints:** the guide and the README say where to get Node.js. `penclone setup` also works as root in a container that
+  cannot change file owners.
 - **See the result first (#25):** the README and the project page show a sample, a study note, a card and an editable ink file, all made
   with the letters of a real writer from the public UJI Pen Characters data set, CC BY 4.0 (`tools/make_demo.py`).
 - **A `G` keeps its bar (#167):** a short separate stroke that most of your letters of that kind have is no longer removed as a speck.

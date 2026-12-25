@@ -102,6 +102,9 @@ penclone needs Node.js 22, 24, or 26. Creating profiles and importing samples al
 as part of `pypdfium2`, and PNG output is made in Node.js, so there is no system program to install. Rendering an existing
 profile itself runs in Node.js alone.
 
+Get Node.js from [nodejs.org](https://nodejs.org/en/download): the `nodejs` package of some Linux systems is too old
+(Ubuntu 24.04 and Debian 12 ship 18).
+
 ```bash
 npm install -g penclone
 penclone setup      # makes a private Python environment and installs the packages from PyPI (about a minute)
