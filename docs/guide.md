@@ -8,6 +8,11 @@ penclone needs Node.js 22, 24, or 26. Profile creation and sample import also ru
 `numpy scipy pillow pypdfium2` (and `matplotlib` for `penclone report --sheet`). PDFs are read with PDFium (installed by pip with
 `pypdfium2`) and PNG output is made in Node.js, so no system program is needed.
 
+**Get Node.js first:** download it from [nodejs.org](https://nodejs.org/en/download). `node -v` shows the version you have.
+The `nodejs` package of some Linux systems is too old (Ubuntu 24.04 and Debian 12 ship 18, Debian 13 ships 20). If
+`npm install -g` stops with `EACCES`, npm may not write to its global folder: see
+[npm's guide](https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally).
+
 ```bash
 npm install -g penclone
 penclone setup      # private Python environment in penclone's data folder, packages from PyPI

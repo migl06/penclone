@@ -22,6 +22,11 @@ end-to-end test and a stated limit. Features without evidence are **opt-in**: of
 | Capture motion statistics (#5) | **internal research** | Stored as aggregates in `layout.json` and read by `tools/motion_eval.py`; not used in rendering, not shown anywhere else |
 | Word edit (#26) | **API only** | JavaScript API ([guide §9](guide.md)); no CLI or MCP command, so there is nothing to switch |
 
+## Open: the hyphen on the German sample sheet (#170)
+
+In a test with letters from a public data set, every `-` learned from the German sheet came out as an M. Not checked with a
+sheet written by hand. Look at a page with hyphens before you use it.
+
 ## A. Glyph library (sample sheet v1)
 
 | # | Problem | Cause | Status |

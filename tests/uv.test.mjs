@@ -145,6 +145,17 @@ test('uv is downloaded once, checked, unpacked into the data folder and reused',
   assert.equal(requests.length, 1, 'a second call does not download again');
 });
 
+test('unpacking does not restore the owners of the archive (root in a user namespace cannot)', { skip: skipWindows }, async () => {
+  const path = toolbox();
+  const real = spawnSync('/bin/sh', ['-c', 'command -v tar'], { encoding: 'utf8' }).stdout.trim();
+  const bin = mkdtempSync(join(HOME, 'tar-'));
+  writeFileSync(join(bin, 'tar'), `#!/bin/sh\ncase " $* " in *" -o "*) exec ${real} "$@";; esac\necho "Cannot change ownership" >&2; exit 2\n`);
+  chmodSync(join(bin, 'tar'), 0o755);
+  served = release();
+  process.env.PATH = `${bin}${delimiter}${path}`;
+  await U.ensureUv({ home: join(HOME, 'uv'), ...uvOptions(served) });
+});
+
 test('a download with the wrong checksum is refused and leaves nothing behind', { skip: skipWindows }, async () => {
   process.env.PATH = toolbox();
   const real = release();
