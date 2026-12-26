@@ -1,0 +1,21 @@
+# Weekly updates as pull requests; nothing merges by itself.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: {interval: weekly}
+    cooldown: {default-days: 7}
+    groups:
+      npm: {patterns: ["*"]}
+  - package-ecosystem: pip
+    directories: [/pipeline, /tests/quality]
+    schedule: {interval: weekly}
+    cooldown: {default-days: 7}
+    groups:
+      python: {patterns: ["*"]}
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly}
+    cooldown: {default-days: 7}
+    groups:
+      actions: {patterns: ["*"]}
