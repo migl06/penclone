@@ -8,6 +8,8 @@
   with the letters of a real writer from the public UJI Pen Characters data set, CC BY 4.0 (`tools/make_demo.py`).
 - **A `G` keeps its bar (#167):** a short separate stroke that most of your letters of that kind have is no longer removed as a speck.
   Rebuild a profile once to get it: `penclone profile build NAME`.
+- **A hyphen stays a hyphen (#170):** if you write the dot of an `i` beside its stem, words such as `E-Mail` on the sample sheet gave the
+  hyphen the ink of the next capital, and every `-` came out as an `M`. Rebuild a profile once to correct it.
 
 ## 0.2.0 — One library from your sentences, setup without manual Python, guided sheets
 

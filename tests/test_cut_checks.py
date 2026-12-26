@@ -9,9 +9,9 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'pipeline'))
 from align_v2 import Templates
-from build_glyphs_v2 import odd_cuts
+from build_glyphs_v2 import build, cut_letters, odd_cuts
 from cut_checks import fit_words, settle_borders, strip_specks
-from segment_v2 import fitted_groups, segment, split_words
+from segment_v2 import fitted_groups, merge_to, segment, split_words
 
 # em, y = 0 at the baseline, up is negative
 SHAPES = {
@@ -21,6 +21,13 @@ SHAPES = {
     '=': [[[0.0, -0.40], [0.35, -0.40]], [[0.0, -0.20], [0.35, -0.20]]],
     'u': [[[0.0, -0.45], [0.02, -0.02], [0.28, -0.02], [0.30, -0.45]]],
     'n': [[[0.0, 0.0], [0.0, -0.45], [0.28, -0.45], [0.30, 0.0]]],
+    # a writer who puts the i-dot to the right of the stem, so that the dot is a part of its own (#170)
+    'E': [[[0.30, -0.70], [0.0, -0.70], [0.0, 0.0], [0.30, 0.0]], [[0.0, -0.35], [0.25, -0.35]]],
+    'M': [[[0.0, 0.0], [0.05, -0.70], [0.25, -0.20], [0.45, -0.70], [0.50, 0.0]]],
+    'a': [[[0.28, -0.40], [0.10, -0.45], [0.0, -0.20], [0.10, 0.0], [0.28, -0.10], [0.28, -0.42], [0.32, 0.0]]],
+    'i': [[[0.0, -0.42], [0.02, 0.0]], [[0.06, -0.62], [0.09, -0.58]]],
+    'l': [[[0.0, -0.75], [0.02, 0.0]]],
+    '-': [[[0.0, -0.25], [0.25, -0.24]]],
 }
 SC = 0.05                       # em per pt
 
@@ -151,9 +158,37 @@ def pieces_and_foreign_strokes():
     assert not any(odd_cuts([cut('.', n())] * 10 + [cut('.', bar)]))                     # signs are not tested
 
 
+def dashes_stay_flat():
+    # too many parts because of the i-dots, and the dash is the lowest of them: it must not be merged instead of a dot (#170)
+    texts = ['E-Mail nun', 'Mini-Mail an', 'Ei-Mann', 'nina-Mia', 'Mann an Mini-Ei', 'Eli-Mia']
+    strokes, lines = [], []
+    for li, text in enumerate(texts):
+        rng, words = np.random.default_rng(li), text.split()
+        gaps = [g for w in words for g in [*rng.uniform(0.09, 0.12, len(w) - 1), 0.6]]
+        strokes += [s + [0.0, 40.0 * li] for s in write(text, gaps)[0]]
+        lines.append({'page': 1, 'text': text, 'baseline': 100.0 + 40 * li, 'x0': 50, 'x1': 400})
+    occ, stats = cut_letters({1: strokes}, {'row_height_pt': 40, 'lines': lines}, combined=True)
+    height = lambda S: float(np.ptp(np.concatenate([np.asarray(s) for s in S])[:, 1]))
+    for name, cuts in (('sentence letters', occ), ('combined library', stats['combined'][0])):
+        glyphs = build(cuts, None, narrow=1.0)[0]
+        assert glyphs.get('-') and all(height(g['s']) < 0.05 for g in glyphs['-']), (name, glyphs.get('-'))
+        assert all(height(g['s']) > 0.5 for g in glyphs['M']), name
+    assert len(occ) == sum(len(w) for t in texts for w in t.split()) and all(len(o['strokes']) == len(SHAPES[o['char']]) for o in occ)
+
+    box = lambda x0, x1, h: np.array([[x0, 0.0], [x1, -float(h)]])
+    # an M of two strokes that touch: one letter; two letters that only stand close are not merged, the word is left out
+    parts = [box(0, 8, 14), box(10, 18, 0.5), box(20, 24, 14), box(24.1, 30, 14), box(32, 40, 9)]
+    single = [[i] for i in range(len(parts))]
+    assert merge_to(parts, single, 4, chars='E-Ma') == [[0], [1], [2, 3], [4]]
+    assert merge_to(parts, single, 4, chars='E-la') is None
+    assert merge_to(parts[1:4], [[0], [1], [2]], 3, chars='l-a') is None                  # as many parts as characters, but shifted
+    assert merge_to(parts[2:], [[0], [1], [2]], 3, chars='l-a') == [[0], [1], [2]]        # no flat ink in the word: nothing was shifted
+
+
 if __name__ == '__main__':
+    dashes_stay_flat()
     pieces_and_foreign_strokes()
     words_follow_the_text()
     specks()
     borders()
-    print('cut checks: words follow the text, cut-off stroke ends go back, specks removed, usual short strokes kept, borders settled, real dots and joins kept - OK')
+    print('cut checks: words follow the text, cut-off stroke ends go back, specks removed, usual short strokes kept, borders settled, real dots and joins kept, dashes stay flat - OK')
