@@ -8,7 +8,8 @@ Method (print-like writing with separate letters; joined cursive is not supporte
   1. strokes -> line by vertical position inside the writing row of the manifest
   2. line  -> words: the k-1 widest horizontal gaps split the line into the k words of the sentence; with templates the whole
      line is aligned to its text instead (fitted_groups)
-  3. word  -> characters: strokes with overlapping x-ranges form one character (i-dots, umlaut dots, crossbars)
+  3. word  -> characters: strokes with overlapping x-ranges form one character (i-dots, umlaut dots, crossbars);
+     small parts left over go to a neighbour, but a dash of the text keeps its own flat stroke (merge_to)
   4. a word is accepted only if it yields exactly as many characters as expected; otherwise it is skipped and counted.
      Better to lose a word than to learn a wrong letter.
 Ruling lines of the template (long straight strokes) are ignored.
@@ -41,10 +42,21 @@ def assign_lines(strokes, lines, row_h):
     return out
 
 
-def merge_to(strokes, clusters, n, small_pt=7.0):
+DASHES = '-–—'
+FLAT = 0.5                     # a dash is at most this high, as a share of its width (assumption)
+DOT = 0.25                     # ink lower than this share of the tallest ink of its word is a dot or a dash, no letter (assumption)
+TOUCH = 0.03                   # white between the strokes of one capital, such as the stem and the rest of an M, at most this share of
+                               # the tallest ink of the word (assumption; letters stand further apart)
+
+
+def merge_to(strokes, clusters, n, small_pt=7.0, chars=None):
     """Merge SMALL clusters (i-dots, accents, umlaut dots) into their neighbour until n clusters remain.
     Only parts smaller than small_pt are merged; merging by gap alone gave wrong letters on real handwriting
-    (a with the stem of its neighbour). Returns None if n cannot be reached that way."""
+    (a with the stem of its neighbour). Returns None if n cannot be reached that way.
+    chars: the n characters of the word. The smallest part can be a hyphen instead of an i-dot, and then every letter up to the
+    dot gets the ink of the next one (#170). So if the word has flat ink, but a dash of the text does not hold it or a letter is
+    nothing but a dot, the parts are merged so that every character gets fitting ink, or the result is None. Only there, large strokes of a capital that touch
+    are merged too: a W of three strokes would otherwise shift the letters in the same way."""
     cl = [list(c) for c in clusters]
     height = lambda c: max(strokes[i][:, 1].max() for i in c) - min(strokes[i][:, 1].min() for i in c)
     gap = lambda a, b: max(min(strokes[i][:, 0].min() for i in b) - max(strokes[i][:, 0].max() for i in a), 0)
@@ -57,7 +69,38 @@ def merge_to(strokes, clusters, n, small_pt=7.0):
         j = min(nb, key=lambda j: gap(cl[min(j, k)], cl[max(j, k)]))
         lo, hi = min(j, k), max(j, k)
         cl[lo] = sorted(cl[lo] + cl[hi]); del cl[hi]
-    return cl if len(cl) == n else None
+    if len(cl) != n:
+        return None
+    width = lambda c: max(strokes[i][:, 0].max() for i in c) - min(strokes[i][:, 0].min() for i in c)
+    flat = lambda c: 0 < width(c) and height(c) <= FLAT * width(c)
+    if chars is None or not any(ch in DASHES for ch in chars) or not any(flat(c) for c in clusters):
+        return cl
+    tall = max(height(c) for c in clusters)
+
+    def fits(ch, c):
+        if ch in DASHES:
+            return flat(c)
+        return not ch.isalnum() or height(c) >= DOT * tall
+
+    if all(fits(ch, c) for ch, c in zip(chars, cl)):
+        return cl
+    # best[j]: the first j clusters as the characters so far, (white inside the characters, their clusters)
+    best = {0: (0.0, [])}
+    for ch in chars:
+        step = {}
+        for i, (white, done) in best.items():
+            inside = 0.0
+            for j in range(i + 1, len(clusters) + 1):
+                part = clusters[i:j]
+                between = gap(part[-2], part[-1]) if len(part) > 1 else 0.0
+                if sum(height(c) >= small_pt for c in part) > 1 and not (ch.isupper() and between <= TOUCH * tall):
+                    break
+                inside += between
+                whole = sorted(k for c in part for k in c)
+                if fits(ch, whole) and (j not in step or white + inside < step[j][0]):
+                    step[j] = white + inside, done + [whole]
+        best = step
+    return best[len(clusters)][1] if len(clusters) in best else None
 
 
 def split_words(strokes, idx, n_words):
@@ -157,7 +200,7 @@ def segment(pages_strokes, manifest, templates=None, scale=None, limit=0.9, mean
                                     'join_in': jn[ci]['in'], 'join_out': jn[ci]['out']})
                         stats['chars'] += 1
                     continue
-                cl = merge_to(st, xclusters(st, g, pad=0.0), len(chars))
+                cl = merge_to(st, xclusters(st, g, pad=0.0), len(chars), chars=chars)
                 if cl is None:
                     stats['skipped'].append((li, f'{w!r}: fewer clusters than the {len(chars)} characters (joined letters)'))
                     continue
