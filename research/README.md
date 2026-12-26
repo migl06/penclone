@@ -71,6 +71,12 @@ Joins are read with the stricter test of `pipeline/joins.py` (a pen lift must no
 `tests/quality/requirements.txt` and no handwriting. `python3 research/notes_on_sheet.py PROFILE [--half 0|1]` reads one half of a written sheet as if it were notes,
 with one changed word or letter in about half of the lines, and prints counts only (about 7 minutes). Results in `docs/paper/realism.md` 7.23.
 
+## Missing and foreign ink in a library (#173)
+
+`python3 research/library_ink.py [--detail] [--out FILE]` lets six fixed writers of the public UJI Pen Characters data set fill the German and the English sample sheet, imports and builds them, and
+counts per character the variants that lack a pen stroke or hold one of another character. `--writers` takes others, `--data` a copy of the data set. It needs `tests/quality/requirements.txt` and Node.js,
+but no profile (about two minutes with 3 processes). Results in `docs/paper/realism.md` 7.27.
+
 ## Pages without a transcript (#94)
 
 `python3 research/line_habits.py notes.pdf photo.jpg --profile PROFILE` measures slant, slope, drift, size, line spacing and gaps per page and per file, names every

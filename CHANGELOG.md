@@ -10,6 +10,8 @@
   Rebuild a profile once to get it: `penclone profile build NAME`.
 - **A hyphen stays a hyphen (#170):** if you write the dot of an `i` beside its stem, words such as `E-Mail` on the sample sheet gave the
   hyphen the ink of the next capital, and every `-` came out as an `M`. Rebuild a profile once to correct it.
+- **Double quotes keep both marks (#173):** one of the two marks often went to the letter beside it, so quotes came out as a single mark and
+  a `!` or `A` could carry the other. Rebuild a profile once to correct it.
 
 ## 0.2.0 — One library from your sentences, setup without manual Python, guided sheets
 

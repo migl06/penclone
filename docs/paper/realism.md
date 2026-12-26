@@ -1035,6 +1035,32 @@ beta2 leaves too many wide gaps; the combined library had mostly removed them, b
 (`wordSpacing` 0.3) and keeps their overall distribution. The strength was chosen on these same lines of one writer and is an assumption for others. The other counters and habits stay about the same
 (4 fresh seeds: gaps outside the range 5.8 % instead of 6.5 %, repeated drawings 3.6 % instead of 3.2 %, classifier 82 % instead of 85 %, inside its interval). Nobody has compared the two versions.
 
+### 7.27 Ink in the finished library, writer by writer
+
+A `G` without its bar (#167) and a hyphen that was an `M` (#170) were found by chance, while looking at pages made with writers of UJI Pen Characters. `research/library_ink.py`
+now looks for such faults (#173). Six writers of that data set, every tenth of the 60 and fixed before the first run, fill the German and the English sample sheet. The sheets are imported and built,
+and every variant of the combined library is traced back to the pen strokes on the sheet, whose owners are known. A variant is faulty if a pen stroke of its character is missing, if it holds a stroke
+of another character, or if more than 10 % of its ink is wrong (assumption). Pen touches below 0.15 x-heights in letters without dots are not counted as missing: the build removes them on purpose.
+
+**Table 25.** Faulty variants / variants, 12 sheets.
+
+| | before | now |
+|---|---|---|
+| `"` `„` `“` | 36 / 53 | 1 / 55 |
+| other characters with the ink of a quote (`!` `?` `A` `Y`) | 14 / 154 | 0 / 155 |
+| dots of `j` and of umlauts | 24 / 186 | 24 / 186 |
+| other missing or foreign strokes (`A` `R` `E` `X` `x` `$`) | 8 / 240 | 8 / 240 |
+| all | 82 / 15740 (0.5 %) | 33 / 15747 (0.2 %) |
+
+The groups overlap in `A`. In the last run 76 of the 90 characters have no faulty variant (0 of 15305), and every character of the sheets has at least one variant for every writer.
+
+**Quotes.** The two marks of a double quote are often further from each other than from the letter beside them. Small parts went to the nearest neighbour, so the letter got one mark and the quote
+kept the other, for all six writers. `merge_to` in `pipeline/segment_v2.py` now looks for two marks side by side where the text has a double quote; a quote in one stroke is cut as before.
+**What is left** is mostly one lost dot of a `j` or an umlaut (five of the six writers), and `A`, `R` or `X` without one of their strokes. In the 12 cuts traced so far (`j`, `ö`, `Ü`, `R` of three writers) the stroke went to the next letter.
+
+*Limits.* The writers wrote isolated characters, which a script sets into words with narrow gaps, so touching and joined letters do not occur. The data set has no `„` and `“`: these are synthetic, while
+`"` is real (8 of 20 before, 0 of 21 now). Only sheets without an alphabet sheet were tested. The check knows whose ink a variant holds, not whether it looks right.
+
 ## 8 Discussion
 
 **Habits beat randomness.** Most of the gain came from matching measured habits (spacing, glyph size, use of every

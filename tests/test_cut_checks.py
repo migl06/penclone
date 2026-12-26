@@ -28,6 +28,8 @@ SHAPES = {
     'i': [[[0.0, -0.42], [0.02, 0.0]], [[0.06, -0.62], [0.09, -0.58]]],
     'l': [[[0.0, -0.75], [0.02, 0.0]]],
     '-': [[[0.0, -0.25], [0.25, -0.24]]],
+    '"': [[[0.0, -0.75], [0.01, -0.55]], [[0.14, -0.75], [0.15, -0.56]]],
+    '!': [[[0.0, -0.75], [0.02, -0.20]], [[0.0, -0.04], [0.03, 0.0]]],
 }
 SC = 0.05                       # em per pt
 
@@ -185,10 +187,38 @@ def dashes_stay_flat():
     assert merge_to(parts[2:], [[0], [1], [2]], 3, chars='l-a') == [[0], [1], [2]]        # no flat ink in the word: nothing was shifted
 
 
+def quotes_keep_both_marks():
+    # the marks of a double quote stand further apart than the quote and the letter beside it (#173)
+    texts = ['"un a!" n', '"na! nu" a', '"an ul!" u', 'nu "a!" la']
+    strokes, lines = [], []
+    for li, text in enumerate(texts):
+        words = text.split()
+        strokes += [s + [0.0, 40.0 * li] for s in write(text, [g for w in words for g in [*[0.05] * (len(w) - 1), 0.6]])[0]]
+        lines.append({'page': 1, 'text': text, 'baseline': 100.0 + 40 * li, 'x0': 50, 'x1': 400})
+    occ, stats = cut_letters({1: strokes}, {'row_height_pt': 40, 'lines': lines}, combined=True)
+    assert len(occ) == sum(len(w) for t in texts for w in t.split())
+    for name, cuts in (('sentence letters', occ), ('combined library', stats['combined'][0])):
+        assert sum(o['char'] == '"' for o in cuts) == 2 * len(texts), name
+        wrong = [(o['char'], len(o['strokes'])) for o in cuts if len(o['strokes']) != len(SHAPES[o['char']])]
+        assert not wrong, (name, wrong)
+
+    box = lambda x0, x1, top, bottom: np.array([[x0, float(top)], [x1, float(bottom)]])
+    n, low = box(5, 13, -9, 0), box(14, 15, -2, 2)
+    marks = [box(0, 1, -14, -10), box(4, 5, -14, -11)]
+    one = lambda parts: [[i] for i in range(len(parts))]
+    word = [*marks, n + [1, 0], n + [10, 0]]
+    assert merge_to(word, one(word), 3, chars='"nu') == merge_to(word, one(word), 3, chars='„nu') == [[0, 1], [2], [3]]
+    assert merge_to(word, one(word), 3) == [[0], [1, 2], [3]]                               # without the text: the nearest part
+    # a quote in one stroke: the word is cut as before, and a comma is not taken for the second mark
+    single = [n, box(13.5, 16, -14, -10), low + [4, 0]]
+    assert merge_to(single, one(single), 3, chars='n",') == [[0], [1], [2]]
+
+
 if __name__ == '__main__':
+    quotes_keep_both_marks()
     dashes_stay_flat()
     pieces_and_foreign_strokes()
     words_follow_the_text()
     specks()
     borders()
-    print('cut checks: words follow the text, cut-off stroke ends go back, specks removed, usual short strokes kept, borders settled, real dots and joins kept, dashes stay flat - OK')
+    print('cut checks: words follow the text, cut-off stroke ends go back, specks removed, usual short strokes kept, borders settled, real dots and joins kept, dashes stay flat, double quotes whole - OK')
