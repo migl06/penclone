@@ -17,6 +17,7 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, '..', 'research'), os.path.join(HERE, '..', 'pipeline')]
+import blind_power as P  # noqa: E402
 import blind_test as B  # noqa: E402
 
 forms = B.assign(range(34), ['beta2', 'new'], 20, 2, random.Random(1))
@@ -26,6 +27,20 @@ for items in forms:
 a, b = (dict(f) for f in forms)
 assert a.keys() == b.keys() and all(a[s] != b[s] for s in a)                          # the second form swaps the versions
 assert len(B.assign(range(100), ['x', 'y', 'real'], 20, 3, random.Random(1))[0]) == 60
+
+# short forms share out the sentences: all come up before one repeats, and a repeated sentence changes the version
+for n, versions, k, count in ((34, ['beta2', 'new'], 6, 14), (35, ['beta2', 'new'], 6, 9), (34, ['x', 'y', 'real'], 6, 7), (8, ['x', 'y'], 6, 4)):
+    for seed in range(50):
+        short, size = B.assign(range(n), versions, k, count, random.Random(seed), spread=True), min(k, n // len(versions)) * len(versions)
+        usable, seen = n // len(versions) * len(versions), {}
+        for f, items in enumerate(short, 1):
+            assert len(items) == size == len({s for s, _ in items})                   # no sentence twice on a form
+            assert set(collections.Counter(v for _, v in items).values()) == {size // len(versions)}
+            for s, v in items:
+                seen.setdefault(s, []).append(v)
+            assert len(seen) == min(usable, f * size)                                 # as many different sentences as possible
+        assert max(map(len, seen.values())) - min(map(len, seen.values())) <= 1
+        assert all(len(set(vs[i:i + len(versions)])) == len(vs[i:i + len(versions)]) for vs in seen.values() for i in range(len(vs)))
 
 lo, hi = B.wilson(17, 20)
 assert abs(lo - 0.640) < 0.002 and abs(hi - 0.948) < 0.002                            # Wilson interval, by hand
@@ -104,18 +119,8 @@ assert 'independence unknown: no rater code in file 1;' in mixed and 'NOT INDEPE
 
 
 # all raters together: the difference, and its chance level when the same people judge the same sentences
-def simulate(seed, p_old, p_new, raters=4, n=34):
-    rng = random.Random(seed)
-    keys, sheets = [], []
-    for items in B.assign(range(n), ['beta2', 'new'], 17, raters, rng):
-        keys.append({f'q{q:02d}': {'real': side, 'version': v, 'text': str(li)}
-                     for q, ((li, v), side) in enumerate(zip(items, B.real_sides(items, rng)), 1)})
-    hard = [rng.uniform(-0.4, 0.4) for _ in range(n)]                                 # some sentences are easy for everybody
-    for f, key in enumerate(keys, 1):
-        answers = {q: {'pick': k['real'] if rng.random() < (p_new if k['version'] == 'new' else p_old) + hard[int(k['text'])]
-                       else 'ab'[k['real'] == 'a']} for q, k in key.items()}
-        sheets.append(('t', f, answers, key))
-    return sheets
+def simulate(seed, p_old, p_new, raters=4, pairs=17, short=False):
+    return P.simulate(seed, p_old, p_new, raters, pairs, short, spread=0.4)
 
 
 res = B.compare(simulate(1, 0.95, 0.35), 1000)
@@ -124,9 +129,60 @@ assert {v: n for v, (_, n) in res['versions'].items()} == {'beta2': 68, 'new': 6
 assert res['diff'] == res['versions']['new'][0] / 68 - res['versions']['beta2'][0] / 68
 false_alarms = sum(B.compare(simulate(s, 0.6, 0.6), 200)['p'] < 0.05 for s in range(200))
 assert false_alarms <= 20, false_alarms                                              # 5 % expected, 10 expected in 200
+
+# the same for short forms, where the raters judge different sentences
+res = B.compare(simulate(1, 0.95, 0.35, 8, 6, True), 1000)
+assert res['p'] < 0.01 and res['diff'] < -0.2 and res['interval'][0] < res['diff'] < res['interval'][1] < 0
+assert {v: n for v, (_, n) in res['versions'].items()} == {'beta2': 48, 'new': 48}
+false_alarms = sum(B.compare(simulate(s, 0.6, 0.6, 8, 6, True), 200)['p'] < 0.05 for s in range(200))
+assert false_alarms <= 20, false_alarms
+# by hand: two raters without a common sentence. Only the two sentences of one form can swap their versions, so the four possible
+# draws give -100, 0, 0 and +100 points, and p is 1/2
+hand = [('t', f, {'q01': 'a', 'q02': 'b'}, {'q01': {'real': 'a', 'version': 'beta2', 'text': f'{f} one'},
+                                           'q02': {'real': 'a', 'version': 'new', 'text': f'{f} two'}}) for f in (1, 2)]
+res = B.compare(hand, 4000)
+assert res['diff'] == -1 and abs(res['p'] - 0.5) < 0.04, res
+
 assert 'all raters together (1, first form of each): beta2 1 of 1 (100%), new 2 of 3 (67%)' in one    # the second form is left out
 assert 'all raters together (2, first form of each): beta2 2 of 2 (100%), new 4 of 6 (67%)' in two
 assert 'minus' not in two and 'note: 2 of the 4 raters' in two                        # control pairs on the form: totals only
+
+
+# from the command to the score, with a made-up writer: 12 pairs, all sentences used, and the files can be scored
+class FakeWriter:
+    def __init__(self, profile):
+        self.pages, self.man = None, {'lines': [{'text': f'sentence {i}'} for i in range(34)]}
+
+    def train(self, f):
+        return {'xh_pt': 1}
+
+    def fold(self, f):
+        return None, range(f, 34, 2)
+
+
+saved = B.H.Writer, B.lines_of, B.draw_line, B.generated_lines, B.OUT
+with tempfile.TemporaryDirectory() as tmp:
+    B.H.Writer, B.OUT = FakeWriter, tmp
+    B.lines_of = lambda pages, man: dict.fromkeys(range(34))
+    B.draw_line = lambda strokes, xh: Image.new('L', (4, 3), 0)
+    B.generated_lines = lambda W, cid, seed: {i: Image.new('L', (4, 3), 255) for i in range(34)}
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        B.build('nobody', ['beta2', 'new'], B.SHORT_PAIRS, 4, spread=True)
+    assert out.getvalue().count('12 pairs, 6 per version') == 4 and '34 different sentences on 4 form(s)' in out.getvalue()
+    test, files = os.listdir(tmp)[0], []
+    for f in (1, 2, 3, 4):
+        with open(os.path.join(tmp, test, f'key{f}.json'), encoding='utf-8') as fh:
+            key = json.load(fh)
+        files.append(os.path.join(tmp, f'answers{f}.json'))
+        with open(files[-1], 'w', encoding='utf-8') as fh:                            # finds the real line against beta2 only
+            json.dump({'test': f'{test}-{f}', 'rater': f'R{f}', 'answers': {
+                q: {'pick': k['real'] if k['version'] == 'beta2' else 'ab'[k['real'] == 'a']} for q, k in key.items()}}, fh)
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        B.score(files)
+    assert 'beta2 24 of 24 (100%), new 0 of 24 (0%)' in out.getvalue() and 'new minus beta2: -100 points' in out.getvalue()
+B.H.Writer, B.lines_of, B.draw_line, B.generated_lines, B.OUT = saved
 
 # cached training results are not reused after the handwriting or the code changed
 import harness as H  # noqa: E402
