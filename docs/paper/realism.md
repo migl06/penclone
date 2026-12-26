@@ -815,6 +815,24 @@ answers of one rater, and those about one sentence, are not independent. A simul
 
 Without any difference the new version still comes out lower in about half of the tests. Four raters therefore show a large improvement only, and a lower total alone is weak evidence.
 
+**A short form.** 34 pairs were too many for one sitting; the maintainer stopped the test. `--short` makes forms of 12 pairs, 6 per version. At about 25 seconds per pair that is 5 minutes;
+the time per pair is an assumption, nobody has been timed. The forms share out the sentences: three of them already show all 34, and a sentence that comes up again is written by the other
+version. For the p value only sentences that appear on the same forms exchange their versions. The same simulation (`research/blind_power.py`, 400 runs per case, so about ±5 points):
+
+| raters, short form | beta2 found 74 %, new 62 % | beta2 85 %, new 60 % |
+|---|---|---|
+| 4 | shown (p < 0.05) in 8 % of the tests | 38 % |
+| 8 | 15 % | 68 % |
+| 14 | 30 % | 92 % |
+| 24 | 53 % | 99 % |
+| 40 | 74 % | 100 % |
+
+**The short form shows little with few raters.** With the four raters that #62 asks for, it misses even the large difference in most tests, and a difference as in the trial with K4 is almost never
+shown. It needs nearly three times as many raters as the full form for the same evidence, because what counts is mostly the number of answers: 14 short forms (168 answers) are worth about
+as much as four to five full ones (34 each). "Not shown" from a few short forms is therefore no sign that the versions are equal. Eight pairs per version instead of six would raise the
+large difference to 47 % with 4 raters and 84 % with 8, but take about 7 minutes. Without any difference, p < 0.05 came up in 1 to 5 % of the tests in either direction. The simulated raters are all
+equally good; real ones differ.
+
 ### 7.20 One hand or two styles
 
 A profile pools all its sheets. If a writer's notes and careful cards differ, the pool is a mix that the writer never writes (#95). `research/style_difference.py` compares two

@@ -1,15 +1,19 @@
 """Blind test for people: which of two lines is the writer's real hand?
 
-    python3 research/blind_test.py PROFILE [--conditions beta2,J2] [--pairs 17] [--forms 4] [--repeat SOURCE]
+    python3 research/blind_test.py PROFILE [--conditions beta2,J2] [--short] [--pairs 17] [--forms 4] [--repeat SOURCE]
     python3 research/blind_test.py --score ANSWERS.json [ANSWERS.json ...]
 
 Each item shows one held-out sentence twice, as the writer wrote it and as penclone writes it, in random order. Both go
 through the same drawing code with the same pen width and scale. Several versions can share one session, so that they are
 compared under the same conditions: then no sentence appears twice on a page (a rater would recognise the real line the second
 time), and the forms swap which version writes which sentence. The real line stands on each side equally often per version and
-form, in random order. All forms share the same real lines, so give each rater one form only: form 1 to the first rater, form 2
+form, in random order. Forms share real lines, so give each rater one form only: form 1 to the first rater, form 2
 to the second and so on. The page asks for a rater code, and --score marks several forms of one rater as not independent. After the
 results per rater, --score compares the versions over all raters, with the first form of each rater only.
+
+--short makes forms for one sitting of about 5 minutes: 6 pairs per version, so 12 for two versions, with about 25 seconds per pair
+(an assumption). The forms then walk through all sentences instead of showing the same ones, and a sentence that comes up again is
+written by the other version. A short form needs more raters for the same evidence: see research/blind_power.py.
 
 --repeat SOURCE adds control pairs of two real lines: a second written sheet of the profile with the same sentences. Nobody
 can be right there; a preference shows what raters react to besides generation (position, length, ink).
@@ -33,6 +37,7 @@ import harness as H  # noqa: E402
 from run_experiments import CONDITIONS, glyphs_for  # noqa: E402
 from segment_v2 import assign_lines  # noqa: E402
 
+SHORT_PAIRS = 6                         # pairs per version on a short form
 OUT = os.path.join(H.CACHE, 'blind')   # one sub-folder per test
 PX_PER_XH, S, PAD_XH = 16, 3, 0.8
 
@@ -84,8 +89,8 @@ body{font:16px system-ui;margin:0;background:#f6f6f4;color:#222}main{max-width:9
 label{display:block;margin:6px 0}textarea{width:100%;height:120px}small{color:#666}</style>
 <main><h1>Welche Zeile ist echt?</h1>
 <p>Zu jedem Satz gibt es zwei Zeilen. Wähle die, die du für die echte Handschrift hältst. Nimm dir pro Paar ruhig ein paar
-Sekunden und rate, wenn du es nicht weißt. Es gibt keine Rückmeldung während des Tests. Bitte fülle nur ein Formular aus: Alle
-Formulare zeigen dieselben Sätze.</p><div id="app"></div></main>
+Sekunden und rate, wenn du es nicht weißt. Es gibt keine Rückmeldung während des Tests. Bitte fülle nur ein Formular aus:
+Verschiedene Formulare können dieselben Sätze zeigen.</p><div id="app"></div></main>
 <script>const TEST=__TEST__,ITEMS=__ITEMS__;let ans={},i=0,rater='';const app=document.getElementById('app');
 function start(){app.innerHTML='<div class="card"><label>Dein Kürzel (nicht dein voller Name; bei jedem Formular dasselbe): <input id="rater" maxlength="20"></label><button onclick="begin()">Start</button></div>'}
 function begin(){rater=document.getElementById('rater').value.trim();if(rater)show()}
@@ -94,10 +99,21 @@ const it=ITEMS[i];app.innerHTML='<div class="card"><small>'+(i+1)+' / '+ITEMS.le
 function pick(s){ans[ITEMS[i].id]={pick:s,same:document.getElementById('same').checked,both:document.getElementById('both').checked};i++;show()}start();</script></html>"""
 
 
-def assign(sentences, versions, per_version, forms, rng):
+def assign(sentences, versions, per_version, forms, rng, spread=False):
     """Which version writes which sentence on which form: [[(sentence, version)]] per form. No sentence twice on a form, equal
-    numbers per version, and the versions rotate over the sentences from form to form."""
+    numbers per version, and the versions rotate over the sentences from form to form.
+
+    All forms show the same sentences, or with spread each form goes on in the shuffled list where the last one stopped. Every
+    sentence then comes up once before any comes up again, and the versions rotate from one pass through the list to the next."""
     k = min(per_version, len(sentences) // len(versions))
+    if spread:
+        n, size = len(sentences) // len(versions) * len(versions), k * len(versions)
+        order, out = rng.sample(sorted(sentences), n), []
+        for f in range(forms):
+            slots = [divmod(p, n) for p in range(f * size, (f + 1) * size)]           # (pass, place in the list)
+            out.append([(order[i], versions[(i + again) % len(versions)]) for again, i in slots])
+            rng.shuffle(out[-1])
+        return out
     chosen = rng.sample(sorted(sentences), k * len(versions))
     out = []
     for f in range(forms):
@@ -149,7 +165,7 @@ def generated_lines(W, cid, seed):
     return out
 
 
-def build(profile, conditions, n_pairs, forms, repeat=None):
+def build(profile, conditions, n_pairs, forms, repeat=None, spread=False):
     W, rng = H.Writer(profile), random.SystemRandom()
     xh = {i: W.train(f)['xh_pt'] for f in (0, 1) for i in W.fold(f)[1]}
     real = {i: draw_line(s, xh[i]) for i, s in lines_of(W.pages, W.man).items()}
@@ -167,7 +183,8 @@ def build(profile, conditions, n_pairs, forms, repeat=None):
     test = f'{rng.randrange(16 ** 8):08x}'
     out = os.path.join(OUT, test)
     os.makedirs(out, exist_ok=True)
-    for f, items in enumerate(assign(usable, versions, n_pairs, forms, rng), 1):
+    plan = assign(usable, versions, n_pairs, forms, rng, spread)
+    for f, items in enumerate(plan, 1):
         page, key = make_form(f'{test}-{f}', items, real, gen, [ln['text'] for ln in W.man['lines']], rng)
         with open(os.path.join(out, f'form{f}.html'), 'w', encoding='utf-8') as fh:
             fh.write(page)
@@ -176,7 +193,8 @@ def build(profile, conditions, n_pairs, forms, repeat=None):
         print(f'form {f}: {len(items)} pairs, {len(items) // len(versions)} per version -> {os.path.join(out, f"form{f}.html")}')
     if len(usable) // len(versions) < n_pairs:
         print(f'note: only {len(usable)} usable sentences for {len(versions)} versions; {n_pairs} pairs per version were asked for')
-    print('give each rater ONE form only: all forms show the same real lines, so a second form is not an independent result')
+    print(f'{len({s for items in plan for s, _ in items})} different sentences on {forms} form(s) together')
+    print('give each rater ONE form only: forms can show the same real lines, so a second form is not an independent result')
     print(f'keys (do not open before the test) -> {out}')
 
 
@@ -229,8 +247,9 @@ def compare(sheets, rounds=10000):
 
     The answers are not independent: every rater judges many pairs, and every sentence is judged by all raters. The p value
     therefore repeats the draw of the test itself: which sentence got which versions on the forms was random (assign), so these
-    assignments are exchanged between the sentences, for all raters at once. The interval draws whole sentences again. Both
-    speak about these raters, not about other people."""
+    assignments are exchanged between the sentences, for all raters at once. Short forms show different sentences; there only
+    sentences that appear on the same forms are exchanged, so every rater keeps the sentences that were really judged. The
+    interval draws whole sentences again. Both speak about these raters, not about other people."""
     rows, plan = [], {}                                       # (sentence, form, correct); {sentence: {form: version}}
     for r, (test, form, answers, key) in enumerate(sheets):
         for q, k in key.items():
@@ -258,12 +277,15 @@ def compare(sheets, rounds=10000):
     forms = sorted({(s[0], f) for s, f, _ in rows})
     col = np.array([forms.index((s[0], f)) for s, f, _ in rows])
     table = np.array([[plan[s].get(f) == versions[1] for t, f in forms] for s in sentences])
-    tests = np.array([s[0] for s in sentences])
+    groups = {}                                               # sentences that can swap their places in the draw
+    for i, s in enumerate(sentences):
+        groups.setdefault((s[0], tuple(sorted(plan[s]))), []).append(i)
+    groups = [np.array(g) for _, g in sorted(groups.items())]
     null, boot = [], []
     for _ in range(rounds):
         order = np.arange(len(sentences))
-        for t in set(tests):
-            order[tests == t] = rng.permutation(order[tests == t])
+        for g in groups:
+            order[g] = rng.permutation(g)
         null.append(diff(table[order][sent, col], one))
         boot.append(diff(second, np.bincount(rng.integers(0, len(sentences), len(sentences)), minlength=len(sentences))[sent].astype(float)))
     out['p'] = float((1 + np.sum(np.abs(null) >= abs(out['diff']) - 1e-12)) / (1 + rounds))
@@ -318,7 +340,8 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('profile', nargs='?')
     ap.add_argument('--conditions', default='beta2,J2', help='versions to compare: conditions of research/run_experiments.py')
-    ap.add_argument('--pairs', type=int, default=20, help='pairs per version')
+    ap.add_argument('--pairs', type=int, help=f'pairs per version (default 20, with --short {SHORT_PAIRS})')
+    ap.add_argument('--short', action='store_true', help='forms of about 5 minutes that share out the sentences between the raters')
     ap.add_argument('--forms', type=int, default=4, help='counterbalanced versions of the page, one per rater')
     ap.add_argument('--repeat', help='second written sheet of the same sentences (folder in samples/) for real-against-real pairs')
     ap.add_argument('--score', nargs='+', metavar='ANSWERS')
@@ -326,6 +349,6 @@ if __name__ == '__main__':
     if a.score:
         score(a.score)
     elif a.profile:
-        build(a.profile, a.conditions.split(','), a.pairs, a.forms, a.repeat)
+        build(a.profile, a.conditions.split(','), a.pairs or (SHORT_PAIRS if a.short else 20), a.forms, a.repeat, a.short)
     else:
         ap.error('give a profile, or --score with answer files')

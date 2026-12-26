@@ -115,8 +115,14 @@ the header of the script; results in `docs/paper/realism.md` 7.25.
    The last lines compare the two versions over all raters (first form of each rater only), with an interval and a p value that respect that
    all raters judge the same sentences. Four raters show only a large difference (`docs/paper/realism.md` 7.19).
 
+**Short form:** `python3 research/blind_test.py PROFILE --conditions beta2,NEW --short --forms 8` makes forms of 12 pairs (6 per version) for a sitting of about 5 minutes, if a
+pair takes about 25 seconds (an assumption). The forms share out the sentences, so three forms already cover all 34, and a repeated sentence is written by the other version. Everything
+else, including `--score`, works as above. The price is evidence: in the simulation a large difference (85 % against 60 % found) is shown in 38 % of the tests with 4 raters, 68 % with 8 and
+92 % with 14 (full form: 86 %, 99 to 100 % and 100 %); a difference of 12 points only in 8, 15 and 30 %. Plan at least 14 raters, and do not read "may be chance" as "no difference".
+`python3 research/blind_power.py` repeats the simulation without any handwriting (about a minute with 6 processes; `--form`, `--raters` and `--pairs` pick a part).
+
 The script needs numpy, scipy, Pillow and pypdfium2. The keys stay in the cache folder; `--score` needs them, so run it on the same computer.
 Cached training results belong to one state of the handwriting and of `pipeline/`; after a change they are made anew (about 2 minutes).
 
-With 34 sentences there are 17 pairs per version and rater. If the writer has written the same sheet twice, `--repeat SOURCE` adds
-pairs of two real lines as a control.
+With 34 sentences there are 17 pairs per version and rater on the full form. If the writer has written the same sheet twice, `--repeat SOURCE` adds
+pairs of two real lines as a control (6 more on a short form).
