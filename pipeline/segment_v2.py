@@ -9,7 +9,7 @@ Method (print-like writing with separate letters; joined cursive is not supporte
   2. line  -> words: the k-1 widest horizontal gaps split the line into the k words of the sentence; with templates the whole
      line is aligned to its text instead (fitted_groups)
   3. word  -> characters: strokes with overlapping x-ranges form one character (i-dots, umlaut dots, crossbars);
-     small parts left over go to a neighbour, but a dash of the text keeps its own flat stroke (merge_to)
+     small parts left over go to a neighbour, but a dash of the text keeps its own flat stroke and a double quote both marks (merge_to)
   4. a word is accepted only if it yields exactly as many characters as expected; otherwise it is skipped and counted.
      Better to lose a word than to learn a wrong letter.
 Ruling lines of the template (long straight strokes) are ignored.
@@ -43,6 +43,8 @@ def assign_lines(strokes, lines, row_h):
 
 
 DASHES = '-–—'
+QUOTES = '"„“”«»'
+TWIN = 0.4                     # the lower mark of a double quote has at least this share of the height of the other (assumption)
 FLAT = 0.5                     # a dash is at most this high, as a share of its width (assumption)
 DOT = 0.25                     # ink lower than this share of the tallest ink of its word is a dot or a dash, no letter (assumption)
 TOUCH = 0.03                   # white between the strokes of one capital, such as the stem and the rest of an M, at most this share of
@@ -56,7 +58,9 @@ def merge_to(strokes, clusters, n, small_pt=7.0, chars=None):
     chars: the n characters of the word. The smallest part can be a hyphen instead of an i-dot, and then every letter up to the
     dot gets the ink of the next one (#170). So if the word has flat ink, but a dash of the text does not hold it or a letter is
     nothing but a dot, the parts are merged so that every character gets fitting ink, or the result is None. Only there, large strokes of a capital that touch
-    are merged too: a W of three strokes would otherwise shift the letters in the same way."""
+    are merged too: a W of three strokes would otherwise shift the letters in the same way.
+    The two marks of a double quote are often further from each other than from the letter beside them, which then got one of them
+    (#173). So a quote has to hold two marks side by side, where the parts of the word allow it."""
     cl = [list(c) for c in clusters]
     height = lambda c: max(strokes[i][:, 1].max() for i in c) - min(strokes[i][:, 1].min() for i in c)
     gap = lambda a, b: max(min(strokes[i][:, 0].min() for i in b) - max(strokes[i][:, 0].max() for i in a), 0)
@@ -73,13 +77,30 @@ def merge_to(strokes, clusters, n, small_pt=7.0, chars=None):
         return None
     width = lambda c: max(strokes[i][:, 0].max() for i in c) - min(strokes[i][:, 0].min() for i in c)
     flat = lambda c: 0 < width(c) and height(c) <= FLAT * width(c)
-    if chars is None or not any(ch in DASHES for ch in chars) or not any(flat(c) for c in clusters):
-        return cl
+    dashed = any(ch in DASHES for ch in chars or ()) and any(flat(c) for c in clusters)
+    if any(ch in QUOTES for ch in chars or ()):
+        fitted = _fitting(strokes, clusters, cl, chars, small_pt, height, gap, flat, dashed, quoted=True)
+        if fitted:
+            return fitted                        # else a quote is written in one stroke, or its marks touch a letter
+    return _fitting(strokes, clusters, cl, chars, small_pt, height, gap, flat, dashed) if dashed else cl
+
+
+def _fitting(strokes, clusters, cl, chars, small_pt, height, gap, flat, dashed, quoted=False):
+    """cl if every character has fitting ink there, else the clusters merged so that it has, with the least white inside the characters;
+    None if there is no such way. dashed, quoted: which signs are tested (merge_to)."""
     tall = max(height(c) for c in clusters)
+
+    def twin(c):
+        if len(c) != 2:
+            return False
+        (t0, b0), (t1, b1) = ((strokes[i][:, 1].min(), strokes[i][:, 1].max()) for i in c)
+        return min(b0, b1) > max(t0, t1) and min(b0 - t0, b1 - t1) >= TWIN * max(b0 - t0, b1 - t1)
 
     def fits(ch, c):
         if ch in DASHES:
-            return flat(c)
+            return flat(c) or not dashed
+        if ch in QUOTES:
+            return twin(c) or not quoted
         return not ch.isalnum() or height(c) >= DOT * tall
 
     if all(fits(ch, c) for ch, c in zip(chars, cl)):
