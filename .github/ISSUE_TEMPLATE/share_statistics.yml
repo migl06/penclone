@@ -1,6 +1,6 @@
 name: Share anonymous statistics (rule check)
 description: Help check penclone's general rules with your own handwriting - numbers only, no samples
-labels: [rule-validation]
+labels: [rule-validation, question]
 body:
   - type: markdown
     attributes:

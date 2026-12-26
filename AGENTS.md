@@ -25,6 +25,22 @@ When you research for an issue, a document or a decision, follow the evidence po
 - State a claim from a `student` or `informal` source with its source ("according to a bachelor thesis"), not as a plain fact.
 - Say plainly when you could not read a source in full or could not confirm its venue; do not upgrade a grade to make a claim look stronger.
 
+## Label every issue
+
+Each issue says what it is with exactly one kind label, and how hard it is with exactly one difficulty label.
+
+| Kind label | For | Commit prefix |
+|---|---|---|
+| `bug` | something does not work | `fix:` |
+| `enhancement` | a new feature or an improvement | `feat:` |
+| `documentation` | only docs, texts or pictures | `docs:` |
+| `maintenance` | CI, build, tooling, refactoring, releases | `chore:` |
+| `dependencies` | updates of packages and actions | `chore:` |
+| `question` | a decision or research before any code | |
+
+Topic labels such as `accessibility` or `rule-validation` come on top and do not replace the kind. There are no status labels: the
+assignee, the linked pull request and open or closed show the state. A pull request that only fixes its issue needs no labels.
+
 ## Take only work that fits your model
 
 Each open issue has one `difficulty: 1` to `difficulty: 5` label. The label rates the AI work still to do in that issue, not the work already merged.
@@ -41,7 +57,7 @@ Each open issue has one `difficulty: 1` to `difficulty: 5` label. The label rate
 
 - Before you start an issue, read its labels. If its level is above the level your model may take, do not start: tell the user the level and that a stronger model is recommended.
 - If the work turns out easier or harder than its label, change the label and give the reason in an issue comment.
-- When you create an issue, add one difficulty label, and `needs-human` where it applies.
+- When you create an issue, add one kind label, one difficulty label, and `needs-human` where it applies.
 
 ## Finish the work: push, pull request, merge
 

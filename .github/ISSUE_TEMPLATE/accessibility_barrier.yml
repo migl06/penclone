@@ -1,7 +1,7 @@
 name: Accessibility barrier
 description: Report a barrier or suggest an accessibility improvement
 title: "[Accessibility] "
-labels: [accessibility]
+labels: [accessibility, bug]
 body:
   - type: markdown
     attributes:
