@@ -1,72 +1,72 @@
 {
  "clear-de": {
   "strict": {
-   "found": 0.8594,
-   "correct": 0.9559
+   "found": 1.0,
+   "correct": 0.9968
   },
   "aligned": {
    "found": 0.984,
-   "correct": 0.9993
+   "correct": 1.0
   },
   "gate": {
-   "found": 0.8087,
-   "correct": 0.9992
+   "found": 0.9807,
+   "correct": 1.0
   }
  },
  "slanted-de": {
   "strict": {
-   "found": 0.9255,
-   "correct": 0.9431
+   "found": 1.0,
+   "correct": 0.9968
   },
   "aligned": {
    "found": 1.0,
-   "correct": 0.9987
+   "correct": 1.0
   },
   "gate": {
-   "found": 0.8736,
-   "correct": 0.9985
+   "found": 0.9968,
+   "correct": 1.0
   }
  },
  "tight-de": {
   "strict": {
-   "found": 0.8196,
-   "correct": 0.9671
+   "found": 0.973,
+   "correct": 0.9921
   },
   "aligned": {
    "found": 0.9198,
-   "correct": 0.9839
+   "correct": 0.9923
   },
   "gate": {
-   "found": 0.7362,
-   "correct": 0.993
+   "found": 0.8973,
+   "correct": 0.995
   }
  },
  "joined-de": {
   "strict": {
-   "found": 0.5205,
-   "correct": 0.8274
+   "found": 0.5834,
+   "correct": 0.8724
   },
   "aligned": {
    "found": 0.8306,
-   "correct": 0.9474
+   "correct": 0.9505
   },
   "gate": {
-   "found": 0.3999,
-   "correct": 0.9968
+   "found": 0.4685,
+   "correct": 0.9986
   }
  },
  "tight-en": {
   "strict": {
-   "found": 0.8332,
-   "correct": 0.9519
+   "found": 0.9957,
+   "correct": 0.9935
   },
   "aligned": {
    "found": 0.9567,
-   "correct": 0.9796
+   "correct": 0.9909
   },
   "gate": {
-   "found": 0.7573,
-   "correct": 0.9986
+   "found": 0.9393,
+   "correct": 0.9988
   }
  }
 }
