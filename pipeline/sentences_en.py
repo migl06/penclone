@@ -105,6 +105,89 @@ Two and two make four: 2 + 2 = 4, and 3 + 3 = 6.
 Uncle Dave's 3-day trip: 4 stops, 7 hotels, 8 meals, 9 photos.
 """.strip().splitlines()
 
+# Further sentences for the guided sheets (guided_sheet.py, #64), kept apart from POOL so that the first sheet stays the same.
+# Natural sentences with capitals at word starts, rare letters, and digits, punctuation and brackets in context.
+# The mail domains and the 555-01xx telephone numbers are reserved for examples.
+MORE = """
+Anna and Clara play the cello on Sunday, Emil plays the oboe.
+Quentin asked Queenie whether the quiz was quite fair.
+Xavier and Xena took a taxi to the exhibition in Exeter.
+Zoe and Zack zipped up their jackets at the zoo in Zurich.
+Yusuf and Yvonne sailed a yellow yacht to New York.
+Uncle Umar and Aunt Ursula moved from Utah to Uganda.
+Jack, Julia and Jim enjoy jazz in January and June.
+Victor and Vera visited a very old village in Vermont.
+Kate and Kevin keep a kayak near the lake in Kenya.
+Oliver and Olga often order olives and onions in Oslo.
+Fiona and Fred found a fine flat in Florence on Friday.
+Grandma Grace grows green grapes in her garden in Georgia.
+Isaac and Iris are from Iceland, Ian is from Ireland.
+Laura and Leo left London late and landed in Lisbon.
+Nina and Noah never miss the news on a November night.
+Hannah and Henry hope to hike in the Highlands with Hugo.
+Rachel and Ravi read about Rome on the river bank.
+Peter and Priya paint the porch in Portland every spring.
+Diana and David dance in Dublin until the doors close.
+Emma and Eric eat eggs on toast at eight every Easter.
+Betty and Bill bake bread and brownies for Boston Bakery.
+Martha and Max met in Madrid at a market on Monday.
+Simon and Sarah sell silk scarves in a shop in Seattle.
+Tom and Tina take the tram to the theatre on Tuesday.
+Walter and Wendy walk to work in Wales on Wednesday.
+Charlie and Chloe chose a cheap chair in Chicago.
+Queen Street is quiet, but Quarry Road is quite busy.
+Quebec is colder than Queensland, even in the spring.
+Xander sent a fax from Xi'an, then a text from Mexico.
+Zebras and zebus graze near the Zambezi in Zambia.
+Kim's keys were in the kitchen, next to Karl's jacket.
+Yes, you may join us; just bring a jumper and your ticket.
+Jars of juice and jam are just behind the yoghurt.
+The expert will examine the next six boxes of wax.
+Six foxes relax next to an old saxophone, how odd!
+A lazy lizard dozed in the hazy sun by the frozen pizza.
+The puzzle about a dozen wizards amazed the lazy boys.
+The queue for the aquarium was quite long but quick.
+A quarter of the liquid is equal to a quart, I think.
+"Where is Zoe?" asked Vic. "Out in the yard!" said Una.
+"Good morning!" said the guide. "Is everyone here?"
+The words "quiz" and "jazz" score well in the game.
+The laptop has a 15" screen, the old one only had 13".
+Write to info@example.com or to help@example.org today.
+Is it kim@example.net or karl@example.net? Ask Judy.
+My new address is jo@example.com, not joe@example.com.
+Vogel & Quinn, Hill & Sons and Young & Co. build boats.
+Rock & Pop is on the ground floor, Jazz & Blues upstairs.
+Fish & Chips costs $9.80, Mac & Cheese only $7.60.
+The tickets are $18 each, or $64 for a family of 4.
+The coat was $95, but with 30% off it is only $66.50.
+Prices rose by 4% in May, 7% in June and 8% in July.
+About 60% of the girls and 59% of the boys walk to school.
+If x + y = 10 and x = 3, then y = 7.
+The bill: $6 + $8 = $14, plus a tip of $2 = $16.
+My sums: 9 + 7 = 16, 8 + 5 = 13 and 6 + 4 = 10.
+The bus leaves at 6:38 (stop 9) and arrives at 7:54.
+Kick-off is at 19:45 on 08/07/2026; gates open at 17:30.
+The office is open 8:30-16:00 (Mon/Tue) and 9-13 (Wed/Thu).
+The next meeting (24/09) starts at 10:15; please be on time.
+Her birthday is on 27 October 1985, his on 30 March 1978.
+Call 555-0164 before noon or 555-0187 after 6 o'clock.
+Read chapter 7 (pages 83-96); then answer questions 4/5.
+Stop! Wait! Nobody is allowed to go in there yet!
+Who is coming? When do we start? And what shall we eat?
+Bring three things: a map, a warm coat and good shoes.
+One thing is clear: no pain, no gain; everyone knows that.
+It's Jo's turn, isn't it? No, it's Zack's or Vicky's.
+Dr. Young and Prof. King teach in Oxford and Cambridge.
+We had hoped that they would be at home by the evening.
+When she came out of the house, it was dark and very still.
+I know that he works from early morning until late at night.
+From here you can see the hills and the whole of the bay.
+It was not what I had wished for, but it was good enough.
+They have been waiting for the answer for more than a week.
+You could have told me that there was no milk in the fridge.
+My family and my friends came by to help with the move.
+""".strip().splitlines()
+
 # Targets per character. The letter groups follow the order measured by Norvig (e t a o i n s r h l d c u | m f p g w y b |
 # v k x j q z); how many variants each group gets is an assumption, like the German ones (docs/rules.md): frequent
 # lower-case letters 8x, others fewer.
@@ -114,6 +197,8 @@ LESS_FREQ = 'mfpgwyb'
 PAIRS = ['th', 'he', 'in', 'er', 'an', 're', 'on', 'at', 'en', 'nd', 'ti', 'es', 'or', 'te', 'of', 'ed', 'is', 'it',
          'al', 'ar', 'st', 'to', 'nt', 'ng', 'se', 'ha', 'as', 'ou', 'io', 'le',
          'ing', 'the', 'and', 'ion', 'ght', 'wh']
+# Frequent function words; guided sheets prefer sentences that hold them (a choice, not a measured list).
+WORDS = ['the', 'of', 'and', 'to', 'a', 'in', 'is', 'that', 'for', 'it', 'was', 'on', 'with', 'as', 'be', 'at', 'by', 'he']
 
 
 def targets():

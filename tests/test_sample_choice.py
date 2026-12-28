@@ -79,10 +79,10 @@ def rule_of_the_guided_sheet():
     pool = list(dict.fromkeys(POOL + MORE))
     k = known(PLAIN, cuts={c: 2 for t in PLAIN for c in t if c != ' '})
     want = G.choose(k['cuts'], (), PLAIN)
-    before = G.SETS, G.FREQUENT
+    before = G.SETS, G.FREQUENT, G.COMMON
     got = [pool[i] for i in S.coverage_order(k, pool, 'de')[:len(want)]]
     assert len(want) > 5 and got[:-1] == want[:-1], 'the last one depends on what still fits into the 15 minutes'
-    assert (G.SETS, G.FREQUENT) == before
+    assert (G.SETS, G.FREQUENT, G.COMMON) == before
     print('coverage takes the sentences that the guided sheet takes - OK')
 
 

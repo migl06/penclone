@@ -20,6 +20,8 @@
   a profile once to correct it.
 - **Shorter blind test (#62):** `research/blind_test.py --short` makes forms of 12 instead of 34 pairs, meant for about 5 minutes. Each
   form shows other sentences. It needs about three times as many raters for the same evidence.
+- **Guided sheets in English (#64):** `penclone sample-sheet --next` and `penclone capture NAME --next` now also work for English profiles.
+  `penclone status` no longer asks an English profile for `ä`, `ß`, `„`, `€` or `§`, but for `$`. Tested with synthetic writers only so far.
 
 ## 0.2.0 — One library from your sentences, setup without manual Python, guided sheets
 
