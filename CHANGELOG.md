@@ -14,6 +14,10 @@
   a `!` or `A` could carry the other. Rebuild a profile once to correct it.
 - **Letters keep their dots (#173):** a dot of an `i`, `j`, `ä`, `ö` or `ü` that you write to the side of the letter often went to the letter
   beside it. Rebuild a profile once to correct it.
+- **Split letters no longer shift a word (#173):** if you leave white between the strokes of a letter, such as the stem and the bowl of an
+  `R`, a word with a `.`, `,`, `:` or `;` could give each letter the ink of its neighbour. Rebuild a profile once to correct it.
+- **Short bars of `z`, `Z` and `I` stay (#173):** a bar that you write a little shorter in some words was removed there as a speck. Rebuild
+  a profile once to correct it.
 - **Shorter blind test (#62):** `research/blind_test.py --short` makes forms of 12 instead of 34 pairs, meant for about 5 minutes. Each
   form shows other sentences. It needs about three times as many raters for the same evidence.
 

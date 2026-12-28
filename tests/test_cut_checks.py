@@ -32,10 +32,13 @@ SHAPES = {
     '!': [[[0.0, -0.75], [0.02, -0.20]], [[0.0, -0.04], [0.03, 0.0]]],
     '?': [[[0.0, -0.65], [0.15, -0.75], [0.25, -0.60], [0.10, -0.20]], [[0.10, -0.04], [0.13, 0.0]]],
     ':': [[[0.0, -0.40], [0.03, -0.36]], [[0.0, -0.04], [0.03, 0.0]]],
+    ',': [[[0.03, -0.04], [0.0, 0.10]]],
+    '.': [[[0.0, -0.04], [0.03, 0.0]]],
     ';': [[[0.02, -0.40], [0.05, -0.36]], [[0.04, -0.04], [0.0, 0.10]]],
     # a writer whose dots hang over to the right, nearer to the next letter than to their own (#173)
     'j': [[[0.10, -0.45], [0.10, 0.10], [0.0, 0.20]], [[0.24, -0.62], [0.27, -0.58]]],
     'ü': [[[0.0, -0.45], [0.02, -0.02], [0.28, -0.02], [0.30, -0.45]], [[0.20, -0.62], [0.23, -0.58]], [[0.42, -0.62], [0.45, -0.58]]],
+    'R': [[[0.0, -0.70], [0.01, 0.0]], [[0.07, -0.70], [0.32, -0.55], [0.08, -0.35], [0.35, 0.0]]],
     'Ö': [[[0.25, -0.70], [0.0, -0.35], [0.25, 0.0], [0.50, -0.35], [0.25, -0.70]], [[0.30, -0.88], [0.33, -0.84]], [[0.62, -0.88], [0.65, -0.84]]],
 }
 SC = 0.05                       # em per pt
@@ -121,6 +124,13 @@ def specks():
     assert strip_specks([cut('7', [arc, bar()]), cut('7', [arc])] * 2, 10.0)[1] == 2    # half of the cuts: chance
     assert strip_specks([cut('G', [arc, bar()])] * 2, 10.0)[1] == 2                     # two cuts are too few to tell
     assert strip_specks([cut('G', [arc, bar()])] + [cut('G', [arc])] * 3, 10.0)[1] == 1  # only one of four has it
+    # the bar is a speck in half of the cuts and a little too long for one in the others: it is the same bar (#173)
+    wide = np.array([[11.5, -6.0], [15.5, -6.0]])
+    out, n = strip_specks([cut('G', [arc, bar()]), cut('G', [arc, wide])] * 2, 10.0)
+    assert n == 0 and all(len(o['strokes']) == 2 for o in out)
+    # a stray dot on the crossbar that every t has is not the crossbar
+    cross = [line(20.0), np.array([[5.0, -6.0], [15.0, -6.0]])]
+    assert strip_specks([cut('t', cross + [line(1.0, -6.0) + [9.5, 0.0]])] + [cut('t', cross)] * 5, 10.0)[1] == 1
 
 
 def borders():
@@ -221,6 +231,33 @@ def quotes_keep_both_marks():
     assert merge_to(single, one(single), 3, chars='n",') == [[0], [1], [2]]
 
 
+def signs_hold_no_letter():
+    # white splits the R, and the sign at the end makes up for it: every letter would get the ink of the one before (#173)
+    texts = ['Run, na', 'nun Rau: un', 'Ran; al', 'la Run. nu', 'an, nun: la; ul.']
+    strokes, lines = [], []
+    for li, text in enumerate(texts):
+        gaps = [g for w in text.split() for g in [*[0.06] * (len(w) - 1), 0.6]]
+        strokes += [s + [0.0, 40.0 * li] for s in write(text, gaps)[0]]
+        lines.append({'page': 1, 'text': text, 'baseline': 100.0 + 40 * li, 'x0': 50, 'x1': 400})
+    man = {'row_height_pt': 40, 'lines': lines}
+    occ, stats = cut_letters({1: strokes}, man, combined=True)
+    for name, cuts in (('sentence letters', occ), ('combined library', stats['combined'][0])):
+        wrong = [(o['char'], len(o['strokes'])) for o in cuts if len(o['strokes']) != len(SHAPES[o['char']])]
+        assert not wrong and {o['char'] for o in cuts} >= set('.,:;'), (name, wrong)
+    assert sum(o['char'] == 'R' for o in stats['combined'][0]) == 4                     # the alignment to the templates finds them
+
+    box = lambda x0, x1, top, bottom: np.array([[x0, float(top)], [x1, float(bottom)]])
+    one = lambda parts: [[i] for i in range(len(parts))]
+    n, dot = box(0, 6, -9, 0), box(9, 9.5, -8, -7.5)
+    for sign in '.,:;':
+        assert merge_to([n, n + [8, 0], box(16, 16.5, -1, 0)], one('123'), 2, chars='n' + sign) is None, sign
+    assert merge_to([n, dot, box(7, 8.5, -3, 8)], [[0], [2], [1]], 2, chars='n;') == [[0], [1, 2]]      # a ; with a long tail
+    assert merge_to([n, box(7, 9, -2, 8)], one('12'), 2, chars='n,') == [[0], [1]]                      # and a large comma
+    # a tall ? does not make small letters look like dots: the quote beside a large comma keeps both marks
+    word = [box(0, 6, -8, 0), box(8, 14, -34, 2), box(15, 15.5, -14, -11), box(18, 18.5, -14, -11), box(19, 26, -2, 12)]
+    assert merge_to(word, one(word), 4, chars='n?“,') == [[0], [1], [2, 3], [4]]
+
+
 def dots_stay_with_their_letter():
     texts = ['jun: ün! ja; Öl', 'nun jul? üa: Öa!', 'an jü; Ön? lü', 'ju! nüa? jaj ul:', 'Öu; jan: ül! ni']
     strokes, lines = [], []
@@ -249,7 +286,8 @@ def dots_stay_with_their_letter():
     assert merge_to(word, one(word), 2, chars='üi') == [[0, 1, 2], [3, 4]]
     # an x of two flat strokes is no reason to cut a word anew whose i has its dot
     word = [box(0, 5, -40, 0), box(7, 8, -9, 0), dot(8.5), box(10, 13, -8, 0), box(14, 17, -8, 0), box(19, 19.5, -1, 0)]
-    assert merge_to(word, [[0], [1, 2], [3], [4], [5]], 4, chars='fix.') == [[0], [1, 2], [3], [4, 5]]
+    assert merge_to(word, [[0], [1, 2], [3], [4], [5]], 4, chars='fix!') == [[0], [1, 2], [3], [4, 5]]
+    assert merge_to(word, [[0], [1, 2], [3], [4], [5]], 4, chars='fix.') == [[0], [1, 2], [3, 4], [5]]      # but a full stop holds no half of an x
 
     # the alignment gave a dot to the next letter: it is a whole stroke, however few points it has (#173)
     T = Templates({c: [{'s': s}] for c, s in SHAPES.items()})
@@ -261,6 +299,7 @@ def dots_stay_with_their_letter():
 
 
 if __name__ == '__main__':
+    signs_hold_no_letter()
     dots_stay_with_their_letter()
     quotes_keep_both_marks()
     dashes_stay_flat()
@@ -268,4 +307,4 @@ if __name__ == '__main__':
     words_follow_the_text()
     specks()
     borders()
-    print('cut checks: words follow the text, cut-off stroke ends go back, specks removed, usual short strokes kept, borders settled, real dots and joins kept, dashes stay flat, double quotes whole, dots with their letter - OK')
+    print('cut checks: words follow the text, cut-off stroke ends go back, specks removed, usual short strokes kept, borders settled, real dots and joins kept, dashes stay flat, double quotes whole, dots with their letter, no letter in a full stop - OK')
