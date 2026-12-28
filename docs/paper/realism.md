@@ -1108,6 +1108,65 @@ because the filters after the cut compare with the median of each letter, and th
 *Limits.* The writers wrote isolated characters, which a script sets into words with narrow gaps, so touching and joined letters do not occur, and neither does a dot that reaches over the next letter: `merge_to` cannot give such a dot back. The data set has no `„` and `“`: these are synthetic, while
 `"` is real (8 of 20 before, 0 of 21 since #177). Only sheets without an alphabet sheet were tested. The check knows whose ink a variant holds, not whether it looks right.
 
+### 7.28 Three spacing rules on further writers
+
+7.26 rests on one writer. The renderer has three rules for the white between two letters of a word, and #23 and A8 ask which one to keep. `research/spacing_rules.py` compares them on held-out lines of IAM-OnDB:
+
+- *Clearance*: the smallest white is drawn from the writer's distribution.
+- *Area*: the weighted white area between the two letters is drawn from one distribution per writer.
+- *Area and pairs*: as *area*, with corrections per side of a letter and per letter pair. This is what the renderer does today.
+
+**Protocol, written down before the first measurement** on these writers (the script was tried on one writer outside the comparison; protocol and results share a commit, so the history does not prove the order).
+
+- *Writers.* The first 16 writers of the survey of 7.2 (most separately written words first) with at least 75 % separately written words. None is replaced; one that cannot be evaluated is reported.
+- *Folds.* 2, whole forms held out, so the test texts are other texts. Letters, spacing, templates and ranges come from the other fold only. Words with a character that the library lacks are left out on both sides.
+- *Rendering.* As `penclone render` writes a profile without an alphabet sheet, 3 seeds. The rules share the seeds, so the letters are the same and only the white differs. Side runs with 1 seed: *area* and *area and
+  pairs* without the common part of 7.26 (`wordSpacing` 0; clearance never has it), and all three without whole letter sequences (`units` off), because a pair taken from the sheet as a whole keeps its own white under every rule.
+- *Main measure.* Share of the gaps between letters whose smallest white lies outside the middle 95 % of the writer's train lines; per writer the absolute difference from the writer's own share on the same held-out lines.
+- *Guards.* The same difference for the white area, and for touching letters that are not joined (white below one pen width). The smallest white favours clearance, which draws from it, and the area favours the other two.
+- *Described only.* Shares below and above the range, word share of the variance (7.26), words the alignment cannot read.
+- *Rule.* A rule is **better** than another if the mean gain over the writers is at least 1 point, its interval lies above 0, and no guard gets worse (interval below 0). They are the **same** if the interval lies within ±1 point.
+  Anything else is **open**. Intervals: bootstrap over writers, corrected for three comparisons (98.3 %). The 1 point, the 75 % and the number of writers are assumptions.
+
+**Table 26.** 16 writers, none failed; mean over writers (`research/results/spacing-rules-iam-23.json`). 9,611 gaps of the writers, about 36,200 per rule. *Distance*: mean absolute difference from the writer's own
+share, in points; the last column compares two halves of a writer's own held-out lines.
+
+| | writer | clearance | area | area and pairs | writer, halves |
+|---|---|---|---|---|---|
+| smallest white below / above the range | 3.5 / 2.5 % | 2.0 / 1.0 % | 2.1 / 2.2 % | 2.0 / 1.9 % | |
+| smallest white outside the range | 6.0 % | 3.0 % | 4.3 % | 3.9 % | |
+| **distance (main measure)** | | **2.9** | **2.1** | **2.2** | 1.5 |
+| white area outside the range | 5.7 % | 6.8 % | 3.0 % | 3.2 % | |
+| distance | | 1.3 | 2.7 | 2.5 | 1.8 |
+| letters touch, not joined | 6.5 % | 3.4 % | 3.0 % | 2.9 % | |
+| distance | | 3.1 | 3.4 | 3.6 | 2.2 |
+| word share, smallest white / area | 8 / 8 % | -1 / -1 % | 7 / 9 % | 7 / 7 % | |
+| word not read by the alignment | 22.4 % | 9.4 % | 8.9 % | 9.1 % | |
+
+**Table 27.** Gain in points (positive: the first rule is closer to the writer), 98.3 % interval, writers for whom it is closer.
+
+| | smallest white (main) | white area (guard) | touching (guard) | by the rule |
+|---|---|---|---|---|
+| area against clearance | +0.9 [+0.2, +1.5], 13 of 16 | -1.4 [-2.6, -0.2], 4 of 16 | -0.3 [-0.5, -0.1], 4 of 16 | open |
+| area and pairs against clearance | +0.7 [+0.2, +1.2], 13 of 16 | -1.2 [-2.4, -0.0], 5 of 16 | -0.4 [-0.7, -0.2], 2 of 16 | open |
+| area and pairs against area | -0.2 [-0.4, +0.1], 2 of 16 | +0.2 [+0.0, +0.4], 14 of 16 | -0.1 [-0.2, -0.0], 5 of 16 | same |
+
+**No rule wins.** On the main measure both area rules are a little closer than clearance, but by less than the point fixed before, and both guards get worse. The corrections per side and pair change almost nothing.
+Without whole letter sequences the decisions are the same: open, open, same (there the main gain over clearance is +1.4 and +1.2 points, but a guard gets worse in both cases). So are they without the common part of a word, where only the two area rules can be compared.
+
+**The rules are too tame, not too wild.** The writers leave their own usual range more often than penclone does: on the smallest white in 6.0 % of the gaps against 3.0 to 4.3 %. Today's rule is above the writer's own share for 1 of 16
+writers, clearance for none. The area rules are closer because they vary the smallest white more, not because they avoid odd gaps. One excess exists: clearance has more unusual white *areas* than the writer for 12 of 16 writers (6.8 against 5.7 %).
+The remark of the blind test, gaps that never occur in the writing, is therefore not reproduced as a higher share of outliers here. These counters do not see whether a gap is odd for its two letters or its word.
+
+**The word share is the clearest difference.** With the common part of 7.26, set on writer A alone, the area rules reach the writers' mean (7 and 9 % against 8 %; without it -2 %). The strength 0.3 thus fits these writers on average.
+Clearance shows no word share because the renderer does not apply the common part to it, so this is not a property of the measure. A single writer's share is very uncertain (two halves differ by 6 to 7 points).
+
+**Consequence.** The renderer keeps its rule. There is no evidence for going back to clearance, and none that the corrections per side and pair are worth their complexity.
+
+*Limits.* English, on a whiteboard, no alphabet sheet, writers chosen for separate letters; nobody has looked at the lines. The alignment drops 22 % of the writers' words but 9 % of the generated ones, and dropped words may hold the oddest
+gaps, so the writers' own shares are probably too low. The renderer cuts the widest 15 % of each distribution and keeps unjoined letters apart (`separate`), which may explain the missing outliers and touching letters; this was not tested.
+All twelve writers of 7.2 are among the 16; there measured clearance was compared with a fixed minimum, and no spacing setting was chosen on them.
+
 ## 8 Discussion
 
 **Habits beat randomness.** Most of the gain came from matching measured habits (spacing, glyph size, use of every

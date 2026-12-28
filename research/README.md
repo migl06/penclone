@@ -99,6 +99,12 @@ counts, never the ink of a line that is not written yet. It needs `iam-survey.js
 repeats the choice of the uncertainty settings on the other 33 writers, and a profile name runs the comparison on one written sheet. The rule for *adopt*, *drop* and *open* is in
 the header of the script; results in `docs/paper/realism.md` 7.25.
 
+## Three rules for the white between letters (#23)
+
+`python3 research/spacing_rules.py [--out FILE]` lets penclone write held-out forms of 16 print-like writers of IAM-OnDB with three spacing rules (smallest white, white area, area with corrections per
+letter side and pair) and compares how far each is from the writer's own share of unusual gaps. It needs `iam-survey.json` from `run_iam.py` and Node.js, but not the HWD environment (about 11 minutes with 3
+processes). Finished folds are kept in the cache folder, so a stopped run goes on where it was; `--only ID` takes a writer outside the comparison. Results in `docs/paper/realism.md` 7.28.
+
 ## Blind test with several raters (#62)
 
 1. `python3 research/blind_test.py PROFILE --conditions beta2,NEW` writes four forms (HTML, `--forms N` for more raters) and their keys into the cache folder. No
