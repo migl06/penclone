@@ -721,8 +721,29 @@ characters of 90. *Random* takes unwritten sentences from the same pool; one run
 | tight | 30 (11) | 20 (4) | 8 (1) |
 | joined | 38 (13) | 22 (5) | 16 (2) |
 
-For the two clear styles two sheets are enough. For the tight and the joined style they are not: after four guided sheets 1 and 7 characters
-are still thin, because the gate rejects nearly every cut of them (w for example). More text does not help there; `status` then recommends a character sheet.
+For the two clear styles two sheets are enough. For the tight and the joined style they were not: after four guided sheets 1 and 7 characters
+were still thin, because the gate rejected nearly every cut of them (w for example). More text does not help there; `status` then recommends a character sheet.
+
+**Why the gate rejected them.** Table 16 was measured before #167, #170 and #173. Measured again after them, with every cut traced to the letter whose ink it holds, the limit of the gate
+(`GATE_MIN_IOU`) rejected no cut at all in five sheets per writer, and wrong borders were rare. The cut without templates was missing. In the clear, slanted and tight style that had one cause:
+white of a few hundredths of an x-height between the strokes of a `w`, `m` or `W` gave the word a part too many, and the whole word was left out, with all its sound letters (11, 6 and 14 % of the words of the
+first sheet). `merge_to` in `pipeline/segment_v2.py` now joins such strokes if the white inside the letters is less than half of the least white between two characters of the word (assumption), else the word is still left out.
+
+**Table 16b.** Before and after that change. Kept: share of the written characters that pass the gate, and share of correct cuts among them (`tests/quality/score_cuts.py`, German). Thin: characters after
+two guided sheets, for three seeds each.
+
+| writer | kept | correct | thin before | thin now |
+|---|---|---|---|---|
+| clear | 84.3 → 98.1 % | 100 → 100 % | 0, 3, 3 | 0, 0, 0 |
+| slanted | 92.2 → 99.7 % | 100 → 100 % | 0, 0, 0 | 0, 0, 0 |
+| tight | 75.5 → 89.7 % | 99.5 → 99.5 % | 2, 3, 1 | 0, 1, 0 |
+| joined | 42.1 → 46.9 % | 99.9 → 99.9 % | 12, 17, 10 | 6, 9, 8 |
+
+Over four seeds and both languages the correct share is 100 % for clear and slanted, 99.61 → 99.59 % for tight (30 of 7591 and 37 of 8961 cuts wrong) and 99.42 → 99.43 % for joined. All further wrong cuts hold a stray pen touch
+of the synthetic writer; none has a new wrong border. The libraries of the twelve writers of 7.27 have the same eight faulty variants as before.
+
+The joined style still needs more: after four guided sheets 1 character is thin (8 before). About half of its characters are lost, most of them in words where one pen stroke runs through two letters. The cut without templates
+only cuts at pen lifts, so it has nothing to compare there, and the gate leaves such words out on purpose. The combined library (7.18) does not use the gate and keeps them.
 
 **Writer A before any guided sheet** (first sheet only, built with the cutting of 7.15; numbers of characters):
 

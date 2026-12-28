@@ -22,6 +22,8 @@
   form shows other sentences. It needs about three times as many raters for the same evidence.
 - **Guided sheets in English (#64):** `penclone sample-sheet --next` and `penclone capture NAME --next` now also work for English profiles.
   `penclone status` no longer asks an English profile for `ä`, `ß`, `„`, `€` or `§`, but for `$`. Tested with synthetic writers only so far.
+- **More letters from each sheet (#64):** a little white between the strokes of a `w` or `m` made the check of the letter cuts leave out the whole
+  word, so `penclone status` asked for more guided sheets than needed. Rebuild a profile once to get the letters: `penclone profile build NAME`.
 
 ## 0.2.0 — One library from your sentences, setup without manual Python, guided sheets
 

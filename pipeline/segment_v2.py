@@ -54,6 +54,7 @@ HIGH = 0.25                    # the centre of a dot is above its letter or in t
 DOT = 0.25                     # ink lower than this share of the tallest ink of its word is a dot or a dash, no letter (assumption)
 TOUCH = 0.03                   # white between the strokes of one letter, such as the stem and the rest of an M, at most this share of
                                # the tallest ink of the word (assumption; letters stand further apart)
+CLEAR_SPLIT = 0.5              # white inside a letter is below this share of the least white between two characters of the word (assumption, #64)
 
 
 def marks_above(ch):
@@ -76,25 +77,29 @@ def merge_to(strokes, clusters, n, small_pt=7.0, chars=None):
     A writer who leaves a mark out or draws two in one stroke changes nothing: only a way with fewer missing marks replaces the nearest neighbour.
     If white splits a capital (the stem and the bowl of an R), a sign at the end can make up for the extra part by going to the letter before
     it: the number is right, but the letters after the capital have the ink of their neighbour (#173). So a low sign that holds a letter is
-    treated like a dash without its ink: another way, in which touching strokes of any letter may be merged, or None."""
+    treated like a dash without its ink: another way, in which touching strokes of any letter may be merged, or None.
+    Without such a sign too many parts are left, often because of a w or m (#64). The same search then finds the strokes that touch, but only
+    if the white inside the letters is clearly less than the white between all characters of the word (CLEAR_SPLIT); else None."""
     cl = [list(c) for c in clusters]
     height = lambda c: max(strokes[i][:, 1].max() for i in c) - min(strokes[i][:, 1].min() for i in c)
     gap = lambda a, b: max(min(strokes[i][:, 0].min() for i in b) - max(strokes[i][:, 0].max() for i in a), 0)
     while len(cl) > n:
         small = [k for k, c in enumerate(cl) if height(c) < small_pt and len(cl) > 1]
         if not small:
-            return None
+            break
         k = min(small, key=lambda k: height(cl[k]))
         nb = [j for j in (k - 1, k + 1) if 0 <= j < len(cl)]
         j = min(nb, key=lambda j: gap(cl[min(j, k)], cl[max(j, k)]))
         lo, hi = min(j, k), max(j, k)
         cl[lo] = sorted(cl[lo] + cl[hi]); del cl[hi]
-    if len(cl) != n:
+    if len(cl) < n or len(cl) > n and not chars:
         return None
     width = lambda c: max(strokes[i][:, 0].max() for i in c) - min(strokes[i][:, 0].min() for i in c)
     flat = lambda c: 0 < width(c) and height(c) <= FLAT * width(c)
     dashed = any(ch in DASHES for ch in chars or ()) and any(flat(c) for c in clusters)
     shifted = any(ch in LOW_SIGNS and _holds_letter(strokes, c, small_pt) for ch, c in zip(chars or (), cl))
+    if len(cl) > n:
+        return _fitting(strokes, clusters, None, chars, small_pt, height, gap, flat, dashed)
     if dashed or shifted or any(ch in QUOTES or marks_above(ch) for ch in chars or ()):
         return _fitting(strokes, clusters, cl, chars, small_pt, height, gap, flat, dashed)
     return cl
@@ -109,7 +114,8 @@ def _holds_letter(strokes, c, small_pt):
 
 def _fitting(strokes, clusters, cl, chars, small_pt, height, gap, flat, dashed):
     """The clusters merged so that every character has fitting ink, with the fewest missing marks and then the least white inside the
-    characters; cl if it fits and no way has fewer missing marks. Without such a way cl, or None if a dash (dashed, merge_to) or a low sign does not fit."""
+    characters; cl if it fits and no way has fewer missing marks.
+    Without such a way cl, or None if a dash (dashed, merge_to) or a low sign does not fit. cl is None if too many parts were left (merge_to)."""
     tall = max(height(c) for c in clusters)
 
     def twin(c):
@@ -136,9 +142,10 @@ def _fitting(strokes, clusters, cl, chars, small_pt, height, gap, flat, dashed):
             return not _holds_letter(strokes, c, small_pt)
         return not ch.isalnum() or height(c) >= min(DOT * tall, small_pt)              # a tall ? makes no dot of an n (#173)
 
-    wrong = [ch for ch, c in zip(chars, cl) if not fits(ch, c)]
-    shifted = any(ch in LOW_SIGNS for ch in wrong)
-    now = np.inf if wrong and (dashed or shifted) else sum(map(missing, chars, cl))
+    split = cl is None
+    wrong = [ch for ch, c in zip(chars, cl or ()) if not fits(ch, c)]
+    shifted = split or any(ch in LOW_SIGNS for ch in wrong)
+    now = np.inf if split or wrong and (dashed or shifted) else sum(map(missing, chars, cl))
     if not now:
         return cl
     # best[j]: the first j clusters as the characters so far, ((missing marks, white inside the characters), their clusters)
@@ -160,6 +167,13 @@ def _fitting(strokes, clusters, cl, chars, small_pt, height, gap, flat, dashed):
                         step[j] = cost, done + [whole]
         best = step
     (lost, _), way = best.get(len(clusters), ((np.inf, 0.0), None))
+    if split and way:
+        home = {i: k for k, c in enumerate(way) for i in c}
+        large = [c for c in clusters if height(c) >= small_pt]
+        inside = [gap(a, b) for a, b in zip(large, large[1:]) if home[a[0]] == home[b[0]]]
+        between = [gap(a, b) for a, b in zip(clusters, clusters[1:]) if home[a[0]] != home[b[0]]]
+        if inside and between and max(inside) >= CLEAR_SPLIT * min(between):
+            return None
     return way if lost < now else cl if now < np.inf else None
 
 
