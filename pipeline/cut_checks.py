@@ -176,7 +176,12 @@ def strip_specks(occ, xh_pt):
 
 
 def _same_ink(a, b):
-    a, b = ({tuple(p) for s in o['strokes'] for p in np.asarray(s, float)} for o in (a, b))
+    """The dot of an i or of an umlaut is less than 1 - SAME_INK of the points of its letter, so the pen strokes are compared as
+    well (#173): each has to be in the other cut with at least half of its points."""
+    A, B = ([{tuple(p) for p in np.asarray(s, float)} for s in o['strokes']] for o in (a, b))
+    a, b = set().union(*A), set().union(*B)
+    if any(2 * len(s & ink) < len(s) for own, ink in ((A, b), (B, a)) for s in own):
+        return False
     return len(a & b) >= SAME_INK * len(a | b)
 
 

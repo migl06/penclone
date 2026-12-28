@@ -1060,24 +1060,35 @@ now looks for such faults (#173). Six writers of that data set, every tenth of t
 and every variant of the combined library is traced back to the pen strokes on the sheet, whose owners are known. A variant is faulty if a pen stroke of its character is missing, if it holds a stroke
 of another character, or if more than 10 % of its ink is wrong (assumption). Pen touches below 0.15 x-heights in letters without dots are not counted as missing: the build removes them on purpose.
 
-**Table 25.** Faulty variants / variants, 12 sheets.
+**Table 25.** Faulty variants / variants, 12 sheets. "Quotes" is the state after #177, "now" has the dots as well.
 
-| | before | now |
-|---|---|---|
-| `"` `„` `“` | 36 / 53 | 1 / 55 |
-| other characters with the ink of a quote (`!` `?` `A` `Y`) | 14 / 154 | 0 / 155 |
-| dots of `j` and of umlauts | 24 / 186 | 24 / 186 |
-| other missing or foreign strokes (`A` `R` `E` `X` `x` `$`) | 8 / 240 | 8 / 240 |
-| all | 82 / 15740 (0.5 %) | 33 / 15747 (0.2 %) |
+| | before | quotes (#177) | now |
+|---|---|---|---|
+| `"` `„` `“` | 36 / 53 | 1 / 55 | 1 / 55 |
+| other characters with the ink of a quote (`!` `?` `A` `Y`) | 14 / 154 | 0 / 155 | 0 / 155 |
+| dots of `j` and of umlauts | 24 / 186 | 24 / 186 | 0 / 188 |
+| other missing or foreign strokes (`A` `R` `E` `X` `x` `$`) | 8 / 240 | 8 / 240 | 7 / 240 |
+| all | 82 / 15740 (0.5 %) | 33 / 15747 (0.2 %) | 8 / 15732 (0.1 %) |
 
-The groups overlap in `A`. In the last run 76 of the 90 characters have no faulty variant (0 of 15305), and every character of the sheets has at least one variant for every writer.
+The groups overlap in `A`. In the last run 84 of the 90 characters have no faulty variant (0 of 15499), and every character of the sheets has at least one variant for every writer.
 
 **Quotes.** The two marks of a double quote are often further from each other than from the letter beside them. Small parts went to the nearest neighbour, so the letter got one mark and the quote
 kept the other, for all six writers. `merge_to` in `pipeline/segment_v2.py` now looks for two marks side by side where the text has a double quote; a quote in one stroke is cut as before.
-**What is left** is mostly one lost dot of a `j` or an umlaut (five of the six writers), and `A`, `R` or `X` without one of their strokes. In the 12 cuts traced so far (`j`, `ö`, `Ü`, `R` of three writers) the stroke went to the next letter.
 
-*Limits.* The writers wrote isolated characters, which a script sets into words with narrow gaps, so touching and joined letters do not occur. The data set has no `„` and `“`: these are synthetic, while
-`"` is real (8 of 20 before, 0 of 21 now). Only sheets without an alphabet sheet were tested. The check knows whose ink a variant holds, not whether it looks right.
+**Dots.** A lost dot went to the letter beside it in all 24 cuts, nearly always the next one, in two different steps. For W20, W30 (all but one `Ö`) and one `Ü` of W50 the dot hangs over to the right and is nearer to the next letter, so `merge_to` gave
+it away as it did with the quotes. It now merges the parts of a word so that as few marks as possible are missing, for quotes, `i`, `j` and letters with accents alike. In the other cuts (W40, W50, W60) `merge_to` was right, but the
+template alignment, which sorts the ink from left to right, gave the dot away. `settle_borders` in `pipeline/cut_checks.py` compares both cuts, but a dot is less than 5 % of the points of its letter,
+so it took them for the same. It now compares whole pen strokes as well.
+
+**Other writers.** Six more writers (W05, W15, W25, W35, W45, W55), were fixed before their first run. Their faults before the change were known when it was made, so this is a check on more hands, not a blind test. Faulty variants fell from 97 / 17749 to 16 / 17826: dots of `j` and umlauts
+from 7 / 200 to 1 / 201, dots of `i` from 75 / 1058 to 0 / 1113. All 75 were from W25, whose dots stand to the left and went to the letter before. `:` `;` `!` `?` have no faulty variant for any of the 12 writers, before or after this change.
+
+**What is left** is mostly a letter without one of its strokes: `A`, `R`, `X`, `x`, and `I`, `z`, `Z` of the other writers. The one lost dot is in an `Ä` at the start of a word. One `z` more than before is faulty (5 instead of 4 in the second six): its bar
+was already removed as a speck, but that cut was not chosen for the library. The number of variants of single letters changes in both directions (`y` of W20 35 to 19, `t` of W25 42 to 63),
+because the filters after the cut compare with the median of each letter, and the data set has only two samples of each.
+
+*Limits.* The writers wrote isolated characters, which a script sets into words with narrow gaps, so touching and joined letters do not occur, and neither does a dot that reaches over the next letter: `merge_to` cannot give such a dot back. The data set has no `„` and `“`: these are synthetic, while
+`"` is real (8 of 20 before, 0 of 21 since #177). Only sheets without an alphabet sheet were tested. The check knows whose ink a variant holds, not whether it looks right.
 
 ## 8 Discussion
 

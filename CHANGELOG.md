@@ -12,6 +12,8 @@
   hyphen the ink of the next capital, and every `-` came out as an `M`. Rebuild a profile once to correct it.
 - **Double quotes keep both marks (#173):** one of the two marks often went to the letter beside it, so quotes came out as a single mark and
   a `!` or `A` could carry the other. Rebuild a profile once to correct it.
+- **Letters keep their dots (#173):** a dot of an `i`, `j`, `ä`, `ö` or `ü` that you write to the side of the letter often went to the letter
+  beside it. Rebuild a profile once to correct it.
 - **Shorter blind test (#62):** `research/blind_test.py --short` makes forms of 12 instead of 34 pairs, meant for about 5 minutes. Each
   form shows other sentences. It needs about three times as many raters for the same evidence.
 

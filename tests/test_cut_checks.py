@@ -30,6 +30,13 @@ SHAPES = {
     '-': [[[0.0, -0.25], [0.25, -0.24]]],
     '"': [[[0.0, -0.75], [0.01, -0.55]], [[0.14, -0.75], [0.15, -0.56]]],
     '!': [[[0.0, -0.75], [0.02, -0.20]], [[0.0, -0.04], [0.03, 0.0]]],
+    '?': [[[0.0, -0.65], [0.15, -0.75], [0.25, -0.60], [0.10, -0.20]], [[0.10, -0.04], [0.13, 0.0]]],
+    ':': [[[0.0, -0.40], [0.03, -0.36]], [[0.0, -0.04], [0.03, 0.0]]],
+    ';': [[[0.02, -0.40], [0.05, -0.36]], [[0.04, -0.04], [0.0, 0.10]]],
+    # a writer whose dots hang over to the right, nearer to the next letter than to their own (#173)
+    'j': [[[0.10, -0.45], [0.10, 0.10], [0.0, 0.20]], [[0.24, -0.62], [0.27, -0.58]]],
+    'ü': [[[0.0, -0.45], [0.02, -0.02], [0.28, -0.02], [0.30, -0.45]], [[0.20, -0.62], [0.23, -0.58]], [[0.42, -0.62], [0.45, -0.58]]],
+    'Ö': [[[0.25, -0.70], [0.0, -0.35], [0.25, 0.0], [0.50, -0.35], [0.25, -0.70]], [[0.30, -0.88], [0.33, -0.84]], [[0.62, -0.88], [0.65, -0.84]]],
 }
 SC = 0.05                       # em per pt
 
@@ -214,11 +221,51 @@ def quotes_keep_both_marks():
     assert merge_to(single, one(single), 3, chars='n",') == [[0], [1], [2]]
 
 
+def dots_stay_with_their_letter():
+    texts = ['jun: ün! ja; Öl', 'nun jul? üa: Öa!', 'an jü; Ön? lü', 'ju! nüa? jaj ul:', 'Öu; jan: ül! ni']
+    strokes, lines = [], []
+    for li, text in enumerate(texts):
+        gaps = [g for w in text.split() for g in [*[0.06] * (len(w) - 1), 0.6]]
+        strokes += [s + [0.0, 40.0 * li] for s in write(text, gaps)[0]]
+        lines.append({'page': 1, 'text': text, 'baseline': 100.0 + 40 * li, 'x0': 50, 'x1': 400})
+    occ, stats = cut_letters({1: strokes}, {'row_height_pt': 40, 'lines': lines}, combined=True)
+    assert len(occ) == sum(len(w) for t in texts for w in t.split())
+    for name, cuts in (('sentence letters', occ), ('combined library', stats['combined'][0])):
+        wrong = [(o['char'], len(o['strokes'])) for o in cuts if len(o['strokes']) != len(SHAPES[o['char']])]
+        assert not wrong and {o['char'] for o in cuts} >= set('jüÖ!?:;'), (name, wrong)
+
+    box = lambda x0, x1, top, bottom: np.array([[x0, float(top)], [x1, float(bottom)]])
+    one = lambda parts: [[i] for i in range(len(parts))]
+    stem, dot, n = box(0, 1, -9, 0), lambda x: box(x, x + 0.5, -12, -11.5), box(6, 12, -9, 0)
+    assert merge_to([stem, dot(5), n], one('123'), 2, chars='jn') == [[0, 1], [2]]
+    assert merge_to([stem, dot(5), n], one('123'), 2, chars='ln') == merge_to([stem, dot(5), n], one('123'), 2) == [[0], [1, 2]]
+    assert merge_to([stem, dot(5)[:1], n], one('123'), 2, chars='in') == [[0, 1], [2]]                 # a dot of a single point
+    # what lies beside a letter without its dot is no dot: a low part, or a letter; the word is cut as before
+    assert merge_to([stem, box(5, 5.5, -1, 0), n], one('123'), 2, chars='jn') == [[0], [1, 2]]
+    assert merge_to([stem, n], one('12'), 2, chars='jn') == [[0], [1]]
+    # both dots of an umlaut in one stroke, and an umlaut before an i: every letter gets what it can have
+    assert merge_to([stem, dot(3), n], one('123'), 2, chars='ün') == [[0, 1], [2]]
+    word = [stem, dot(2), dot(5), box(6, 7, -9, 0), dot(9)]
+    assert merge_to(word, one(word), 2, chars='üi') == [[0, 1, 2], [3, 4]]
+    # an x of two flat strokes is no reason to cut a word anew whose i has its dot
+    word = [box(0, 5, -40, 0), box(7, 8, -9, 0), dot(8.5), box(10, 13, -8, 0), box(14, 17, -8, 0), box(19, 19.5, -1, 0)]
+    assert merge_to(word, [[0], [1, 2], [3], [4], [5]], 4, chars='fix.') == [[0], [1, 2], [3], [4, 5]]
+
+    # the alignment gave a dot to the next letter: it is a whole stroke, however few points it has (#173)
+    T = Templates({c: [{'s': s}] for c, s in SHAPES.items()})
+    ink = write('ün', [0.1])[0]
+    ink = [np.stack([np.interp(np.linspace(0, len(s) - 1, 200), range(len(s)), s[:, k]) for k in (0, 1)], 1) if len(s) > 2 else s for s in ink]
+    cut = lambda ci, S: {'char': 'ün'[ci], 'word': (0, 0), 'ci': ci, 'line': 0, 'strokes': S, 'join_in': None, 'join_out': None}
+    out, rejected = settle_borders([cut(0, ink[:2]), cut(1, ink[2:])], [cut(0, ink[:3]), cut(1, ink[3:])], T, {0: (0.0, 100.0)}, SC)
+    assert [len(o['strokes']) for o in out] == [3, 1] and not rejected
+
+
 if __name__ == '__main__':
+    dots_stay_with_their_letter()
     quotes_keep_both_marks()
     dashes_stay_flat()
     pieces_and_foreign_strokes()
     words_follow_the_text()
     specks()
     borders()
-    print('cut checks: words follow the text, cut-off stroke ends go back, specks removed, usual short strokes kept, borders settled, real dots and joins kept, dashes stay flat, double quotes whole - OK')
+    print('cut checks: words follow the text, cut-off stroke ends go back, specks removed, usual short strokes kept, borders settled, real dots and joins kept, dashes stay flat, double quotes whole, dots with their letter - OK')
