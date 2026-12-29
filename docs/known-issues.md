@@ -22,10 +22,11 @@ end-to-end test and a stated limit. Features without evidence are **opt-in**: of
 | Capture motion statistics (#5) | **internal research** | Stored as aggregates in `layout.json` and read by `tools/motion_eval.py`; not used in rendering, not shown anywhere else |
 | Word edit (#26) | **API only** | JavaScript API ([guide §9](guide.md)); no CLI or MCP command, so there is nothing to switch |
 
-## Open: the hyphen on the German sample sheet (#170)
+## Fixed after 0.2.0: the hyphen on the German sample sheet (#170)
 
-In a test with letters from a public data set, every `-` learned from the German sheet came out as an M. Not checked with a
-sheet written by hand. Look at a page with hyphens before you use it.
+In a test with letters from a public data set, every `-` learned from the German sheet came out as an M. **fixed** – a profile
+built with 0.2.0 or older keeps the wrong hyphen until you rebuild it once: `penclone profile build NAME`. Not checked with a
+sheet written by hand.
 
 ## A. Glyph library (sample sheet v1)
 
