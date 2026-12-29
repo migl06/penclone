@@ -142,8 +142,6 @@ def main():
     if a.next and a.chars:
         ap.error('--next and --chars are two different sheets; choose one')
     if a.next:
-        if a.lang not in guided_sheet.SETS:
-            raise SystemExit(f'guided sheets exist in {", ".join(sorted(guided_sheet.SETS))} so far, not in {a.lang}')
         cuts, extra, written = guided_sheet.profile_state(a.next)
         if not written or not os.path.isfile(os.path.join(a.next, 'glyphs-v2.json')):
             raise SystemExit('write and import the first sample sheet before a guided one')

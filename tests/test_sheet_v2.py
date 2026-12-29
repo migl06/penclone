@@ -81,6 +81,8 @@ def main():
     print('variants of e:', len(glyphs['e']), 'positions', sorted(pos), '- OK')
     combined_letters(man)
     guided_sheets()
+    guided_sheets('en', '&')
+    assert not set('äöüßÄÖÜ„“§€') & set(''.join(sentences_en.POOL + sentences_en.MORE) + guided_sheet.COMMON['en'])
     english_round_trip()
     chars_round_trip()
     pair_spacing_measurement()
@@ -105,18 +107,19 @@ def combined_letters(man):
           % (len(old['combined'][0]), len(new['combined'][0]), len(same), total))
 
 
-def guided_sheets():
+def guided_sheets(lang='de', rare='§'):
     """Guided sheets (#64): the first sheet plus guided ones give every common character enough variants after the gate."""
-    G = guided_sheet
-    assert all(len(t) <= 66 for t in G.sentences_de.MORE) and not set(G.sentences_de.MORE) & set(G.sentences_de.POOL)
-    first, sheets, written = select()[0], [], []
+    G, mod = guided_sheet, guided_sheet.SETS[lang]
+    common, frequent = G.COMMON[lang], G.FREQUENT[lang]
+    assert all(len(t) <= 66 for t in mod.MORE) and not set(mod.MORE) & set(mod.POOL)
+    first, sheets, written = mod.select()[0], [], []
     text, glyphs = first, {}
     with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
         library, sheet = os.path.join(tmp, 'templates.json'), os.path.join(tmp, 'sheet.json')
         with open(library, 'w', encoding='utf-8') as f:            # a separate small library of the same writer, in em
-            json.dump({c: [{'s': [(s * 0.42 / XH).tolist() for s in glyph(c, 0, 0)[0]]} for _ in range(3)] for c in G.COMMON}, f)
+            json.dump({c: [{'s': [(s * 0.42 / XH).tolist() for s in glyph(c, 0, 0)[0]]} for _ in range(3)] for c in common}, f)
         while text and len(sheets) < 6:
-            man = sheet_build(text)[1]
+            man = sheet_build(text, lang=lang)[1]
             assert not sheets or man['minutes'] <= G.MINUTES, man['minutes']
             with open(sheet, 'w', encoding='utf-8') as f:
                 json.dump({'format': 'penclone-capture', 'pages': {p: [s.tolist() for s in st] for p, st in write(man).items()}}, f)
@@ -125,20 +128,22 @@ def guided_sheets():
             occ, stats, _ = merge_sheets(sheets)
             glyphs = {c: len(v) for c, v in build_glyphs(occ, None, rejected=stats['gate_rejected'])[0].items()}
             if len(sheets) == 1:
-                before = G.thin(Counter(glyphs))
-            text = G.choose(glyphs, (), written) if G.thin(Counter(glyphs)) else []
-            assert text == (G.choose(glyphs, (), written) if text else []), 'the choice is deterministic'
+                before = G.thin(Counter(glyphs), lang)
+            text = G.choose(glyphs, (), written, lang) if G.thin(Counter(glyphs), lang) else []
+            assert text == (G.choose(glyphs, (), written, lang) if text else []), 'the choice is deterministic'
     have = Counter(glyphs)
-    assert before and not G.thin(have), (before, {c: have[c] for c in G.thin(have)})
-    for c in G.COMMON:
-        assert have[c] >= (6 if c in G.FREQUENT else 3), (c, have[c])
+    assert before and not G.thin(have, lang), (before, {c: have[c] for c in G.thin(have, lang)})
+    assert len(sheets) <= 3, 'two guided sheets are enough'
+    for c in common:
+        assert have[c] >= (6 if c in frequent else 3), (c, have[c])
     # more is asked of a character whose cuts are often rejected, and none of one that is nearly always rejected
-    full = Counter({c: 50 for c in G.COMMON})
-    assert G.choose(full, (), first) == []
-    asked = lambda cuts, times: sum(t.count('§') for t in G.choose({**full, '§': cuts}, (), ['§'] * times))
-    assert asked(2, 2) < asked(2, 10) and asked(0, 12) == 0 and G.stuck(Counter({**full, '§': 0}), ['§'] * 12) == '§'
-    print('guided sheets: %d after the first (%s min), thin characters %d -> 0 - OK'
-          % (len(sheets) - 1, ' + '.join(str(m['minutes']) for *_, m in sheets[1:]), len(before)))
+    full = Counter({c: 50 for c in common})
+    assert G.choose(full, (), first, lang) == []
+    asked = lambda cuts, times: sum(t.count(rare) for t in G.choose({**full, rare: cuts}, (), [rare] * times, lang))
+    assert asked(2, 2) < asked(2, 10) and asked(0, 12) == 0 and G.stuck(Counter({**full, rare: 0}), [rare] * 12, lang) == rare
+    assert G.choose({}, (), (), lang), 'a profile without any cut gets a sheet'
+    print('guided sheets (%s): %d after the first (%s min), thin characters %d -> 0 - OK'
+          % (lang, len(sheets) - 1, ' + '.join(str(m['minutes']) for *_, m in sheets[1:]), len(before)))
 
 
 def english_round_trip():

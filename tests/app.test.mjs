@@ -100,12 +100,12 @@ test('several written sheets: status asks for a build when a sheet is newer than
   } finally { rmSync(d, { recursive: true, force: true }); }
 });
 
-test('status recommends a guided sheet for characters with few variants; sample-sheet --next writes it (#64)', { skip: !hasPython && 'needs Python with numpy' }, () => {
+test('status recommends a guided sheet for characters with few variants; sample-sheet --next writes it (#64)', { skip: !hasPython && 'needs Python with numpy' }, async () => {
   const d = join(HOME, 'profiles', 'guided');
   const env = { environment: { problems: [] } };
   const step = (id) => C.status({ profile: 'guided', ...env }).optional.find((x) => x.id === id);
-  const library = (n, but = {}) => writeFileSync(join(d, 'glyphs-v2.json'), JSON.stringify(Object.fromEntries(
-    [...C.BASIC_CHARS].map((c) => [c, Array(but[c] ?? n).fill({ adv: 0.3, s: [[[0, 0], [0.1, -0.4]]] })]).filter(([, v]) => v.length))));
+  const library = (n, but = {}, chars = C.BASIC_CHARS) => writeFileSync(join(d, 'glyphs-v2.json'), JSON.stringify(Object.fromEntries(
+    [...chars].map((c) => [c, Array(but[c] ?? n).fill({ adv: 0.3, s: [[[0, 0], [0.1, -0.4]]] })]).filter(([, v]) => v.length))));
   try {
     mkdirSync(join(d, 'samples', 'sample-v2'), { recursive: true });
     writeFileSync(join(d, 'profile.json'), JSON.stringify({ name: 'guided', version: 1, languages: ['de'], overrides: {}, sources: [{ id: 'sample-v2', sheet: 'sample-v2' }] }));
@@ -123,12 +123,32 @@ test('status recommends a guided sheet for characters with few variants; sample-
     assert.equal(step('more-samples'), undefined);
     assert.match(step('stuck-chars').cli, /--chars 'w'/);
     assert.throws(() => C.sampleSheet({ out, profile: 'guided', next: true }), /no further sentences are needed/);
-    assert.throws(() => C.sampleSheet({ out, profile: 'guided', next: true, lang: 'en' }), /guided sheets exist in de so far/);
     assert.throws(() => C.sampleSheet({ out, profile: 'demo', next: true }), /first sample sheet/);
     assert.throws(() => C.sampleSheet({ out, profile: 'guided', next: true, chars: '§' }), /chooses its own sentences/);
-    const py = JSON.parse(spawnSync('python3', ['-c', 'import json, guided_sheet as g; print(json.dumps([g.COMMON, g.FREQUENT, g.MIN[True], g.MIN[False], *g.STUCK]))'],
+    const py = JSON.parse(spawnSync('python3', ['-c', 'import json, guided_sheet as g; print(json.dumps([g.COMMON, g.FREQUENT, sorted(g.SETS), g.MIN[True], g.MIN[False], *g.STUCK]))'],
       { cwd: join(import.meta.dirname, '..', 'pipeline'), encoding: 'utf8' }).stdout);
-    assert.deepEqual([[...py[0]].sort(), ...py.slice(1)], [[...C.BASIC_CHARS].sort(), C.FREQUENT_CHARS, C.MIN_VARIANTS.frequent, C.MIN_VARIANTS.other, C.STUCK.written, C.STUCK.share], 'status and the sheet use the same limits');
+    assert.deepEqual(py[2], C.SHEET_LANGUAGES);
+    for (const lang of C.SHEET_LANGUAGES) {
+      assert.deepEqual([[...py[0][lang]].sort(), py[1][lang]], [[...C.LANGUAGE_CHARS[lang].common].sort(), C.LANGUAGE_CHARS[lang].frequent], lang);
+    }
+    assert.deepEqual(py.slice(3), [C.MIN_VARIANTS.frequent, C.MIN_VARIANTS.other, C.STUCK.written, C.STUCK.share], 'status and the sheet use the same limits');
+    // English: its own characters and sentences
+    const profile = (languages) => writeFileSync(join(d, 'profile.json'), JSON.stringify({ name: 'guided', version: 1, languages, overrides: {}, sources: [{ id: 'sample-v2', sheet: 'sample-v2' }] }));
+    profile(['en']);
+    library(6, { Q: 2, y: 5, v: 3, $: 0 }, C.LANGUAGE_CHARS.en.common);
+    const st = C.status({ profile: 'guided', ...env });
+    assert.deepEqual([st.thinCommonChars, st.missingCommonChars], ['yQ$', '$'], 'no umlauts, ß, „ or §');
+    assert.match(step('more-samples').cli, /sample-sheet --next --profile guided/);
+    const en = JSON.parse(readFileSync(C.sampleSheet({ out, profile: 'guided', next: true }).manifest, 'utf8')), said = en.lines.map((l) => l.text).join(' ');
+    assert.ok(en.guided && en.lang === 'en' && en.minutes <= 15 && /Q/.test(said) && /\$/.test(said) && !/[äöüß„§]/i.test(said), said);
+    assert.match(readFileSync(out, 'latin1'), new RegExp(`About ${en.minutes} minutes? in total`));
+    const { startCapture } = await import('../lib/capture.js');
+    const c = await startCapture({ profile: 'guided', next: true, port: 0, host: '127.0.0.1' });
+    try {
+      assert.deepEqual((await (await fetch(c.url + 'sheet.json')).json()).lines, en.lines, 'the capture page shows the same sheet');
+    } finally { c.stop(); }
+    profile(['fr']);
+    assert.equal(step('more-samples'), undefined, 'no sentences in this language');
   } finally { rmSync(d, { recursive: true, force: true }); }
 });
 

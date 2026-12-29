@@ -26,7 +26,7 @@ penclone import NAME written.png --manifest sheet.json --experimental
 ## Guided sheet (too few variants)
 
 When `status` lists the optional step `more-samples`, `penclone sample-sheet --next --profile NAME --out more.pdf` (or
-`penclone capture NAME --next`) makes a German sheet of about 15 minutes with what the profile still lacks. Import it the same way
+`penclone capture NAME --next`) makes a sheet of about 15 minutes, in the language of the profile (German or English), with what it still lacks. Import it the same way
 before making the next one. For the step `stuck-chars` use a character sheet.
 
 ## Character sheet (missing characters)

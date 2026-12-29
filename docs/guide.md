@@ -76,7 +76,7 @@ stored in the profile, on your computer. Not supported: scans and photos, cursiv
 
 **Guided sheets: fill the gaps.** One sheet gives few variants of capitals, rare letters, digits and punctuation.
 `penclone status` lists the characters that have fewer than 6 variants (frequent letters) or 3 (all others) and recommends
-a guided sheet: about 15 minutes of German sentences, chosen for what your profile still lacks. Each sheet is optional; how many
+a guided sheet: about 15 minutes of German or English sentences (the language of your profile), chosen for what it still lacks. Each sheet is optional; how many
 you need depends on how many letters penclone can cut out cleanly. The choice looks at your profile, so import one sheet
 before you make the next.
 

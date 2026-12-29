@@ -38,6 +38,7 @@ SHAPES = {
     # a writer whose dots hang over to the right, nearer to the next letter than to their own (#173)
     'j': [[[0.10, -0.45], [0.10, 0.10], [0.0, 0.20]], [[0.24, -0.62], [0.27, -0.58]]],
     'ü': [[[0.0, -0.45], [0.02, -0.02], [0.28, -0.02], [0.30, -0.45]], [[0.20, -0.62], [0.23, -0.58]], [[0.42, -0.62], [0.45, -0.58]]],
+    'w': [[[0.0, -0.45], [0.08, 0.0], [0.16, -0.45]], [[0.17, -0.45], [0.25, 0.0], [0.33, -0.45]]],           # two halves that nearly touch (#64)
     'R': [[[0.0, -0.70], [0.01, 0.0]], [[0.07, -0.70], [0.32, -0.55], [0.08, -0.35], [0.35, 0.0]]],
     'Ö': [[[0.25, -0.70], [0.0, -0.35], [0.25, 0.0], [0.50, -0.35], [0.25, -0.70]], [[0.30, -0.88], [0.33, -0.84]], [[0.62, -0.88], [0.65, -0.84]]],
 }
@@ -258,6 +259,34 @@ def signs_hold_no_letter():
     assert merge_to(word, one(word), 4, chars='n?“,') == [[0], [1], [2, 3], [4]]
 
 
+def split_letters_keep_their_word():
+    # white between the halves of a w: the word has a part too many, so cluster counting lost it and the gate every letter in it (#64)
+    texts = ['wan lawan', 'nun wja wa', 'Ewa wun ula', 'jawa nun', 'uwa, law']
+    strokes, lines = [], []
+    for li, text in enumerate(texts):
+        gaps = [g for w in text.split() for g in [*[0.06] * (len(w) - 1), 0.6]]
+        strokes += [s + [0.0, 40.0 * li] for s in write(text, gaps)[0]]
+        lines.append({'page': 1, 'text': text, 'baseline': 100.0 + 40 * li, 'x0': 50, 'x1': 400})
+    library = {c: [{'s': s}] for c, s in SHAPES.items()}
+    kept, stats = cut_letters({1: strokes}, {'row_height_pt': 40, 'lines': lines}, library)
+    assert len(kept) == sum(len(w) for t in texts for w in t.split()) and not stats['gate_rejected'], stats['gate_rejected']
+    assert all(len(o['strokes']) == len(SHAPES[o['char']]) for o in kept)
+
+    box = lambda x0, x1, top=-9, bottom=0: np.array([[x0, float(top)], [x1, float(bottom)]])
+    one = lambda parts: [[i] for i in range(len(parts))]
+    word = lambda white, gap: [box(0, 6), box(6 + gap, 9 + gap), box(9 + gap + white, 12 + gap + white), box(12 + 2 * gap + white, 18 + 2 * gap + white)]
+    cut = lambda parts, chars: merge_to(parts, one(parts), len(chars), chars=chars)
+    assert cut(word(0.05, 0.2), 'nwn') == [[0], [1, 2], [3]]
+    assert cut(word(0.15, 0.2), 'nwn') is None                      # nearly as much white as between two letters: not clear which belong together
+    assert cut(word(0.1, 0.1), 'nwn') is None and cut(word(0.05, 0.0), 'nwn') is None
+    assert cut(word(1.0, 3.0), 'nwn') is None                       # far apart: the ink of a further letter, not a half
+    assert cut(word(0.05, 0.2)[1:3], 'w') == [[0, 1]] and cut(word(1.0, 0.2)[1:3], 'w') is None      # a word of one letter
+    assert merge_to(word(0.05, 0.2), one('1234'), 3) is None        # without the text as before
+    # with the dot of an i and a comma, which must not make up for the half
+    parts = [box(0, 1), box(1.3, 1.6, -12, -11.5), *[s + [2, 0] for s in word(0.05, 0.2)[1:3]], box(16, 16.5, -1, 1)]
+    assert cut(parts, 'iw,') == [[0, 1], [2, 3], [4]]
+
+
 def dots_stay_with_their_letter():
     texts = ['jun: ün! ja; Öl', 'nun jul? üa: Öa!', 'an jü; Ön? lü', 'ju! nüa? jaj ul:', 'Öu; jan: ül! ni']
     strokes, lines = [], []
@@ -300,6 +329,7 @@ def dots_stay_with_their_letter():
 
 if __name__ == '__main__':
     signs_hold_no_letter()
+    split_letters_keep_their_word()
     dots_stay_with_their_letter()
     quotes_keep_both_marks()
     dashes_stay_flat()
@@ -307,4 +337,4 @@ if __name__ == '__main__':
     words_follow_the_text()
     specks()
     borders()
-    print('cut checks: words follow the text, cut-off stroke ends go back, specks removed, usual short strokes kept, borders settled, real dots and joins kept, dashes stay flat, double quotes whole, dots with their letter, no letter in a full stop - OK')
+    print('cut checks: words follow the text, cut-off stroke ends go back, specks removed, usual short strokes kept, borders settled, real dots and joins kept, dashes stay flat, double quotes whole, dots with their letter, no letter in a full stop, words with split letters kept - OK')

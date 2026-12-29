@@ -14,17 +14,20 @@ A character that the gate keeps rejecting although it was written often (`stuck`
 help. status recommends a character sheet for it instead.
 
 The aims, the weights and the writing speed are assumptions. A character is `thin` below MIN; the sheets aim higher (AIM),
-because some cuts are lost. lib/commands.js (status) holds the same characters, MIN and STUCK; a test compares them.
+because some cuts are lost. FREQUENT and COMMON belong to the language of the sentences. lib/commands.js (status) holds the same
+characters, MIN and STUCK; a test compares them.
 """
 import json
 import os
 from collections import Counter
 
 import sentences_de
+import sentences_en
 
-SETS = {'de': sentences_de}                       # languages with further sentences
-FREQUENT = sentences_de.FREQ
-COMMON = 'abcdefghijklmnopqrstuvwxyzäöüßABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ0123456789.,:;!?-()„“\'"/%&+=€§@'
+SETS = {'de': sentences_de, 'en': sentences_en}    # languages with further sentences
+FREQUENT = {'de': sentences_de.FREQ, 'en': sentences_en.FREQ + sentences_en.LESS_FREQ}
+_SHARED = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:;!?-()\'"/%&+=@'
+COMMON = {'de': _SHARED + 'äöüßÄÖÜ„“€§', 'en': _SHARED + '$'}      # the set of each language is an assumption
 MIN = {True: 6, False: 3}                         # variants a frequent / any other character needs
 AIM = {True: 8, False: 5}
 MINUTES = 15                                      # length of one guided sheet
@@ -59,15 +62,15 @@ def profile_state(folder):
     return count('glyphs-v2.json'), count('glyphs-chars.json'), lines
 
 
-def thin(have):
+def thin(have, lang='de'):
     """The common characters with too few variants."""
-    return ''.join(c for c in COMMON if have[c] < MIN[c in FREQUENT])
+    return ''.join(c for c in COMMON[lang] if have[c] < MIN[c in FREQUENT[lang]])
 
 
-def stuck(cuts, written):
+def stuck(cuts, written, lang='de'):
     """The common characters that were written often but are nearly always rejected."""
     asked = Counter(c for t in written for c in t)
-    return ''.join(c for c in COMMON if cuts[c] < MIN[c in FREQUENT] and asked[c] >= STUCK[0] and cuts[c] < STUCK[1] * asked[c])
+    return ''.join(c for c in COMMON[lang] if cuts[c] < MIN[c in FREQUENT[lang]] and asked[c] >= STUCK[0] and cuts[c] < STUCK[1] * asked[c])
 
 
 def _side(text, mod):
@@ -80,19 +83,19 @@ def _side(text, mod):
 def choose(cuts, extra=(), written=(), lang='de', limit=MINUTES):
     """Sentences of the next sheet, best first. cuts: variants per character from sentences; extra: from character sheets;
     written: sentences written so far. Empty when no sentence can fill a need any more."""
-    mod = SETS[lang]
+    mod, common, frequent = SETS[lang], COMMON[lang], FREQUENT[lang]
     cuts, have = Counter(cuts), Counter(cuts) + Counter(extra)
     asked = Counter(c for t in written for c in t)
-    mean = min(1.0, sum(cuts[c] for c in COMMON) / max(1, sum(asked[c] for c in COMMON))) if written else 1.0
-    gives = {c: min(1.0, max(MIN_YIELD, (cuts[c] + SMOOTH * mean) / (asked[c] + SMOOTH))) for c in COMMON}
+    mean = min(1.0, sum(cuts[c] for c in common) / max(1, sum(asked[c] for c in common))) if written else 1.0
+    gives = {c: min(1.0, max(MIN_YIELD, (cuts[c] + SMOOTH * mean) / (asked[c] + SMOOTH))) for c in common}
     side = Counter()
     for t in written:
         side.update(_side(t, mod))
     pool = {t: (Counter(c for c in t if c in gives), _side(t, mod)) for t in mod.POOL + mod.MORE}
     worth = {t: REPEAT if t in set(written) else 1.0 for t in pool}
-    lost = stuck(cuts, written)
-    have = {c: float(have[c]) for c in COMMON}
-    aim = {c: AIM[c in FREQUENT] for c in COMMON}
+    lost = stuck(cuts, written, lang)
+    have = {c: float(have[c]) for c in common}
+    aim = {c: AIM[c in frequent] for c in common}
     have.update({c: float(aim[c]) for c in lost})
 
     def gain(t):

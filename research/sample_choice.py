@@ -79,7 +79,6 @@ RULES = {'power 0': {'power': 0.0}, 'power 0.5': {'power': 0.5}, 'power 1': {'po
          'sources only': {'variants': 0.0, 'joins': 0.0}, 'variants only': {'sources': 0.0, 'joins': 0.0},
          'joins only': {'sources': 0.0, 'variants': 0.0}}
 COMPARED = {'uncertainty': {}, 'variants only': RULES['variants only']}      # fixed after --iam dev --rules, before the evaluation half
-EN_WORDS = ['the', 'of', 'and', 'to', 'a', 'in', 'is', 'that', 'for', 'it', 'was', 'on', 'with', 'as', 'be', 'at', 'by', 'he']
 
 
 # ------------------------------------------------------------------------------------------------ selection: texts and plain data only
@@ -121,13 +120,13 @@ def random_order(texts, draw):
 def candidate_pool(texts, lang):
     """guided_sheet.choose with the candidate texts instead of the sentences of the package."""
     mod = sentences_de if lang == 'de' else sentences_en
-    old = G.SETS, G.FREQUENT
-    G.SETS = {'pool': types.SimpleNamespace(POOL=list(dict.fromkeys(texts)), MORE=[], PAIRS=mod.PAIRS, WORDS=getattr(mod, 'WORDS', EN_WORDS))}
-    G.FREQUENT = mod.FREQ
+    old = G.SETS, G.FREQUENT, G.COMMON
+    G.SETS = {'pool': types.SimpleNamespace(POOL=list(dict.fromkeys(texts)), MORE=[], PAIRS=mod.PAIRS, WORDS=mod.WORDS)}
+    G.FREQUENT, G.COMMON = {'pool': mod.FREQ}, {'pool': G.COMMON['de']}       # as in the measured runs, for both languages
     try:
         yield
     finally:
-        G.SETS, G.FREQUENT = old
+        G.SETS, G.FREQUENT, G.COMMON = old
 
 
 def coverage_order(known, texts, lang):
