@@ -12,6 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, '..', 'research'), os.path.join(HERE, '..', 'pipeline')]
 import joins as J  # noqa: E402
 import line_defects as D  # noqa: E402
+import spacing_rules as R  # noqa: E402
 from align_v2 import Templates  # noqa: E402
 from build_glyphs_v2 import clean_cuts, floating  # noqa: E402
 
@@ -113,9 +114,51 @@ def check_floating():
     print('letters: one far above the line is found, normal variation, descenders and marks stay')
 
 
+def check_spacing_rules():
+    """The arithmetic of research/spacing_rules.py (#23)."""
+    # two stems 0.3 and 0.6 x-heights apart: straight stems have the same smallest white and area; a joined pair and a comma do not count
+    stem = lambda x, h=1.0: [np.array([[x * 10, Y], [x * 10, Y - h * 10]])]
+    L = D.letters([cut('n', 0, 0, stem(0)), cut('n', 1, 0, stem(0.3)), cut('n', 2, 0, stem(0.9), j_out=0), cut('n', 3, 0, stem(1), j_in=0),
+                   cut(',', 4, 0, stem(1.5))], SC)
+    got = np.array(R.whites(L)[L[0]['word']])
+    assert np.allclose(got, [[0.3, 0.3], [0.6, 0.6]], atol=0.01), got
+    low = D.letters([cut('n', 0, 0, stem(0)), cut('n', 1, 0, stem(0.3, 0.1))], SC)
+    (g, area), = R.whites(low)[low[0]['word']]
+    assert np.isfinite(g) and np.isnan(area), 'an area over fewer than three bands is no area'
+    assert R.whites([]) == {}
+
+    # shares below and above the range, touching letters, lines without any gap
+    n = R.count({1: [(-0.2, 0.0), (0.5, np.nan)], 2: [(9e9, 0.5)]}, {'min': [0, 1], 'area': [0.1, 1]})
+    assert n['min'] == [1, 1, 3] and n['area'] == [1, 0, 2] and n['touch'] == [1, 3], n
+    assert R.count({}, {'min': [0, 1], 'area': [0, 1]})['min'] == [0, 0, 0]
+    assert abs(R.pool([n, n])['min_out'] - 2 / 3) < 1e-9
+    assert R.middle([0.5] * 19 + [np.nan]) is None and R.middle(range(101)) == [2.5, 97.5]
+
+    # the word share finds words written narrow or wide as a whole, and nothing in gaps dealt out at random
+    rng = np.random.default_rng(0)
+    own, word = rng.normal(0, 1, (400, 5)), rng.normal(0, 1, (400, 1))
+    assert abs(R.word_share(own)) < 0.05 and abs(R.word_share(own + word) - 0.5) < 0.08
+    assert R.word_share([[1, 2]] * 50) is None and R.word_share([[1, 1, 1]] * 50) is None
+
+    # a rule sees only its own measurements, and the profile stays as it is
+    full = {'n': 40, 'clearance': 1, 'area': {'n': 40, 'quantiles': [0, 1], 'by_pair': {}, 'after': {}, 'before': {}}}
+    assert 'area' not in R.spacing_for('clearance', full) and set(R.spacing_for('area', full)['area']) == {'n', 'quantiles'}
+    assert R.spacing_for('pairs', full) == full and len(full['area']) == 5
+
+    # closer to the writer's own rate wins, not fewer outliers; a guard that gets worse, or a small gain, leaves it open or the same
+    def rows(new, old, guard=0.05):
+        r = lambda v, a: {**{m: 0.05 for m in R.MEASURES}, 'min_out': v, 'area_out': a}
+        return [{'writer': r(0.05 + e, 0.05), 'new': r(new + e, guard), 'old': r(old + e, 0.05)} for e in rng.normal(0, 0.005, 16)]
+    verdict = lambda *a: R.compare(rows(*a), 'new', 'old', boot=500)['decision']
+    assert verdict(0.06, 0.12) == 'better' and verdict(0.12, 0.06) == 'worse' and verdict(0.0, 0.06) == 'worse'
+    assert verdict(0.06, 0.12, 0.15) == 'open' and verdict(0.061, 0.064) == 'same'
+    print('spacing rules: white, shares, word share and decision are right on planted values')
+
+
 def main():
     check_joins()
     check_floating()
+    check_spacing_rules()
     train, tg = page(0, 20)
     ref = D.Reference(D.letters(train, SC), tg)
     test, g = page(1)

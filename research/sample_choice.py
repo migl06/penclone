@@ -185,9 +185,9 @@ def uncertainty_order(known, texts, rule=UNCERTAINTY):
 
 # ------------------------------------------------------------------------------------------------ profiles
 
-def sheet(writer, keep):
-    """The kept lines alone as pages and manifest, scaled by their own ink; nothing of any other line is in it."""
-    size = [np.subtract(*np.percentile(np.concatenate(writer['ink'][i])[:, 1], [75, 25])) for i in keep]
+def sheet(writer, keep, like=None):
+    """The kept lines alone as pages and manifest, scaled by their own ink (or by that of the lines `like`); nothing of any other line is in it."""
+    size = [np.subtract(*np.percentile(np.concatenate(writer['ink'][i])[:, 1], [75, 25])) for i in (keep if like is None else like)]
     k = iam.XH_PT / (1.5 * float(np.median(size)))
     pages, lines = {}, []
     for p, i in enumerate(keep, 1):

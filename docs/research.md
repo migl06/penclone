@@ -126,8 +126,8 @@ principle for type design, not evidence that the same method improves handwritin
 - Store only aggregate counts and measurements in the local profile; do not retain the words or raw strokes in spacing
   statistics. Duplicate occurrences of the same word do not add independent context evidence.
 - The metric, side fallback, and shrinkage are implemented, but no controlled multi-writer or blinded writer evaluation has
-  established a quality gain. Keep A8 open until the global-area model is compared with the previous clearance model and the
-  pair/side model is compared with the global-area model on held-out writers.
+  established a quality gain. The three models were compared on held-out lines of 16 IAM-OnDB writers ([paper §7.28](paper/realism.md)):
+  area against clearance is open, and side and pair corrections make no measurable difference. A8 stays open for human evaluation.
 - `tools/spacing_eval.py` runs a word-string-held-out comparison of clearance, global area, side-adjusted area, and pair-adjusted
   area using CharLoc contour annotations. It uses the engine's own placement function; the report contains aggregate offsets
   only. CharLoc is English, mixes block and cursive writers, and is restricted by its archive README to non-commercial
