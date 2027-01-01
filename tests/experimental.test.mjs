@@ -68,20 +68,26 @@ test('with the switch on the same calls run', () => {
   } finally { delete process.env.PENCLONE_EXPERIMENTAL; }
 });
 
-test('help lists only working features by default and the opt-in ones apart, with their limits', () => {
+test('default help stays short and full help lists experimental features apart, with their limits', () => {
   const plain = cli(['help'], off()).stdout;
   assert.doesNotMatch(plain, /penclone habit|v3\b|scanned sample import|own notes/);
-  assert.match(plain, /Features that are still being tested are off by default; PENCLONE_EXPERIMENTAL=1/);
-  assert.match(plain, /--glyph-set auto\|combined\|v1\|v2\|both/);
-  for (const run of [cli(['help'], on()), cli(['--experimental', 'help'], off()), cli(['help', '--experimental'], off())]) {
-    const text = run.stdout;
-    assert.match(text, /\nExperimental \(on because PENCLONE_EXPERIMENTAL=1 or --experimental is set\):\n/);
+  const full = cli(['help', '--all'], off()).stdout;
+  for (const text of [full, cli(['--experimental', 'help', '--all'], off()).stdout, cli(['help', '--experimental', '--all'], off()).stdout]) {
+    assert.match(text, /Experimental \(off by default; set PENCLONE_EXPERIMENTAL=1 or add --experimental\):/);
     assert.match(text, /penclone habit list\|discover[^\n]*handwriting habit review: advisory only/);
     assert.match(text, /scanned sample import: print handwriting only[^\n]*no timing, pressure or tilt/);
     assert.match(text, /penclone import NAME NOTES\.pdf --text NOTES\.txt +import of your own notes: print handwriting/);
     assert.match(text, /--glyph-set v3 +glyph set v3: /);
   }
-  assert.ok(plain.indexOf('Features that are still') > plain.indexOf('Lengths accept'));
+  for (const run of [cli(['help', '--all'], on()), cli(['--experimental', 'help', '--all'], off())]) {
+    const text = run.stdout;
+    assert.match(text, /\nExperimental \(off by default; set PENCLONE_EXPERIMENTAL=1 or add --experimental\):\n/);
+    assert.match(text, /penclone habit list\|discover[^\n]*handwriting habit review: advisory only/);
+    assert.match(text, /scanned sample import: print handwriting only[^\n]*no timing, pressure or tilt/);
+    assert.match(text, /penclone import NAME NOTES\.pdf --text NOTES\.txt +import of your own notes: print handwriting/);
+    assert.match(text, /--glyph-set v3 +glyph set v3: /);
+  }
+  assert.ok(plain.trim().split('\n').length <= 18);
 });
 
 test('the command line explains the switch instead of running an experimental command', () => {

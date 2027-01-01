@@ -13,6 +13,9 @@ outside penclone's control.
 Run every step with the command line (`penclone …`, or `node /path/to/penclone/bin/penclone.js …`). Prefer `--json` where
 offered and read the result instead of guessing. If an MCP server named penclone is connected, its tools do the same.
 
+For CLI discovery, `penclone --help` shows the short everyday path, `penclone help --all` lists advanced commands, and
+`penclone COMMAND --help` gives the arguments, options and defaults for one command.
+
 ## 1. Always start with the status
 
 ```bash

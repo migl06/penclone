@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Find the command you need (#185):** `penclone --help` shows the short path from setup to a first page in your handwriting;
+  `penclone help --all` lists advanced commands, and `penclone COMMAND --help` shows that command's options and defaults.
 - **Install hints:** the guide and the README say where to get Node.js. `penclone setup` also works as root in a container that
   cannot change file owners.
 - **See the result first (#25):** the README and the project page show a sample, a study note, a card and an editable ink file, all made

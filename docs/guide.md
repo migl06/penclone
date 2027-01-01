@@ -19,6 +19,8 @@ penclone setup      # private Python environment in penclone's data folder, pack
 penclone status     # what is missing, with the one command that fixes it on your system
 ```
 
+`penclone --help` shows the short everyday path. Use `penclone help --all` for advanced commands or `penclone COMMAND --help` for that command's options and defaults.
+
 You do not have to install Python first. `setup` uses a Python 3.9 or newer from the system; without one it downloads a pinned
 uv (checked against a SHA-256 in penclone) and lets it install a private Python 3.12 into penclone's data folder, about 50 MB, no
 admin rights. `penclone setup --managed` always does that, `--python PATH` or the `PYTHON` variable use a Python of your own

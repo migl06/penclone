@@ -139,9 +139,14 @@ test('wrong usage exits with status 2, asking for help with 0', () => {
     assert.equal(status, 2, `${args.join(' ')}: ${said}`);
     assert.match(said, /^usage: penclone /);
   }
-  for (const args of [['--help'], ['help'], ['import', '--help'], ['fill', '-h'], ['mcp', '--help']]) {
+  for (const args of [['--help'], ['help']]) {
     const { status, said } = run(args);
     assert.equal(status, 0, args.join(' '));
     assert.match(said, /^penclone - text in your own handwriting/);
+  }
+  for (const args of [['import', '--help'], ['fill', '-h'], ['mcp', '--help']]) {
+    const { status, said } = run(args);
+    assert.equal(status, 0, args.join(' '));
+    assert.match(said, /^Usage: penclone (import|fill|mcp)/, args.join(' '));
   }
 });

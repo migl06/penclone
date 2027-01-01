@@ -7,81 +7,14 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { createInterface } from 'node:readline/promises';
 import * as C from '../lib/commands.js';
-import { LAYOUT, PAPERS, PENS } from '../engine/index.js';
+import { PAPERS } from '../engine/index.js';
 import { describeEnvironment } from '../lib/environment.js';
-import { experimentalEnabled, FEATURES, requireExperimental, takeExperimentalFlag } from '../lib/experimental.js';
+import { requireExperimental, takeExperimentalFlag } from '../lib/experimental.js';
+import { allHelp, defaultHelp, helpFor } from './help.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-/** Opt-in features with their limits, listed apart from the working ones (default: only a pointer). */
-function experimentalHelp() {
-  if (!experimentalEnabled()) return '\nFeatures that are still being tested are off by default; PENCLONE_EXPERIMENTAL=1 (or --experimental) turns them on. Limits: docs/known-issues.md.';
-  const f = FEATURES;
-  return `
-Experimental (on because PENCLONE_EXPERIMENTAL=1 or --experimental is set):
-  penclone habit list|discover|inspect|correct|adopt|ignore|enable|disable ...   ${f.habits.name}: ${f.habits.limits}
-  penclone import NAME SCAN.png|.jpg|SCAN.pdf --manifest F.json   ${f['scan-import'].name}: ${f['scan-import'].limits}
-  penclone import NAME NOTES.pdf --text NOTES.txt   ${f['notes-import'].name}: ${f['notes-import'].limits}
-  --glyph-set v3          ${f['glyph-set-v3'].name}: ${f['glyph-set-v3'].limits}`;
-}
-
-/** The help text. Features that are still being tested appear only when the opt-in switch is on (issue #67). */
-const helpText = () => `penclone - text in your own handwriting
-
-Getting started:
-  penclone setup [--python P|--managed]     make a private Python environment (downloads Python if the system has none)
-  penclone status [--profile NAME]          what is there and what to do next
-  penclone init [--profile NAME]            first start: asks language, output and paper, then shows the next step
-
-Write:
-  penclone render FILE|- [options]          write a text file (or - for stdin) in your handwriting
-  penclone check FILE|- [options]           check a local render for detectable glyph and page-edge issues
-  penclone fill SHEET --fields F.json [opt] write answers into the boxes of a scanned page or PDF, fitted to the space
-
-Handwriting:
-  penclone sample-sheet [--chars C | --next] [--lang de|en] [--profile NAME] --out F.pdf   sheet to write by hand (all sentences, only some characters, or --next: what the profile still lacks)
-  penclone import NAME WRITTEN.pdf|IMAGE --manifest F.json add a written sheet to a profile and build it
-  penclone capture NAME [--chars C | --next] [--lang de|en]   write the sample sheet in the browser of a tablet with a pen (time, pressure, tilt)
-  penclone profile create|list|show|build|export|import|override|block ...   manage profiles
-  penclone profile sources NAME             the written sheets of a profile (a profile can hold several; import adds one)
-  penclone profile remove-source NAME ID [--page N] --confirm   remove one written sheet (or one page) and rebuild
-  penclone correction list|add|remove ...  inspect, save with confirmation, or remove a correction
-  penclone use [NAME]                       switch the active handwriting (stays until switched again); no NAME: show
-  penclone report NAME [--sheet out.png]    quality report of the glyphs
-  penclone validate NAME                    anonymous numbers to help check the general rules (nothing is sent)
-
-Paper and settings:
-  penclone template add NAME --profile P --from SCAN    own paper, measured from a scan of an empty page
-  penclone template add NAME --profile P --type lined --line-spacing 7mm [--margins left,right]
-  penclone prefs NAME [key=value ...]       usual output, pen, color, paper, page, lang, format (key= to clear)
-  penclone styles [--profile NAME]          papers, pens, formats
-
-AI apps:
-  penclone mcp                              MCP server on stdin/stdout (for Claude, ChatGPT, Cursor, ...)
-
-Options of render and fill:
-  --profile NAME          another handwriting just this once (default: the active one, see penclone use)
-  -o, --out FILE          .pdf .svg .png .xopp .inkml .excalidraw (default: input name with .pdf)
-  --text TEXT             text to write instead of a file
-  --paper P               ${Object.keys(PAPERS).join(', ')}, an own template, or a scan file
-  --output paper|ipad     pen on paper, or clean digital ink like a notes app
-  --pen PEN               paper: ${Object.keys(PENS.paper).join(', ')}; ipad: ${Object.keys(PENS.ipad).join(', ')}
-  --color #RRGGBB         ink colour (default: the pen's)
-  --page a4|a5|letter|WxH paper size, WxH in mm (default a4; a scan keeps its size)
-  --margin MM             one value or top,right,bottom,left (default 20)
-  --size MM               x-height (default: measured from your samples, else ${LAYOUT.xHeight} mm)
-  --line-spacing MM       line distance on blank paper (default ${LAYOUT.lineSpacing} mm); spacing of 'lined'
-  --grid MM               square / dot size of 'squared' and 'dotted'
-  --lang de               language for hyphenation; --no-hyphenation never splits words
-  --pages N               fit the text to N pages (writes smaller if needed)
-  --seed N                another seed gives another, equally valid version (default 1)
-  --reroll "a|b#2"        draw only these words again (every occurrence of a, the second b; separated by |): for words that look wrong
-  --glyph-set auto|combined|v1|v2|both  which glyph library of the profile (auto = combined)
-  --allow-missing         save after confirming that unavailable characters may be left out
-  --json                  print the result as JSON
-
-Lengths accept mm (default), cm, in or pt, e.g. --size 2.4mm, --line-spacing 0.3in.
-${experimentalHelp()}`;
+const helpText = () => defaultHelp;
 
 const RENDER_OPTS = {
   profile: { type: 'string' }, glyphs: { type: 'string' }, layout: { type: 'string' }, 'glyph-set': { type: 'string' },
@@ -94,6 +27,9 @@ const RENDER_OPTS = {
 };
 const CHECK_OPTS = Object.fromEntries(
   Object.entries(RENDER_OPTS).filter(([name]) => !['out', 'fields', 'sheet-page', 'format', 'allow-missing'].includes(name)),
+);
+const FILL_OPTS = Object.fromEntries(
+  Object.entries(RENDER_OPTS).filter(([name]) => ['profile', 'glyphs', 'layout', 'glyph-set', 'out', 'output', 'pen', 'color', 'width', 'size', 'lang', 'seed', 'reroll', 'json', 'allow-missing', 'fields', 'sheet-page'].includes(name)),
 );
 
 const args = (argv, options, extra = {}) => parseArgs({ args: argv, allowPositionals: true, options: { ...options, help: { type: 'boolean', short: 'h' }, ...extra } });
@@ -164,7 +100,14 @@ const commands = {
     }
   },
   async fill(argv) {
-    const { values: a, positionals } = args(argv, RENDER_OPTS);
+    const replacements = {
+      '--text': 'put each answer in the fields JSON', '--paper': 'the input scan supplies the paper', '--page': 'use --sheet-page to select the scan page',
+      '--margin': 'the field boxes define the writing area', '--line-spacing': 'line positions come from the input scan', '--grid': 'grid settings do not apply to a scanned sheet',
+      '--no-hyphenation': 'fill uses the language selected by --lang', '--pages': 'fill writes the input sheet once', '--format': 'choose the output format through the extension in --out',
+    };
+    const unsupported = argv.find((x) => replacements[x]);
+    if (unsupported) return usage(`penclone fill does not use ${unsupported}; ${replacements[unsupported]}`);
+    const { values: a, positionals } = args(argv, FILL_OPTS);
     if (!positionals[0]) return usage('usage: penclone fill SHEET --fields F.json [options]');
     let r = await C.fill({ ...renderOpts(a), sheet: positionals[0], fields: a.fields, page: a['sheet-page'] ? Number(a['sheet-page']) : undefined });
     if (a.json) return console.log(JSON.stringify(r, null, 1));
@@ -336,14 +279,21 @@ const commands = {
     else if (argv[0]) console.log(`active handwriting: ${r.active} (used whenever --profile is not given)`);
   },
   async mcp() { (await import('../lib/mcp.js')).serve(); },
-  async help() { console.log(helpText()); },
+  async help(argv) { console.log(argv.includes('--all') ? allHelp : helpText()); },
 };
 
 async function main(argv) {
   const [cmd, ...rest] = argv;
   if (cmd === '--version' || cmd === '-v') return console.log(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version);
   const f = commands[cmd ?? 'help'] ?? (['-h', '--help'].includes(cmd) ? commands.help : null);
-  if (f && cmd !== 'profile' && rest.some((x) => x === '--help' || x === '-h')) return console.log(helpText());
+  if (f && rest.some((x) => x === '--help' || x === '-h')) {
+    if (cmd === 'help') return console.log(rest.includes('--all') ? allHelp : helpText());
+    if (cmd === 'profile' && ['--help', '-h'].includes(rest[0])) return console.log(helpFor('profile'));
+    if (cmd === 'profile' && rest[0]) {
+      return console.log(helpFor(`profile ${rest[0]}`));
+    }
+    return console.log(helpFor(cmd ?? 'help'));
+  }
   if (!f) { console.error(`unknown command: ${cmd}\n\n${helpText()}`); process.exitCode = 2; return; }
   await f(rest);
 }
