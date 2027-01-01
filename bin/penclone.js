@@ -9,12 +9,22 @@ import { createInterface } from 'node:readline/promises';
 import * as C from '../lib/commands.js';
 import { PAPERS } from '../engine/index.js';
 import { describeEnvironment } from '../lib/environment.js';
-import { requireExperimental, takeExperimentalFlag } from '../lib/experimental.js';
+import { experimentalEnabled, FEATURES, requireExperimental, takeExperimentalFlag } from '../lib/experimental.js';
 import { allHelp, defaultHelp, helpFor } from './help.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-const helpText = () => defaultHelp;
+const helpText = () => {
+  if (!experimentalEnabled()) return defaultHelp;
+  const f = FEATURES;
+  return `${defaultHelp}
+
+Experimental (on because PENCLONE_EXPERIMENTAL=1 or --experimental is set):
+  penclone habit list|discover|inspect|correct|adopt|ignore|enable|disable ...  ${f.habits.name}: ${f.habits.limits}
+  penclone import NAME SCAN.png|.jpg|SCAN.pdf --manifest F.json  ${f['scan-import'].name}: ${f['scan-import'].limits}
+  penclone import NAME NOTES.pdf --text NOTES.txt  ${f['notes-import'].name}: ${f['notes-import'].limits}
+  --glyph-set v3  ${f['glyph-set-v3'].name}: ${f['glyph-set-v3'].limits}`;
+};
 
 const RENDER_OPTS = {
   profile: { type: 'string' }, glyphs: { type: 'string' }, layout: { type: 'string' }, 'glyph-set': { type: 'string' },

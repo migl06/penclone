@@ -45,7 +45,7 @@ Integration and experimental
 Use penclone COMMAND --help for full arguments, options, allowed values and defaults.
 Use penclone profile SUBCOMMAND --help for profile options.
 
-Experimental (off by default; set PENCLONE_EXPERIMENTAL=1 or add --experimental):
+Experimental (requires PENCLONE_EXPERIMENTAL=1 or --experimental):
   penclone habit list|discover|inspect|correct|adopt|ignore|enable|disable ...  ${FEATURES.habits.name}: ${FEATURES.habits.limits}
   penclone import NAME SCAN.png|.jpg|SCAN.pdf --manifest F.json  ${FEATURES['scan-import'].name}: ${FEATURES['scan-import'].limits}
   penclone import NAME NOTES.pdf --text NOTES.txt  ${FEATURES['notes-import'].name}: ${FEATURES['notes-import'].limits}

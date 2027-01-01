@@ -71,9 +71,12 @@ test('with the switch on the same calls run', () => {
 test('default help stays short and full help lists experimental features apart, with their limits', () => {
   const plain = cli(['help'], off()).stdout;
   assert.doesNotMatch(plain, /penclone habit|v3\b|scanned sample import|own notes/);
+  const enabled = cli(['help'], on()).stdout;
+  assert.match(enabled, /Experimental \(on because PENCLONE_EXPERIMENTAL=1 or --experimental is set\):/);
+  assert.match(enabled, /penclone habit list\|discover/);
   const full = cli(['help', '--all'], off()).stdout;
   for (const text of [full, cli(['--experimental', 'help', '--all'], off()).stdout, cli(['help', '--experimental', '--all'], off()).stdout]) {
-    assert.match(text, /Experimental \(off by default; set PENCLONE_EXPERIMENTAL=1 or add --experimental\):/);
+    assert.match(text, /Experimental \(requires PENCLONE_EXPERIMENTAL=1 or --experimental\):/);
     assert.match(text, /penclone habit list\|discover[^\n]*handwriting habit review: advisory only/);
     assert.match(text, /scanned sample import: print handwriting only[^\n]*no timing, pressure or tilt/);
     assert.match(text, /penclone import NAME NOTES\.pdf --text NOTES\.txt +import of your own notes: print handwriting/);
@@ -81,7 +84,7 @@ test('default help stays short and full help lists experimental features apart, 
   }
   for (const run of [cli(['help', '--all'], on()), cli(['--experimental', 'help', '--all'], off())]) {
     const text = run.stdout;
-    assert.match(text, /\nExperimental \(off by default; set PENCLONE_EXPERIMENTAL=1 or add --experimental\):\n/);
+    assert.match(text, /\nExperimental \(requires PENCLONE_EXPERIMENTAL=1 or --experimental\):\n/);
     assert.match(text, /penclone habit list\|discover[^\n]*handwriting habit review: advisory only/);
     assert.match(text, /scanned sample import: print handwriting only[^\n]*no timing, pressure or tilt/);
     assert.match(text, /penclone import NAME NOTES\.pdf --text NOTES\.txt +import of your own notes: print handwriting/);
