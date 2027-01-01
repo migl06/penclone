@@ -1,0 +1,6 @@
+{
+  "version": "vlm-v1",
+  "rater": "Compare the two handwritten line images. Which one looks more like an unedited line written by a person? Consider natural variation and local writing defects, not image sharpness or cleanliness. Choose A or B. Return only JSON: {\"choice\":\"A\"} or {\"choice\":\"B\"}.",
+  "defect": "Inspect this handwritten line. Report only visible writing defects: wrong or incomplete letters, stray fragments or dots, touching or overlapping letters, unusually large gaps, or visibly misplaced punctuation. For each defect give a short exact word quote and one class from wrong-letter, fragment, overlap, gap, punctuation, other. If none are visible, return an empty list. Return only JSON: {\"defects\":[{\"word\":\"...\",\"class\":\"...\"}]}.",
+  "reroll": "These are alternative renderings of the same word in one person's handwriting. Choose the most natural-looking one, judging only visible handwriting quality. Do not prefer a cleaner image or a particular position. Return only JSON: {\"choice\":\"candidate-id\"}."
+}

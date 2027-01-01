@@ -132,3 +132,27 @@ Cached training results belong to one state of the handwriting and of `pipeline/
 
 With 34 sentences there are 17 pairs per version and rater on the full form. If the writer has written the same sheet twice, `--repeat SOURCE` adds
 pairs of two real lines as a control (6 more on a short form).
+
+## Vision-model evaluation (#75)
+
+`python3 research/vlm_prepare.py` copies the cached F1, H3 and J2 blind-test pairs into the ignored `local/vlm-eval/` folder. This is
+the rater input only. Add `real-real` control cases produced with `research/blind_test.py --repeat SOURCE`, plus defect cases with
+writer labels and matching #62 counters and reroll groups with their #62 counter scores before running the full experiment.
+
+`python3 research/vlm_eval.py local/vlm-eval/cases.json --model MODEL_A --model MODEL_B` compares a local OpenAI-compatible vision endpoint
+on forced-choice real/generated line pairs, defect reports, and reroll choices. The endpoint defaults to `127.0.0.1:1234`; a non-local
+endpoint is refused unless `--allow-remote` is present. Use that switch only after the maintainer explicitly approves sending the images
+to that provider. `VLMEVAL_API_KEY` is optional and is never read from a file.
+
+The private manifest has one `cases` list. A rater case contains `id`, `role: "rater"`, paths `a` and `b`, `real: "a"` or `"b"`, and
+`condition` (for example `F1`, `H3` or `J2`). `vlm_prepare.py` adds the writer's previously reported aggregate accuracy for these three
+conditions from [realism.md 7.7–7.9](../docs/paper/realism.md); it does not invent per-pair writer answers. Set `kind: "real-real"` for a
+real-against-real control. A defect case contains `id`,
+`role: "defect"`, `image`, `is_real`, and separate `truth` and `counter_truth` lists of `{ "word": "...", "class": "overlap" }` items.
+`truth` records the writer's labels, while `counter_truth` records the #62 counters in the same form. A reroll case contains `id`,
+`role: "reroll"`, and `candidates`, each with an `id`, `image`, and numeric `counter_score` from #62. Paths are relative to the
+manifest. Each line pair is shown in both orders; all cases are repeated twice by default. Change that with `--runs`.
+
+Raw responses stay under `local/vlm-eval/`; `metrics.json` contains aggregate measures only. The prompt texts and their version are in
+`research/prompts/vlm-v1.json`. The runner measures accuracy, order consistency, defect precision/recall and false alarms on real lines,
+and the reroll pick's counter score against a random pick. It is a research tool; none of its output is a product gate or renderer target.

@@ -520,3 +520,18 @@ form, the opposite direction.
 
 **Assumption that stays open:** changes over several pages of notes, with a real paper margin. IAM-OnDB was written standing at a whiteboard, about
 8 lines per form, and the sample sheet has short sentences in a fixed order.
+
+## 19. Vision-language models as handwriting judges (#75, checked 2027-01-01)
+
+These sources motivate controls for an exploratory test. None tests penclone's print lines or establishes that a VLM should judge them.
+
+| Source | Grade | Read | Claim used here |
+|---|---|---|---|
+| Gaur, Singh, Tapaswi, *Detect, Describe, Discriminate: Moving Beyond VQA for MLLM Evaluation*, [arXiv:2409.15125](https://arxiv.org/abs/2409.15125) | `preprint/docs` | Abstract and introduction; full results not read | The authors argue that selecting among supplied options can be easier than independently detecting and describing fine-grained image differences; their benchmark reports difficulty for open models on fine-grained visual patterns. The paper's workshop venue was not independently confirmed. |
+| Wan, Zheng, Chang, *VDiff-Bench: A Challenging Benchmark for Fine-Grained Image Difference Identification*, [arXiv:2609.06245](https://arxiv.org/abs/2609.06245) | `preprint/docs` | Abstract only | The benchmark reports brittle performance for subtle changes, including noise and texture. This is a general image-comparison result, not a handwriting result. |
+| Chauhan et al., *Vision-Language Model Based Handwriting Verification*, [arXiv:2407.21788](https://arxiv.org/abs/2407.21788) | `peer-reviewed` | Abstract only; the arXiv record says accepted as a short paper at IMVIP | On CEDAR AND, GPT-4o zero-shot reached 70 % and ResNet-18 reached 84 %. This is writer verification on a different dataset and task; it does not estimate accuracy on print-line realism. |
+| Shi et al., *Judging the Judges: A Systematic Study of Position Bias in LLM-as-a-Judge*, [arXiv:2406.07791](https://arxiv.org/abs/2406.07791), v9 | `peer-reviewed` | Abstract only; the arXiv record names AACL-IJCNLP 2025 | The study reports position bias across 15 LLM judges on MTBench and DevBench, with its size varying by judge and task. The VLM protocol therefore reverses pair order and repeats calls. |
+| Yang et al., *Idea2Img: Iterative Self-Refinement with GPT-4V for Automatic Image Design and Generation*, [arXiv:2310.08541](https://arxiv.org/abs/2310.08541), v2 | `peer-reviewed` | Abstract and introduction | The ECCV 2024 paper includes selecting draft images as one part of iterative multimodal refinement. This motivates testing reroll selection as a separate role; it does not establish that selection improves handwriting. |
+| Hong et al., *Understanding Reward Hacking in Text-to-Image Reinforcement Learning*, [arXiv:2601.03468](https://arxiv.org/abs/2601.03468), v2 | `preprint/docs` | Abstract only | The authors report artifact-prone results despite higher learned rewards in text-to-image RL. This motivates keeping VLM scores out of renderer optimization and release gates. |
+
+**Protocol consequence.** The VLM runner reverses pair order and repeats calls; includes real-against-real controls; reports defect precision/recall and false alarms on real lines; and compares reroll picks with a random baseline using the #62 counters. Prompts are versioned. All results remain exploratory until run and compared with writer and independent-rater judgments.
