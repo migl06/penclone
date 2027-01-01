@@ -879,8 +879,8 @@ test('import omits build hint when built automatically and help aligns check', {
   }
   const help = spawnSync('node', ['bin/penclone.js', 'help'], { encoding: 'utf8' });
   assert.equal(help.status, 0);
-  const checkLine = help.stdout.split('\n').find((l) => l.includes('penclone check'));
-  assert.ok(checkLine?.startsWith('  penclone check '), `expected 2-space indent, got: ${checkLine}`);
+  const renderLine = help.stdout.split('\n').find((l) => l.includes('penclone render'));
+  assert.ok(renderLine?.startsWith('  penclone render '), `expected 2-space indent, got: ${renderLine}`);
 });
 
 test('glyph report and profile list handle v1-only, v2-only, and v1+v2 profiles', { skip: !hasPython && 'needs Python with numpy' }, async () => {
